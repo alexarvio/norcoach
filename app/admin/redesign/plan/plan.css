@@ -64,13 +64,18 @@
 .rq-bar-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rq-bar-meta { font-size: 10.5px; font-weight: 500; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rq-bar-pill { position: relative; flex: none; padding: 2px 8px; border-radius: 999px; background: #fff; font-size: 10.5px; font-weight: 500; white-space: nowrap; }
-/* The name before the pill (28 Nov, Alex: a short phase showed "Sched…" and no name, "have the title appear"): a phase
-   bar measures itself; narrower, its pill drops the date and week (Scheduled, Live alone); a short one drops the pill and
-   the name has the bar. */
-.rq-bar { container-type: inline-size; }
+/* The name always first (28 Nov, Alex: "it should be that the title is always there… it is the title, the one that we
+   have to see, not scheduled"): a phase bar lays out on wrapping lines with only its first line in sight (its height is
+   fixed by the lane, overflow hidden). The name takes its whole width first; the warning sign and the state pill sit on
+   the right only when the whole name fits beside them, else they fall to the hidden line and go whole, never half a pill;
+   a name wider than the bar is cut with an ellipsis, alone. Narrower than about 440px the pill drops its date or week
+   first (Scheduled, Live alone), so it fits beside more names. */
+.rq-bar { container-type: inline-size; flex-wrap: wrap; align-content: flex-start; row-gap: 0; }
+.rq-bar > .rq-bar-main { flex: 0 1 auto; height: 100%; justify-content: center; box-sizing: border-box; max-width: 100%; }
+.rq-bar > .rq-gap, .rq-bar > .rq-bar-pill { align-self: center; }
+.rq-bar > .rq-gap, .rq-bar > .rq-bar-main + .rq-bar-pill { margin-left: auto; }
 .rq-bar-when { display: inline; }
 @container (max-width: 440px) { .rq-bar-pill .rq-bar-when { display: none; } }
-@container (max-width: 190px) { .rq-bar-pill { display: none; } }
 .rq-legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 6px 24px 14px; font-size: 11.5px; color: #8b93a1; }
 .rq-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .rq-legend i { display: inline-block; width: 14px; height: 8px; border-radius: 3px; }
