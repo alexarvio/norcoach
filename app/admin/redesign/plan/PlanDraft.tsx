@@ -8,11 +8,11 @@ import { toast } from "sonner";
 import { PHASE_OBJECTIVE_CHARS, PHASE_OBJECTIVES_MAX } from "../../../lib/phaseCovers";
 import { FEATURES } from "../../../lib/features";
 import Link from "next/link";
-import { addClientGoalAction, addClientPhaseAction, applyGoalDoneChangesAction, cancelProgramScheduleAction, unschedulePhaseAction, duplicateClientPhaseAction, removeClientGoalAction, deletePhaseAction, reorderClientGoalsAction, saveAndDeployPhaseNowAction, saveAndSchedulePhaseOrSayWhyAction, updateClientGoalAction, updateClientPhaseAction } from "../../../lib/actions";
+import { addClientGoalAction, addClientPhaseAction, applyGoalDoneChangesAction, cancelProgramScheduleAction, unschedulePhaseAction, copyPhaseToAction, removeClientGoalAction, deletePhaseAction, reorderClientGoalsAction, saveAndDeployPhaseNowAction, saveAndSchedulePhaseOrSayWhyAction, updateClientGoalAction, updateClientPhaseAction } from "../../../lib/actions";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
 import { Dialog, DialogClose, DialogContent, DialogDescription } from "../../../components/ui/dialog";
 import { TRAINING_ICON } from "../../../lib/eventTypes";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MoreIcon, PlusIcon, TrashIcon } from "../../../components/icons";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, MoreIcon, PlusIcon, TrashIcon } from "../../../components/icons";
 import type { GoalEditorOptions, PlanGoalRow, PlanPhaseRow, PlanProgramOption } from "../../../lib/queries";
 import type { GoalTracking } from "../../../lib/goalView";
 import type { PhaseTrack } from "../../../lib/db";
@@ -33,7 +33,7 @@ import EventsCard, { type Category, type PlanEvent } from "./EventsCard";
 import type { WeightGoalView } from "../../../lib/weightGoal";
 import { useSaveQueue } from "../useSaveQueue";
 import { SaveStatus } from "../SaveStatus";
-import { AddCells, EmptyLane, gridFor, LaneRow, packLanes, PhaseBar, rgbOf, Timeline, weekSpan, weeksBetween } from "./timelineParts";
+import { AddCells, EmptyLane, gridFor, LaneRow, packLanes, PhaseBar, rgbOf, Timeline, weekSpan, weeksBetween, type Grid } from "./timelineParts";
 import { PopupTitle } from "../PopupWho";
 
 // The calmer Plan tab, as a draft on real data, in the Training draft's
@@ -209,6 +209,60 @@ export default function PlanDraft({ clientId, firstName, plan }: { clientId: num
   const justDragged = useRef(false);
   const areaRef = useRef<HTMLDivElement>(null);
 
+  // ---- Copy and paste (28 Nov, Alex: A of docs/boards/phase-copy-mockup.html, "copy paste a phase in the timeline…
+  // fully copy the components"): Copy holds the phase; every free week on its track then reads Paste, the week under the
+  // pointer shows the copy's outline at its full length, and a click there makes it, a Draft named "(copy)". Esc or ✕
+  // lets go. The copy is whole on the server (copyPhaseToAction).
+  const [held, setHeld] = useState<{ id: number; name: string; track: PhaseTrack; weeks: number; what: string | null } | null>(null);
+  const [pasteAt, setPasteAt] = useState<string | null>(null);
+  const letGo = () => {
+    setHeld(null);
+    setPasteAt(null);
+  };
+  useEffect(() => {
+    if (!held) return;
+    // Esc closes only the topmost thing: with a pop-up, menu or floating list open it is that one's, and the copy stays held.
+    // Read first, on the window's capture, so a pop-up closing on the same key is still there to be seen.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]')) return;
+      setHeld(null);
+      setPasteAt(null);
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [held]);
+  const hold = (p: PlanPhaseRow) => {
+    // What comes with it, in the strip's words: a training phase's programme, a nutrition phase's targets, a lifestyle phase's metrics.
+    const what = p.track === "training" ? (p.program ? "programme" : null) : p.track === "nutrition" ? "targets" : "metrics";
+    setHeld({ id: p.id, name: p.name, track: p.track, weeks: phaseWeeks(mondayOf(p.start_week), mondayOf(p.end_week)), what });
+    setPasteAt(null);
+  };
+  // A week the copy fits from: this week or later, its whole length clear of every phase on the track (as the server checks).
+  const fitsFrom = (week: string) => {
+    if (!held || week < thisWeek) return false;
+    const last = addWeeks(week, held.weeks - 1);
+    return phases.every((p) => p.track !== held.track || mondayOf(p.start_week) > last || mondayOf(p.end_week) < week);
+  };
+  const paste = (week: string) => {
+    if (!held || !fitsFrom(week)) return;
+    const h = held;
+    letGo();
+    const onceKey = newOnceKey();
+    // The new Draft on the lane at once, faded until its save comes back (rule 9); the page's read then brings the real one.
+    const tempId = -Date.now();
+    setPhases((prev) => [...prev, { id: tempId, track: h.track, draft: true, name: `${h.name} (copy)`, start_week: week, end_week: addWeeks(week, h.weeks - 1), program: null, emptyReason: null, gap: null }]);
+    q.save(async () => {
+      const made = await copyPhaseToAction(h.id, week, onceKey);
+      if ("error" in made) {
+        setPhases((prev) => prev.filter((p) => p.id !== tempId));
+        // Only a failure pops up (16 Nov, Alex: the audit).
+        toast.error(`${h.name} isn't pasted`, { description: made.error });
+      }
+      return true;
+    });
+  };
+
   // The window: last week for context, this week in the second column, and
   // most of the grid what is coming. "Now" is one fixed line a week and a
   // half in; the weeks slide under it as the week goes by.
@@ -358,9 +412,22 @@ export default function PlanDraft({ clientId, firstName, plan }: { clientId: num
           </div>
         </div>
         <div className="pln-card">
+          {/* A copy held (28 Nov, Alex): what it is and what comes with it, a quiet strip at the card's top, ✕ letting go. */}
+          {held && (
+            <div className="pln-held" role="status">
+              <CopyIcon />
+              <span>
+                <b>{held.name}</b> copied{held.what ? `, with its ${held.what}` : ""}. Click a free week to paste it.
+              </span>
+              <button type="button" className="pln-held-x" onClick={letGo} aria-label="Let go of the copy" title="Let go">
+                ✕
+              </button>
+            </div>
+          )}
           {/* The timeline is plan/timelineParts.tsx, as on the Phases screen: months over weeks, the NOW line, a row of lanes a track. */}
           <Timeline grid={grid} onAway={setAway} home={home} onStep={(n) => setBack((b) => Math.max(0, b - n))}>
             {TRACKS.map((t) => {
+              const holding = held?.track === t.id;
               const mine = phases.filter((p) => p.track === t.id).sort((a, b) => (a.start_week < b.start_week ? -1 : 1));
               // Phases that share a week column on one track stack into lanes, judged by the columns they are drawn in.
               // Only the bars drawn take a lane: a phase outside the window used to hold an empty lane nobody could see (7 Oct).
@@ -371,36 +438,48 @@ export default function PlanDraft({ clientId, firstName, plan }: { clientId: num
               });
               return (
                 // The track's icon in its colour, its name in ink (20 Oct, Alex): no tinted pill.
-                <LaneRow key={t.id} grid={grid} lanes={lanes.count} icon={<TrackIcon track={t.id} size={16} />} color={TRACK_ACCENT[t.id]} label={t.label} gridRef={t.id === "nutrition" ? areaRef : undefined} onDragMove={moveDrag} onDragEnd={endDrag}>
-                  {/* An empty week on a lane is a way in (20 Oct, Alex): a click opens New phase on this track, from that week. */}
-                  <AddCells
-                    grid={grid}
-                    lanes={lanes.count}
-                    label={(w) => `New ${t.label.toLowerCase()} phase from ${shortDate(w)}`}
-                    title={(w) => `${t.label} · ${shortDate(w)}`}
-                    onAdd={(w) => {
-                      if (drag || justDragged.current) return;
-                      setDlg({ kind: "phase", phase: null, track: t.id, start: w });
-                    }}
-                  />
-                  {mine.length === 0 && <EmptyLane grid={grid} onAdd={() => setDlg({ kind: "phase", phase: null, track: t.id })} />}
+                <LaneRow key={t.id} grid={grid} lanes={lanes.count} icon={<TrackIcon track={t.id} size={16} />} color={TRACK_ACCENT[t.id]} label={t.label} gridRef={t.id === "nutrition" ? areaRef : undefined} onDragMove={moveDrag} onDragEnd={endDrag} className={held ? (holding ? "rq-holding" : "rq-faded") : undefined}>
+                  {holding && held ? (
+                    // Holding a copy: every week it fits from reads Paste in place of the +; the one under the pointer (or
+                    // keyboard focus) shows the copy's outline at its full length from there. A click pastes.
+                    <PasteCells grid={grid} lanes={lanes.count} held={held} fits={fitsFrom} at={pasteAt} onAt={setPasteAt} onPaste={paste} />
+                  ) : (
+                    // An empty week on a lane is a way in (20 Oct, Alex): a click opens New phase on this track, from that week.
+                    <AddCells
+                      grid={grid}
+                      lanes={lanes.count}
+                      label={(w) => `New ${t.label.toLowerCase()} phase from ${shortDate(w)}`}
+                      title={(w) => `${t.label} · ${shortDate(w)}`}
+                      onAdd={(w) => {
+                        if (drag || justDragged.current) return;
+                        setDlg({ kind: "phase", phase: null, track: t.id, start: w });
+                      }}
+                    />
+                  )}
+                  {mine.length === 0 && !holding && <EmptyLane grid={grid} onAdd={() => setDlg({ kind: "phase", phase: null, track: t.id })} />}
                   {drawn.map((p) => {
                     // A programme the client has trained on keeps its start: it doesn't move, and only its end stretches.
                     const trained = !!p.program && p.program.loggedWeeks.length > 0;
+                    // A copy just pasted (a negative id until its save comes back) is drawn faded, nothing to press.
+                    const pending = p.id < 0;
+                    // A copy outlined after an Indefinite phase ends it the week before (endOpenPhaseBefore, as New phase
+                    // does): while the outline shows, the Indefinite bar is drawn cut back to that week, so nothing sits on it.
+                    const cutTo = holding && pasteAt && p.openEnded && mondayOf(p.start_week) < pasteAt ? addWeeks(pasteAt, -1) : null;
                     return (
                       <PhaseBar
                         key={p.id}
-                        phase={{ id: p.id, name: p.name, track: p.track, startWeek: p.start_week, endWeek: p.end_week, draft: p.draft || p.program?.status === "draft", gap: p.gap, open: p.openEnded }}
-                        at={liveWeeks(p)}
+                        phase={{ id: p.id, name: p.name, track: p.track, startWeek: p.start_week, endWeek: cutTo ?? p.end_week, draft: p.draft || p.program?.status === "draft", gap: p.gap, open: p.openEnded && !cutTo, pending }}
+                        at={cutTo ? { startWeek: p.start_week, endWeek: cutTo } : liveWeeks(p)}
                         grid={grid}
                         row={lanes.laneOf.get(p.id) ?? 0}
                         today={today}
                         thisWeek={thisWeek}
                         intoWeek={intoWeek}
                         keyboard={false}
-                        drag={{ dragging: drag?.id === p.id, onBody: trained ? undefined : (e) => beginDrag(e, p, "move"), onStart: trained ? undefined : (e) => beginDrag(e, p, "start"), onEnd: (e) => beginDrag(e, p, "end") }}
+                        drag={pending ? { dragging: false } : { dragging: drag?.id === p.id, onBody: trained ? undefined : (e) => beginDrag(e, p, "move"), onStart: trained ? undefined : (e) => beginDrag(e, p, "start"), onEnd: (e) => beginDrag(e, p, "end") }}
+                        onCopy={pending ? undefined : () => hold(p)}
                         onOpen={() => {
-                          if (justDragged.current || drag) return;
+                          if (justDragged.current || drag || pending || held) return;
                           setDlg({ kind: "phase", phase: p });
                         }}
                       />
@@ -586,13 +665,13 @@ export default function PlanDraft({ clientId, firstName, plan }: { clientId: num
                   }
                 : undefined
             }
-            onDuplicate={
+            onCopy={
               dlg.phase
                 ? () => {
+                    // Copy starts the paste (28 Nov): the pop-up closes and the phase is held over its track.
                     const p = dlg.phase!;
-                    const onceKey = newOnceKey();
                     close();
-                    act(() => duplicateClientPhaseAction(p.id, onceKey), `${p.name} copied as a new draft, from next Monday${p.track === "training" ? " (pick or build its programme)" : ""}`);
+                    hold(p);
                   }
                 : undefined
             }
@@ -704,7 +783,7 @@ export { MonthRange };
 /** The week grid's maths, in the timeline's own module (timelineParts.tsx) since 21 Oct; still exported from here for their callers. */
 export { gridFor, weeksBetween };
 
-export function PhaseDialog({ clientId, firstName, today, thisWeek, phase, track: initialTrack, lockTrack = false, initialStart, others, programs, onSave, onDelete, onDuplicate, onSend, onUnschedule }: { clientId: number; firstName: string; /** A scheduled phase back to a draft (its state tag's menu). */ onUnschedule?: () => void; today: string; thisWeek: string; phase: PlanPhaseRow | null; track?: PhaseTrack; /** A new phase opens on this day (the Phases overview: the day after the one ending). */ initialStart?: string; /** Opened from a track's own tab (10 Oct): the track is given, so no tiles to pick one. */ lockTrack?: boolean; others: PlanPhaseRow[]; programs: PlanProgramOption[]; onSave: (v: { name: string; track: PhaseTrack; start: string; end: string; programId: number | null; goals: string[]; openEnded: boolean }) => void; onDelete?: () => void; /** A copy of this phase as a new draft (a past one, to run again). */ onDuplicate?: () => void; onSend: (v: { name: string; track: PhaseTrack; start: string; end: string; now: boolean; goals: string[]; openEnded: boolean }) => void }) {
+export function PhaseDialog({ clientId, firstName, today, thisWeek, phase, track: initialTrack, lockTrack = false, initialStart, others, programs, onSave, onDelete, onCopy, onSend, onUnschedule }: { clientId: number; firstName: string; /** A scheduled phase back to a draft (its state tag's menu). */ onUnschedule?: () => void; today: string; thisWeek: string; phase: PlanPhaseRow | null; track?: PhaseTrack; /** A new phase opens on this day (the Phases overview: the day after the one ending). */ initialStart?: string; /** Opened from a track's own tab (10 Oct): the track is given, so no tiles to pick one. */ lockTrack?: boolean; others: PlanPhaseRow[]; programs: PlanProgramOption[]; onSave: (v: { name: string; track: PhaseTrack; start: string; end: string; programId: number | null; goals: string[]; openEnded: boolean }) => void; onDelete?: () => void; /** Copy (28 Nov, Alex): the pop-up closes and the phase is held, to paste on a free week of its track. */ onCopy?: () => void; onSend: (v: { name: string; track: PhaseTrack; start: string; end: string; now: boolean; goals: string[]; openEnded: boolean }) => void }) {
   const editing = !!phase;
   // The phase's goals (19 Oct), one a line, the same three the tab's Goals pill edits.
   // Three slots, as the client's Home shows them under the phase (20 Oct, Alex); folded behind its chevron until opened.
@@ -890,6 +969,12 @@ export function PhaseDialog({ clientId, firstName, today, thisWeek, phase, track
                 Open
               </Link>
             </DialogClose>
+          )}
+          {/* Copy beside Open (28 Nov, Alex: A of docs/boards/phase-copy-mockup.html): it starts the paste on the timeline. */}
+          {editing && onCopy && (
+            <button type="button" className="npd-open" onClick={onCopy}>
+              Copy
+            </button>
           )}
           <DialogClose className="npd-x" aria-label="Close">
             ✕
@@ -1090,6 +1175,56 @@ export function PhaseDialog({ clientId, firstName, today, thisWeek, phase, track
         </button>
       </div>
     </DialogContent>
+  );
+}
+
+/**
+ * A held copy's lane (28 Nov, Alex: A of docs/boards/phase-copy-mockup.html): every week the copy fits from reads Paste
+ * in the track's colour where the + was; the week under the pointer, or keyboard focus, shows the copy's dashed outline
+ * at its full length from there (`{Name} (copy)`, `4 weeks | from 4/1`), the Paste words under it hidden. A click, Enter
+ * or Space pastes. Weeks it doesn't fit from show nothing.
+ */
+function PasteCells({ grid, lanes, held, fits, at, onAt, onPaste }: { grid: Grid; lanes: number; held: { name: string; track: PhaseTrack; weeks: number }; fits: (week: string) => boolean; at: string | null; onAt: (week: string | null) => void; onPaste: (week: string) => void }) {
+  const ink = TRACK_ACCENT[held.track];
+  const atIdx = at ? grid.weeks.indexOf(at) : -1;
+  const under = (i: number) => atIdx >= 0 && i >= atIdx && i < atIdx + held.weeks;
+  return (
+    <>
+      {grid.weeks.map((w, i) =>
+        fits(w) ? (
+          <span
+            key={w}
+            className="rq-cell paste"
+            style={{ gridColumn: i + 1, gridRow: `1 / span ${lanes}`, color: ink }}
+            role="button"
+            tabIndex={0}
+            aria-label={`Paste ${held.name} from ${shortDate(w)}`}
+            onPointerEnter={() => onAt(w)}
+            onPointerLeave={() => onAt(null)}
+            onFocus={() => onAt(w)}
+            onBlur={() => onAt(null)}
+            onClick={() => onPaste(w)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" && e.key !== " ") return;
+              e.preventDefault();
+              onPaste(w);
+            }}
+          >
+            {!under(i) && <span className="rq-paste-word">Paste</span>}
+          </span>
+        ) : (
+          <span key={w} className="rq-cell" style={{ gridColumn: i + 1, gridRow: `1 / span ${lanes}` }} />
+        )
+      )}
+      {atIdx >= 0 && (
+        <span className="rq-ghost" style={{ gridColumn: `${atIdx + 1} / span ${Math.min(held.weeks, grid.count - atIdx)}`, gridRow: 1, color: ink, borderColor: ink, background: `rgba(${rgbOf(ink)}, 0.05)` }} aria-hidden="true">
+          <span className="rq-bar-name">{held.name} (copy)</span>
+          <span className="rq-bar-meta">
+            <SepJoin parts={[`${held.weeks} ${held.weeks === 1 ? "week" : "weeks"}`, `from ${shortDate(at!)}`]} />
+          </span>
+        </span>
+      )}
+    </>
   );
 }
 

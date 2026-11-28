@@ -9,7 +9,7 @@ import { Sep, SepJoin } from "../Sep";
 import { dayMonth } from "../../../lib/dayMonth";
 import { repeatWords, type EventRepeat } from "../../../lib/eventRepeat";
 import { EVENT_TYPES, eventTypeOf, isEventTypeId } from "../../../lib/eventTypes";
-import { WeightGoalIcon } from "../../../components/icons";
+import { CopyIcon, WeightGoalIcon } from "../../../components/icons";
 import { GOAL_COLOR, goalWeightText, VERDICT_WORD, type WeightGoalView } from "../../../lib/weightGoal";
 
 // The Plan's timeline, in one place (21 Oct): the week grid's maths, the
@@ -255,9 +255,9 @@ export function LaneLabel({ icon, color, label }: { icon?: React.ReactNode; colo
  * events row is `events`, its marks placed by percentages). A drag's pointer
  * moves and letting go are caught here, on the grid the bar was pressed in.
  */
-export function LaneRow({ grid, lanes, events = false, icon, color, label, gridRef, onDragMove, onDragEnd, children }: { grid: Grid; lanes: number; events?: boolean; icon?: React.ReactNode; color?: string; label?: string; gridRef?: React.Ref<HTMLDivElement>; onDragMove?: (e: React.PointerEvent) => void; onDragEnd?: (e: React.PointerEvent) => void; children: React.ReactNode }) {
+export function LaneRow({ grid, lanes, events = false, icon, color, label, gridRef, onDragMove, onDragEnd, className, children }: { grid: Grid; lanes: number; events?: boolean; icon?: React.ReactNode; color?: string; label?: string; gridRef?: React.Ref<HTMLDivElement>; onDragMove?: (e: React.PointerEvent) => void; onDragEnd?: (e: React.PointerEvent) => void; /** The Plan holding a copied phase (28 Nov): its own track `rq-holding`, the others `rq-faded`. */ className?: string; children: React.ReactNode }) {
   return (
-    <div className="rq-tl-row">
+    <div className={`rq-tl-row${className ? ` ${className}` : ""}`}>
       <LaneLabel icon={icon} color={color} label={label} />
       <div className="rq-tl-clip">
         <div ref={gridRef} className={`rq-tl-grid rq-lanes${events ? " rq-evlanes" : ""}`} style={{ ...grid.cols, gridTemplateRows: `repeat(${lanes}, ${LANE}px)` }} onPointerMove={onDragMove} onPointerUp={onDragEnd} onPointerCancel={onDragEnd}>
@@ -388,10 +388,10 @@ const bodyDown = (drag?: BarDrag) =>
       }
     : undefined;
 
-export type BarPhase = { id: number; name: string; track: PhaseTrack; /** The Monday of its first week, as stored. */ startWeek: string; /** The Monday of its last week, as stored. */ endWeek: string; draft: boolean; /** What it still lacks (the Plan's warning sign). */ gap?: string | null; /** No end (26 Oct): drawn on to the window's end, "Ongoing". */ open?: boolean };
+export type BarPhase = { id: number; name: string; track: PhaseTrack; /** The Monday of its first week, as stored. */ startWeek: string; /** The Monday of its last week, as stored. */ endWeek: string; draft: boolean; /** What it still lacks (the Plan's warning sign). */ gap?: string | null; /** No end (26 Oct): drawn on to the window's end, "Ongoing". */ open?: boolean; /** A copy just pasted, its save on its way (28 Nov): faded, nothing to press. */ pending?: boolean };
 
 /** A phase's bar, the Plan's: its state's colours, the name with its length under it, the state pill on the right. Opens on a click. */
-export function PhaseBar({ phase: p, at, grid, row, today, thisWeek, intoWeek, onOpen, drag, keyboard = true }: {
+export function PhaseBar({ phase: p, at, grid, row, today, thisWeek, intoWeek, onOpen, onCopy, drag, keyboard = true }: {
   phase: BarPhase;
   /** Where it is drawn while dragged, or while the move waits for a yes; its own weeks otherwise. Its tooltip keeps its own. */
   at?: { startWeek: string; endWeek: string };
@@ -402,6 +402,9 @@ export function PhaseBar({ phase: p, at, grid, row, today, thisWeek, intoWeek, o
   thisWeek: string;
   intoWeek: number;
   onOpen: () => void;
+  /** The Plan's Copy (28 Nov, Alex: A of docs/boards/phase-copy-mockup.html): the copy mark on the bar while the pointer is
+      on it, on keyboard focus, always on a touch screen. */
+  onCopy?: () => void;
   drag?: BarDrag;
   /** Reached with Tab and opened with Enter or Space (the Phases screen). The Plan's bars are the pointer's alone, as they were. */
   keyboard?: boolean;
@@ -419,7 +422,7 @@ export function PhaseBar({ phase: p, at, grid, row, today, thisWeek, intoWeek, o
   const elapsed = state === "draft" ? 0 : Math.max(0, Math.min(shownW, grid.nowIdx + intoWeek - sp.a));
   return (
     <div
-      className={`rq-bar is-${state}${drag?.onBody ? "" : " fixed"}${sp.clippedStart ? " clip-start" : ""}${sp.clippedEnd ? " clip-end" : ""}${drag?.dragging ? " dragging" : ""}`}
+      className={`rq-bar is-${state}${onCopy ? " has-copy" : ""}${p.pending ? " pending" : ""}${drag?.onBody ? "" : " fixed"}${sp.clippedStart ? " clip-start" : ""}${sp.clippedEnd ? " clip-end" : ""}${drag?.dragging ? " dragging" : ""}`}
       style={{ gridColumn: `${sp.a + 1} / span ${shownW}`, gridRow: row + 1, paddingLeft: `calc(14px + ${(Math.max(0, grid.shift - sp.a) / shownW) * 100}%)`, background: chrome.band, color: chrome.edge, borderColor: chrome.dashed ? chrome.line : `rgba(${rgbOf(chrome.edge)}, 0.5)`, borderStyle: chrome.dashed ? "dashed" : "solid" }}
       role={keyboard ? "button" : undefined}
       tabIndex={keyboard ? 0 : undefined}
@@ -469,6 +472,23 @@ export function PhaseBar({ phase: p, at, grid, row, today, thisWeek, intoWeek, o
           </span>
         </span>
       ) : null}
+      {/* Copy (28 Nov, Alex): pressing it never starts a drag or opens the phase. */}
+      {onCopy && (
+        <button
+          type="button"
+          className="rq-bar-copy"
+          title="Copy"
+          aria-label={`Copy ${p.name}`}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onCopy();
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <CopyIcon />
+        </button>
+      )}
     </div>
   );
 }
