@@ -454,15 +454,19 @@ export function PhaseBar({ phase: p, at, grid, row, today, thisWeek, intoWeek, o
       ) : state === "live" ? (
         <span className="rq-bar-pill" style={stateTagStyle(state)}>
           <b>Live</b>
-          <Sep />
-          week {weeksBetween(s, thisWeek) + 1}
-          {p.open ? null : ` of ${total}`}
+          <span className="rq-bar-when">
+            <Sep />
+            week {weeksBetween(s, thisWeek) + 1}
+            {p.open ? null : ` of ${total}`}
+          </span>
         </span>
       ) : state === "scheduled" ? (
         <span className="rq-bar-pill" style={stateTagStyle(state)}>
           <b>Scheduled</b>
-          <Sep />
-          starts {dayMonth(s)}
+          <span className="rq-bar-when">
+            <Sep />
+            starts {dayMonth(s)}
+          </span>
         </span>
       ) : null}
     </div>
