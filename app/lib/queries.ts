@@ -21,7 +21,7 @@ import type { OffProduct } from "./foods/openfoodfacts";
 import type { LinkView, MessageLink } from "./messageLinks";
 import { coachIdOfClient } from "./tenancy";
 import { addInvoiceEvent, chargeTodosOf } from "./invoiceEvents";
-import { isStockCover, PHASE_COVERS } from "./phaseCovers";
+import { isStockCover, liveCover, PHASE_COVERS } from "./phaseCovers";
 import { coachCardOfClient, dropUnusedCoachCards, isCoachCardPicture } from "./coachCards";
 import { inViewZone, viewZone } from "./viewZone";
 import { isTimezone, SERVER_TZ, zonedToUtc } from "./timezones";
@@ -10126,10 +10126,129 @@ export function addClientPhase(sr: SetRows, clientId: number, track: PhaseTrack,
     const startWeek = (existingWeeks.length > 0 ? Math.max(...existingWeeks) : 0) + 1;
     phase.program_id = createProgram(clientId, phase.name, weeks, startWeek).id;
   }
+  // Its picture comes along from the track's last phase (28 Nov, Alex; carriedCover), so a new one never starts on the default.
+  const cover = carriedCover(clientId, track, first);
+  if (cover) phase.cover_path = cover;
   getData().client_phases.push(phase);
   persist();
   if (track === "training" && programId != null) linkPhaseToProgram(sr, phase.id, programId);
   return phase;
+}
+
+/**
+ * The picture a new phase on a track starts with (28 Nov, Alex: "cover pics should always transfer to new phases so when
+ * a new one starts it is not the defaults"): the cover of the latest phase on that track before it that has one, else
+ * of the latest at all; none on the track, null (the default). Every way a phase is made comes through here
+ * (addClientPhase: New phase on the Plan or a track's tab, a copy pasted; syncProgramPhase: a programme scheduled or put
+ * live from Training), and one given its own picture afterwards keeps it. An uploaded cover is then one file two phases
+ * show: replacing or removing it on one never takes it from the other (coverSharedElsewhere).
+ */
+export function carriedCover(clientId: number, track: PhaseTrack, start: string, exceptId?: number): string | null {
+  const withCover = getData().client_phases.filter((p) => p.client_id === clientId && p.track === track && p.id !== exceptId && liveCover(p.cover_path));
+  if (withCover.length === 0) return null;
+  const before = withCover.filter((p) => p.start_week <= start);
+  const latest = [...(before.length ? before : withCover)].sort((a, b) => (a.start_week < b.start_week ? 1 : a.start_week > b.start_week ? -1 : b.id - a.id))[0];
+  return latest.cover_path ?? null;
+}
+
+const coverFileOf = (cover: string | null | undefined) => (cover?.startsWith("/uploads/phases/") ? cover.split("?")[0] : null);
+/** Another phase shows this uploaded cover too (carried or copied): its file stays. */
+function coverSharedElsewhere(phaseId: number, cover: string | null | undefined): boolean {
+  const file = coverFileOf(cover);
+  return !!file && getData().client_phases.some((p) => p.id !== phaseId && coverFileOf(p.cover_path) === file);
+}
+
+/** A row's weights as the coach set them (28 Nov, a phase copied): the coach's own figure where the weight rule raised it
+    (coach_kg), never the raised one, and no reset point; each gym's the same. */
+function coachOwnWeights(wa: StoredAssignment): StoredAssignment {
+  const gyms = wa.gym_targets && Object.fromEntries(Object.entries(wa.gym_targets).map(([gym, e]) => [gym, { kg: e.coach_kg !== undefined ? e.coach_kg : e.kg, set_at: e.set_at ?? null }]));
+  const row: StoredAssignment = { ...wa, target_weight_kg: wa.coach_kg !== undefined ? wa.coach_kg : wa.target_weight_kg, target_pinned: undefined, gym_targets: gyms };
+  delete row.coach_kg;
+  return row;
+}
+
+/**
+ * One programme's plan copied whole into another of the same client (28 Nov, a phase copied): week by week, every
+ * session with its name and place, every exercise row with its figures, notes, variation, substitutes, demo switch and
+ * custom columns, every cardio with its alternatives, the after-workout questions, and the coach's Ask every session
+ * video asks. Nothing the client did: no sets, warm-ups, swaps, sets taken off, picked gyms, answers or videos, and no
+ * one-off ask. The target programme's weeks are empty (a fresh draft), so nothing is replaced.
+ */
+function copyProgramInto(fromId: number, toId: number) {
+  const data = getData();
+  const from = data.training_programs.find((p) => p.id === fromId);
+  const to = data.training_programs.find((p) => p.id === toId);
+  if (!from || !to || from.client_id !== to.client_id || from.id === to.id) return;
+  if (from.workout_questions) to.workout_questions = JSON.parse(JSON.stringify(from.workout_questions));
+  data.cardio_entries = data.cardio_entries ?? [];
+  const rowOf = new Map<number, number>();
+  for (let i = 0; i < Math.min(from.total_weeks, to.total_weeks); i++) {
+    for (const day of getWeek(from.client_id, from.start_week + i)) {
+      const copy: ProgramDay = { id: allocId("program_days"), client_id: to.client_id, week_number: to.start_week + i, day_of_week: day.day_of_week, label: day.label, status: to.status === "deployed" ? "published" : "draft", ...(day.is_rest ? { is_rest: true } : {}) };
+      data.program_days.push(copy);
+      const rows = data.workout_assignments.filter((wa) => wa.program_day_id === day.id).sort((a, b) => a.order_index - b.order_index);
+      for (const wa of rows) {
+        const id = allocId("workout_assignments");
+        rowOf.set(wa.id, id);
+        data.workout_assignments.push({ ...coachOwnWeights(wa), sets_removed: undefined, warmup_sets: undefined, swap: undefined, swap_set_ids: undefined, note_read: false, id, program_day_id: copy.id });
+        for (const v of data.assignment_custom_values.filter((v) => v.workout_assignment_id === wa.id)) {
+          data.assignment_custom_values.push({ ...v, id: allocId("assignment_custom_values"), workout_assignment_id: id });
+        }
+      }
+      for (const c of data.cardio_entries.filter((c) => c.program_day_id === day.id).sort((a, b) => a.order_index - b.order_index)) {
+        data.cardio_entries.push({ ...c, alternatives: c.alternatives ? c.alternatives.map((a) => ({ ...a })) : undefined, swap: undefined, id: allocId("cardio_entries"), program_day_id: copy.id });
+      }
+    }
+  }
+  // The coach's Ask every session on a row comes too, as an ask still to answer; what the client sent stays with theirs.
+  const now = new Date().toISOString();
+  for (const r of data.video_requests.filter((r) => r.recurring && !r.from_client && r.client_id === from.client_id && rowOf.has(r.assignment_id))) {
+    data.video_requests.push({ id: allocId("video_requests"), client_id: r.client_id, assignment_id: rowOf.get(r.assignment_id)!, note: r.note, requested_at: now, file_path: null, submitted_at: null, seen_at: null, recurring: true });
+  }
+  persist();
+}
+
+export type PhaseCopyResult = { ok: true; id: number } | { ok: false; why: string };
+
+/**
+ * A phase copied whole as a new draft from the week of `start` (28 Nov, Alex: "fully copy the components of the phases";
+ * A of docs/boards/phase-copy-mockup.html), as many weeks long as the original and named "{name} (copy)": a training
+ * phase's programme (copyProgramInto), a nutrition phase's targets and note, a lifestyle phase's metrics and check-in
+ * days, and on every track its objectives, its note to the client and its cover. The coach's own figures only, never what
+ * the client logged. Refused, with the fact, when it would start before this week or overlap another phase on its track;
+ * an Indefinite one before it ends the week before, as New phase does.
+ */
+export async function copyPhaseAt(sr: SetRows, sourceId: number, start: string): Promise<PhaseCopyResult> {
+  const data = getData();
+  const src = data.client_phases.find((p) => p.id === sourceId);
+  if (!src || !/^\d{4}-\d{2}-\d{2}$/.test(start)) return { ok: false, why: "That phase no longer exists." };
+  const first = weekStart(start);
+  if (first < weekStart(localDateStr())) return { ok: false, why: "Pick this week or later." };
+  const weeks = phaseWeeks(weekStart(src.start_week), weekStart(src.end_week));
+  const lastMonday = addDaysIso(first, (weeks - 1) * 7);
+  const clash = data.client_phases
+    .filter((p) => p.client_id === src.client_id && p.track === src.track)
+    .sort((a, b) => (a.start_week < b.start_week ? -1 : 1))
+    .find((p) => weekStart(p.start_week) <= lastMonday && weekStart(p.end_week) >= first);
+  if (clash) return { ok: false, why: `Overlaps ${clash.name}, ${dayMonth(clash.start_week)} – ${dayMonth(addDaysIso(weekStart(clash.end_week), 6))}.` };
+  endOpenPhaseBefore(sr, src.client_id, src.track, first);
+  const made = addClientPhase(sr, src.client_id, src.track, `${src.name} (copy)`, first, lastMonday, null);
+  const row = data.client_phases.find((p) => p.id === made.id) ?? made;
+  if (src.objectives?.length) row.objectives = [...src.objectives];
+  if (liveCover(src.cover_path)) row.cover_path = src.cover_path;
+  if (src.client_note) {
+    row.client_note = src.client_note;
+    row.client_note_at = new Date().toISOString();
+  }
+  if (src.nutrition) row.nutrition = JSON.parse(JSON.stringify(src.nutrition));
+  if (src.track === "lifestyle") {
+    if (src.check_in_day !== undefined) row.check_in_day = src.check_in_day;
+    if (src.monthly_check_in_day !== undefined) row.monthly_check_in_day = src.monthly_check_in_day;
+  }
+  persist();
+  if (src.track === "training" && src.program_id != null && row.program_id != null) copyProgramInto(src.program_id, row.program_id);
+  if (src.track === "lifestyle") await copyPhaseMetrics(src.id, row.id, src.client_id, false);
+  return { ok: true, id: row.id };
 }
 
 /** The coach's objectives for a phase, trimmed, blanks dropped, capped. */
@@ -10166,11 +10285,14 @@ export function savePhaseCover(phaseId: number, buffer: Buffer, mimeType: string
   const ext = (mimeType.split("/")[1] || "jpg").replace("jpeg", "jpg").replace(/[^a-z0-9]/gi, "") || "jpg";
   const dir = path.join(DATA_DIR, "uploads", "phases", String(phase.client_id));
   fs.mkdirSync(dir, { recursive: true });
-  const filename = `${phaseId}.${ext}`;
-  fs.writeFileSync(path.join(dir, filename), buffer);
   const previous = phase.cover_path ?? null;
+  // A picture another phase shows too (carried or copied, 28 Nov) stays as it is: every new one goes in a file of its own,
+  // always a new name, so no upload ever writes over a file another phase may still show (its own old name, carried on).
+  const shared = coverSharedElsewhere(phaseId, previous);
+  const filename = `${phaseId}-${Date.now()}.${ext}`;
+  fs.writeFileSync(path.join(dir, filename), buffer);
   const prevFile = previous?.startsWith("/uploads/phases/") ? previous.split("?")[0].split("/").pop() : null;
-  if (prevFile && prevFile !== filename) {
+  if (prevFile && prevFile !== filename && !shared) {
     try {
       trashFile(path.join(dir, prevFile));
     } catch {
@@ -10180,7 +10302,7 @@ export function savePhaseCover(phaseId: number, buffer: Buffer, mimeType: string
   const saved = `/uploads/phases/${phase.client_id}/${filename}?v=${Date.now()}`;
   phase.cover_path = saved;
   persist();
-  return { saved, previous: previous?.startsWith("/uploads/") ? previous : null };
+  return { saved, previous: previous?.startsWith("/uploads/") && !shared ? previous : null };
 }
 
 /** A stock cover, or none (null: the track's default). Returns an uploaded
@@ -10191,7 +10313,7 @@ export function setPhaseCoverPath(phaseId: number, cover: string | null): string
   const previous = phase.cover_path ?? null;
   phase.cover_path = cover;
   persist();
-  if (!previous?.startsWith("/uploads/phases/")) return null;
+  if (!previous?.startsWith("/uploads/phases/") || coverSharedElsewhere(phaseId, previous)) return null;
   try {
     trashFile(path.join(DATA_DIR, previous.split("?")[0].slice(1)));
   } catch {
@@ -10354,6 +10476,9 @@ export function syncProgramPhase(sr: SetRows, programId: number, dates = true) {
     // The coach deleted it from the Plan tab; it stays deleted.
     if (program.phase_removed) return;
     phase = { id: allocId("client_phases"), client_id: program.client_id, track: "training", name, start_week: start, end_week: end, program_id: programId };
+    // The track's last picture comes along (28 Nov, Alex; carriedCover).
+    const cover = carriedCover(program.client_id, "training", start);
+    if (cover) phase.cover_path = cover;
     data.client_phases.push(phase);
   } else {
     phase.track = "training";

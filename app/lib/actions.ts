@@ -210,6 +210,7 @@ import {
   setClientUnits,
   setDayLabel,
   copyProgramWeek,
+  copyPhaseAt,
   setInvoiceStatus,
   setMeasurementValue,
   setMeetingStatus,
@@ -3464,40 +3465,31 @@ export async function addClientPhaseAction(formData: FormData): Promise<{ phaseI
 }
 
 /**
- * A copy of a phase as a new draft, starting next Monday and as long as the
- * original: its objectives, cover, note and nutrition targets come along,
- * and a lifestyle phase's metrics. A training phase's programme does not
- * (the coach picks or builds one for the copy).
+ * A phase pasted on its track's timeline (28 Nov, Alex: "copy paste a phase… fully copy the components of the phases";
+ * A of docs/boards/phase-copy-mockup.html): a whole copy as a new draft from the week of `start`, as long as the original,
+ * named "{name} (copy)" (copyPhaseAt: a training phase's programme with every week, session, row and figure as the coach
+ * set it, a nutrition phase's targets, a lifestyle phase's metrics, and its note, objectives and cover). The client's
+ * coach only. Refused with a short fact (`Overlaps Hypertrophy block, 23/11 – 20/12.`) when it would sit over another
+ * phase on that track. Taken once: sent again after a dropped signal, it answers the copy the first made.
  */
-export async function duplicateClientPhaseAction(phaseId: number, onceKey?: string): Promise<number | null> {
+export async function copyPhaseToAction(phaseId: number, start: string, onceKey?: string): Promise<{ phaseId: number } | { error: string }> {
   const src = getPhaseById(Number(phaseId));
-  if (!src || !(await coachForClient(src.client_id))) return null;
-  // Taken once (6 Nov, one-time key): sent again after a dropped signal, it answers the copy the first made.
-  return once(`duplicateClientPhaseAction:${src.client_id}`, onceKeyOf(onceKey), async () => {
-    const days = phaseDays(src.start_week, src.end_week);
-    const nextMonday = new Date(`${weekStart(localDateStr())}T00:00:00`);
-    nextMonday.setDate(nextMonday.getDate() + 7);
-    const start = localDateStr(nextMonday);
-    // Its last day, the same length on: the copy runs to the end of that week (whole weeks, 21 Oct).
-    const last = new Date(nextMonday);
-    last.setDate(last.getDate() + Math.max(0, days - 1));
-    const made = addClientPhase(await setsOfClient(src.client_id), src.client_id, src.track, `${src.name} (copy)`, start, localDateStr(last), null);
-    setPhaseObjectives(made.id, src.objectives ?? []);
-    const row = getData().client_phases.find((p) => p.id === made.id);
-    if (row) {
-      if (src.nutrition) row.nutrition = JSON.parse(JSON.stringify(src.nutrition));
-      if (src.cover_path) row.cover_path = src.cover_path;
-      if (src.client_note) row.client_note = src.client_note;
-      // A copy is a copy: its check-in days come with its metrics.
-      if (src.check_in_day !== undefined) row.check_in_day = src.check_in_day;
-      if (src.monthly_check_in_day !== undefined) row.monthly_check_in_day = src.monthly_check_in_day;
-      persist();
-    }
-    if (src.track === "lifestyle") await copyPhaseMetrics(src.id, made.id, src.client_id, false);
+  if (!src || !(await coachForClient(src.client_id))) return { error: "That phase no longer exists." };
+  return once(`copyPhaseToAction:${src.client_id}`, onceKeyOf(onceKey), async () => {
+    const made = await copyPhaseAt(await setsOfClient(src.client_id), src.id, String(start ?? ""));
+    if (!made.ok) return { error: made.why };
     revalidatePath("/admin");
     revalidatePath("/client");
-    return made.id;
+    return { phaseId: made.id };
   });
+}
+
+/** A copy from next Monday (the old Duplicate), now the same whole copy as a paste (copyPhaseAt). Null when it can't land. */
+export async function duplicateClientPhaseAction(phaseId: number, onceKey?: string): Promise<number | null> {
+  const nextMonday = new Date(`${weekStart(localDateStr())}T00:00:00`);
+  nextMonday.setDate(nextMonday.getDate() + 7);
+  const made = await copyPhaseToAction(phaseId, localDateStr(nextMonday), onceKey);
+  return "phaseId" in made ? made.phaseId : null;
 }
 
 /** The draft is named, dated and sent: the last step of the same flow on every track. */
