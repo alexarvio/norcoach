@@ -80,7 +80,7 @@ function darkUnderClock(): boolean {
 // back keeps it), it watches again.
 let leaving = false;
 export function leaveWithDarkClock() {
-  if (nativePlatform() !== "ios") return;
+  if (!nativePlatform()) return;
   leaving = true;
   void callNative("StatusBar", "setStyle", { style: "LIGHT" }).catch(() => {});
 }
@@ -89,7 +89,9 @@ export function leaveWithDarkClock() {
  *  the clock dark first. */
 export function NativeStatusBar({ leaveDark = false }: { leaveDark?: boolean } = {}) {
   useEffect(() => {
-    if (nativePlatform() !== "ios") return;
+    // Both apps (29 Nov: on Android the clock stayed dark over the dark sign-in and Training's photo). Android's shell
+    // sends no "norcoachappear"; the few-second resend covers it there.
+    if (!nativePlatform()) return;
     // What the phone has taken last; null when unknown (not yet sent, a send that failed).
     let last: boolean | null = null;
     // Bumped whenever the phone may have put its own colour back: a send already out then counts for nothing.
