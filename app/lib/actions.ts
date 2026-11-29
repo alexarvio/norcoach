@@ -452,6 +452,7 @@ import { askedWeightUnit, removeWeightGoal, saveWeightGoal, type WeightGoalField
 import { goalWeightText } from "./weightGoal";
 import { inZone } from "./viewZone";
 import { clientPlanId, clientPlanSeries, listCoachPlans, setClientPlanPrice } from "./coachPlans";
+import { canPayOnline } from "./payments";
 import { addInvoiceEvent, invoiceStateOf, OWED_STATES, remindedToday } from "./invoiceEvents";
 import { sendInvoiceMailNow, type InvoiceMailAnswer } from "./invoiceEmails";
 import { checkoutForInvoice, expireOpenCheckouts } from "./invoiceCheckouts";
@@ -5594,9 +5595,12 @@ export async function saveCoachPreferencesAction(p: { units?: string; timezone?:
 
 /** `pays` (26 Nov, Alex: docs/boards/invoice-new-mockup.html, B): link (card, iDEAL, Apple Pay on the coach's Stripe)
     or bank transfer; `auto`: Charge automatically, on a repeat paid by link. */
-export async function createInvoiceAction(clientId: number, v: NewInvoice & { repeat?: InvoiceEvery | null; template?: string | null; planId?: string | null; auto?: boolean | null }, onceKey?: string) {
+export async function createInvoiceAction(clientId: number, v: NewInvoice & { repeat?: InvoiceEvery | null; template?: string | null; planId?: string | null; auto?: boolean | null; /** Start billing from the Billing card (29 Nov): refused, nothing made, when it would not bill their plan. */ startBilling?: boolean }, onceKey?: string) {
   const coach = await coachForClient(Number(clientId));
   if (!coach) return null;
+  // The card's Start billing makes the plan's series or nothing (29 Nov, review): never a second invoice and an unlinked
+  // series when billing already runs, or the plan was changed under it.
+  if (v.startBilling && (!v.planId || v.planId !== clientPlanId(Number(clientId)) || clientPlanSeries(Number(clientId)) || (getData().clients.find((c) => c.id === Number(clientId))?.invoice_repeats?.length ?? 0) > 0)) return null;
   const pays: InvoicePays = v.pays === "bank" ? "bank" : "link";
   // Taken once (6 Nov, one-time key): sent again after a dropped signal, it answers the invoice the first made, never a
   // second invoice (or series) for the same work.
@@ -5628,13 +5632,16 @@ export async function createInvoiceAction(clientId: number, v: NewInvoice & { re
  * transfer, Charge automatically): its lines, how often, how it is paid. Invoices already made never change. Answers
  * whether it changed.
  */
-export async function updateInvoiceRepeatAction(clientId: number, repeatId: string, v: { lines?: InvoiceLine[]; every?: InvoiceEvery; pays?: InvoicePays; auto?: boolean }): Promise<boolean> {
+export async function updateInvoiceRepeatAction(clientId: number, repeatId: string, v: { lines?: InvoiceLine[]; every?: InvoiceEvery; pays?: InvoicePays; auto?: boolean; next?: string }): Promise<boolean> {
   if (!(await coachForClient(Number(clientId)))) return false;
-  const patch: { lines?: InvoiceLine[]; every?: InvoiceEvery; pays?: InvoicePays; auto?: boolean } = {};
+  const patch: { lines?: InvoiceLine[]; every?: InvoiceEvery; pays?: InvoicePays; auto?: boolean; next?: string } = {};
+  if (typeof v?.next === "string") patch.next = v.next;
   if (Array.isArray(v?.lines)) patch.lines = v.lines;
   if (v?.every === "week" || v?.every === "2weeks" || v?.every === "month") patch.every = v.every;
   if (v?.pays === "bank" || v?.pays === "link") patch.pays = v.pays;
   if (typeof v?.auto === "boolean") patch.auto = v.auto;
+  // Link only where the coach takes payments online (29 Nov, review): never a Pay button that can't work.
+  if (patch.pays === "link" && !canPayOnline(coachUserIdOf(Number(clientId)))) return false;
   const ok = updateInvoiceRepeat(Number(clientId), String(repeatId), patch);
   revalidatePath("/admin");
   return ok;
