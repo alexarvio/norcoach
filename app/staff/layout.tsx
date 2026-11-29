@@ -8,6 +8,8 @@ import { viewsFor } from "./views";
 import "../components/ui/ui.css";
 import "../admin/redesign/training/trn.css";
 import "../admin/redesign/training/draft.css";
+// Every pop-up fits the screen, its buttons always in sight (29 Nov, Alex: "make it a rule"; docs/DESIGN-RULES-ADMIN.md §4).
+import "../admin/redesign/popup-fit.css";
 import "./staff.css";
 
 // The staff admin's frame (26 Nov, Alex; app/lib/staff.ts): the rail and the page. Only reached on the staff host

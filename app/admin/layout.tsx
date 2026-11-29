@@ -2,6 +2,8 @@ import { cookies, headers } from "next/headers";
 import AdminOpening from "./AdminOpening";
 import { redirect } from "next/navigation";
 import { cameFromSite, NATIVE_COOKIE, OPENED_COOKIE, QUIET_COOKIE } from "../lib/quietLoad";
+// Every pop-up fits the screen, its buttons always in sight (29 Nov, Alex: "make it a rule").
+import "./redesign/popup-fit.css";
 
 // Every coach admin screen (7 Nov): the opening plays over the first one a page load draws; this layout stays mounted
 // from screen to screen, so moving around the admin never plays it again.
