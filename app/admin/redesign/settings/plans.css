@@ -79,3 +79,27 @@
 
 @media (prefers-reduced-motion: reduce) { .rd.rst .rpl-card, .rd.rst .rpl-card > .rpl-more, .rd.rst .rpl-crow, .rd.rst .rpl-tile { transition: none; } }
 .rpl-menu .rpl-ask em { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; font-style: normal; font-weight: 500; color: #5b6474; }
+
+/* The open card on one grid (29 Nov, Alex: "center the elements"): the name across, Price and How often side by side
+   in two equal columns, each a label over its control on one line, the VAT whole under the price; then Clients. */
+.rd.rst .rpl-card.edit .rpl-fname { margin-bottom: 14px; }
+.rd.rst .rpl-frow.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.rd.rst .rpl-frow.two .rd-btn-group { margin-top: 2px; }
+.rd.rst .rpl-vat.whole { white-space: normal; overflow: visible; }
+.rd.rst .rpl-clab { justify-content: flex-start; }
+.rd.rst .rpl-addcl { display: inline-flex; align-items: center; gap: 5px; height: 32px; margin: -6px -10px -6px auto; padding: 0 10px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 13px; font-weight: 600; color: #141a24; cursor: pointer; }
+.rd.rst .rpl-addcl svg { width: 13px; height: 13px; translate: 0 -0.5px; }
+.rd.rst .rpl-addcl:hover, .rd.rst .rpl-addcl:focus-visible, .rd.rst .rpl-addcl[data-state="open"] { outline: none; background: #f5f6f8; }
+.rd.rst .rpl-crow.added { grid-template-columns: 28px minmax(0, 1fr) 30px; }
+.rd.rst .rpl-unadd { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 999px; background: none; color: #8b93a1; font-size: 12px; cursor: pointer; }
+.rd.rst .rpl-unadd:hover, .rd.rst .rpl-unadd:focus-visible { outline: none; background: #f5f6f8; color: #141a24; }
+[data-slot="popover-content"].rpl-addpop { width: 280px; padding: 5px; border: 0; }
+.rpl-addpop .rpl-addsearch { display: block; width: 100%; height: 34px; margin: 0 0 4px; padding: 0 10px; border: 0; border-bottom: 1px solid #eef0f3; border-radius: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 500; color: #141a24; outline: none; }
+.rpl-addpop .rpl-addsearch:focus { border-bottom-color: #141a24; }
+.rpl-addpop .rpl-addlist { display: flex; flex-direction: column; max-height: 204px; overflow-y: auto; }
+.rpl-addpop .rpl-addrow { display: flex; flex: none; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: #141a24; text-align: left; cursor: pointer; }
+.rpl-addpop .rpl-addrow span:last-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rpl-addpop .rpl-addrow:hover, .rpl-addpop .rpl-addrow:focus-visible { outline: none; background: #fafbfd; }
+.rpl-addpop .rpl-addrow .rpl-face { width: 24px; height: 24px; font-size: 11px; }
+.rpl-addpop .rpl-addnone { margin: 0; padding: 8px 10px; font-size: 13px; font-weight: 500; color: #8b93a1; }
+.rd.rst .rpl-ct small.rpl-stops { color: #b8471f; }

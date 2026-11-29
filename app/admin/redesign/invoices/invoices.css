@@ -42,18 +42,11 @@
 .rd.riv .riv-bf small em { font-style: normal; font-weight: 600; color: #b8471f; }
 .rd.riv .riv-bf small .ok { font-weight: 600; color: #2f7a3f; }
 /* The price is typed in place: the cell the row hover under the pointer, the field an ink underline once open. */
-.rd.riv .riv-bf.edit { cursor: text; transition: background-color 0.15s; }
-.rd.riv .riv-bf.edit:hover, .rd.riv .riv-bf.edit:focus-visible { outline: none; background: #fafbfd; }
-.rd.riv .riv-bf.editing { padding-bottom: 8px; }
 .rd.riv .riv-money { display: flex; align-items: baseline; gap: 4px; min-width: 0; border-bottom: 1px solid #e1e5eb; transition: border-color 0.15s; }
 .rd.riv .riv-money:focus-within { border-bottom-color: #141a24; }
-.rd.riv .riv-money .riv-in { flex: 1; min-width: 0; height: 30px; border: 0; text-align: left; font-size: 18px; font-weight: 600; }
 .rd.riv .riv-money s { font-size: 13px; font-weight: 500; color: #98a2b3; white-space: nowrap; }
 .rd.riv .riv-cur { font-size: 18px; font-weight: 500; color: #8b93a1; }
 .rd.riv .riv-in { width: 100%; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: none; font: inherit; color: #141a24; font-variant-numeric: tabular-nums; }
-.rd.riv .riv-editfoot { display: flex; align-items: center; gap: 2px; margin-top: 4px; font-size: 12.5px; font-weight: 500; color: #8b93a1; white-space: nowrap; }
-.rd.riv .riv-editfoot .riv-act { height: 28px; padding: 0 8px; font-size: 12.5px; }
-.rd.riv .riv-editfoot .riv-go { height: 28px; margin-left: 4px; padding: 0 12px; font-size: 12.5px; }
 /* Another series of theirs, compactly under the card: a row each. */
 .rd.rls .rls-card.riv-others { padding: 0; }
 .rd.riv .riv-other { display: grid; grid-template-columns: 112px minmax(0, 1fr) 96px 96px 96px 32px; column-gap: 16px; align-items: center; min-height: 52px; padding: 0 10px 0 18px; }
@@ -175,3 +168,23 @@
 .rd.riv .riv-bf .riv-ask { display: flex; align-items: center; gap: 2px; min-height: 36px; margin-top: 2px; font-size: 13px; font-weight: 500; color: #3a4250; }
 .rd.riv .riv-bf .riv-ask > span { margin-right: 4px; }
 .rd.riv .riv-startbtn { flex: none; height: 36px; padding: 0 16px; }
+/* The plan is its name and chevron alone, no box (29 Nov, Alex: "take away the box of the name… so it's only the
+   chevron"): the name as the card's other values, the chevron grey after it, a soft hover. */
+.rd.riv .riv-bf .riv-ctl.riv-planpick { justify-content: flex-start; width: auto; max-width: 100%; height: 30px; margin: 0 -8px; padding: 0 8px; border-radius: 8px; box-shadow: none; font-size: 18px; letter-spacing: -0.01em; }
+.rd.riv .riv-bf .riv-ctl.riv-planpick:hover, .rd.riv .riv-bf .riv-ctl.riv-planpick[data-state="open"], .rd.riv .riv-bf .riv-ctl.riv-planpick:focus-visible { box-shadow: none; background: #f5f6f8; }
+.rd.riv .riv-bf .riv-ctl.riv-planpick.add > span { font-size: 15px; }
+/* Link while the coach takes no payments online: faded, a tap says why (Stripe not connected | Connect). */
+.rd.riv .riv-cap button.off { color: #c9cfd8; }
+.rd.riv .riv-bf small.riv-needs { color: #b8471f; }
+.rd.riv .riv-bf small.riv-needs a { font-weight: 600; color: #141a24; text-decoration: none; }
+.rd.riv .riv-bf small.riv-needs a:hover { text-decoration: none; color: #3a4250; }
+/* The card sits beside the rail and the edge tabs, so it goes by its own width, not the window's (29 Nov): narrow, the
+   boxes two across and Start billing on its own line at the right under them, never over the Pays by capsule. */
+.rd.riv .riv-bill { container-type: inline-size; }
+.rd.riv .riv-bill.start { flex-wrap: wrap; }
+@container (max-width: 860px) {
+  .rd.riv .riv-bgrid { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .rd.riv .riv-bf:nth-child(3) { border-left: 0; }
+  .rd.riv .riv-bf:nth-child(n + 3) { border-top: 1px solid #eef0f3; }
+  .rd.riv .riv-bill.start .riv-startbtn { margin: 2px 0 14px auto; }
+}

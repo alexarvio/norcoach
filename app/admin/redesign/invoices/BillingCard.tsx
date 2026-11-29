@@ -3,31 +3,32 @@
 import { useEffect, useState } from "react";
 import type { InvoiceLine, InvoicePays } from "../../../lib/db";
 import PlanPicker from "../../PlanPicker";
+import Link from "next/link";
 import DatePick from "../DatePick";
+import { adminView } from "../paths";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
 import { MoreIcon, TrashIcon } from "../../../components/icons";
 import { setInvoiceRepeatPausedAction, updateInvoiceRepeatAction } from "../../../lib/actions";
-import { setClientPlanPriceAction } from "../../../lib/planActions";
 import { autopayWords } from "../../../lib/payWords";
 import { dayMonth } from "../../../lib/dayMonth";
 import { SepJoin } from "../Sep";
 import type { DraftInvoices } from "../loaders";
-import { cents, currencySign, daysBetween, everyLong, figure, fill, inDays, money, num, planLineIndex, wholeMoney } from "./invoiceBits";
+import { daysBetween, everyLong, fill, inDays, money, planLineIndex, wholeMoney } from "./invoiceBits";
 
 // The Billing card (26 Nov, Alex: docs/boards/client-invoices-mockup.html, A, "the billing is on the screen"): the rust
 // strip and the Recurring table made one card of facts across, each a label over its value: the Plan (its rhythm, since
-// when), the Price (the client's own with the plan's struck beside it, typed in place, from the next invoice on), the
+// when), the Price (the client's own with the plan's struck beside it; set in Settings › Plans, never here), the
 // Next invoice (how soon and what it comes to), and how they pay (Automatic and the card, Link, or Bank transfer; a
 // declined charge in rust with its next retry). Its state pill after the title, its actions in the ⋯ (a paused one's
 // Resume in words on the head). Not billed, the same card with what it would bill and Start billing as its one action.
 //
 // Since 29 Nov (Alex: A of docs/boards/billing-card-mockup.html, "we should also be able to just select a plan from
 // invoices"), the card's boxes are where billing is set, not only read: the Plan is the coach's plans in the floating
-// list (the one PlanPicker Home's Details has, + New plan at its foot, a change while billing asking first), the Price
-// typed in place, the First (or Next) invoice a date box, Pays by the Link | Bank transfer capsule. Not billed, Start
+// list (the one PlanPicker Home's Details has, + New plan at its foot, a change while billing asking first; the name and
+// its chevron, no box), the Price read (the plan's, 29 Nov, Alex), the First (or Next) invoice a date box, Pays by the Link | Bank transfer capsule. Not billed, Start
 // billing, the brand pill, starts it from the card itself (no pop-up), once a plan that bills is on and a day is set.
 
-/** What Start billing sends: the first invoice's day, its lines at the price typed, how they pay. */
+/** What Start billing sends: the first invoice's day, its lines at their price, how they pay. */
 export type StartBilling = { issueDate: string; lines: InvoiceLine[]; pays: InvoicePays };
 
 type Billing = DraftInvoices["billing"];
@@ -48,45 +49,20 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
   const today = plan.today;
   // The series is the plan's when it bills the plan the client is on: only then is the price theirs to change here.
   const onPlan = !!(s && b.plan && s.planId === b.plan.id);
-  // Their price is typed in place on the plan's series, and before billing starts on the plan they are on.
-  const priceEditable = onPlan || (!s && !!b.plan);
   // Not billed yet: the first invoice's day and how they pay, held here until Start billing.
   const [firstDay, setFirstDay] = useState(today);
   const [firstPays, setFirstPays] = useState<InvoicePays>(plan.compose.canPayByLink ? "link" : "bank");
-  const [editing, setEditing] = useState(false);
-  const [price, setPrice] = useState("");
-  // Saves still on their way that Start billing must not run ahead of (29 Nov, review): a plan just picked (the card's
-  // plan is the old one until the page has read it again) and a price just saved.
+  // A plan pick still on its way, which Start billing must not run ahead of (29 Nov, review): the card's plan is the old
+  // one until the page has read it again.
   const [pickingPlan, setPickingPlan] = useState<string | null | undefined>(undefined);
-  const [savingPrice, setSavingPrice] = useState<number | null | undefined>(undefined);
   const planNow = b.plan?.id ?? null;
-  const priceNow = b.ownPrice;
   useEffect(() => {
     if (pickingPlan !== undefined && pickingPlan === planNow) setPickingPlan(undefined);
   }, [pickingPlan, planNow]);
-  useEffect(() => {
-    if (savingPrice !== undefined && savingPrice === priceNow) setSavingPrice(undefined);
-  }, [savingPrice, priceNow]);
+  // Link tapped while the coach takes no payments online: the fact and its fix (design rules 1) under the capsule.
+  const [needsStripe, setNeedsStripe] = useState(false);
   // Switching a running series to Bank transfer while it charges automatically asks first: it ends the automatic payment.
   const [askBank, setAskBank] = useState(false);
-  const startEdit = () => {
-    setPrice(String(b.price ?? ""));
-    setEditing(true);
-  };
-  const typed = num(price);
-  const priceOk = Number.isFinite(typed) && typed > 0;
-  const savePrice = (n: number | null) => {
-    setEditing(false);
-    // Their own price, or none when it is the plan's (the server keeps none for the plan's own figure).
-    setSavingPrice(n == null || n === b.plan?.price ? null : n);
-    acts.act(async () => {
-      if (!(await setClientPlanPriceAction(clientId, n))) {
-        setSavingPrice(undefined);
-        throw new Error();
-      }
-    }, "Price not saved");
-  };
-
   // A declined automatic charge on one of their invoices, the latest: the Pays by cell says so in rust.
   const failed = plan.invoices.find((r) => r.state === "charge_failed" && r.charge);
   const others = plan.repeats.filter((r) => r.id !== s?.id);
@@ -98,7 +74,7 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
   // their own, made by hand before plans, keeps its words).
   const picks = !s || onPlan;
   const bills = !!(b.plan && b.plan.price != null && b.plan.price > 0 && b.plan.every);
-  const waiting = starting || editing || pickingPlan !== undefined || savingPrice !== undefined;
+  const waiting = starting || pickingPlan !== undefined;
   const canStart = !s && b.canStart && bills && !!firstDay && !waiting;
   const start = () => {
     if (!canStart || !b.plan) return;
@@ -109,10 +85,15 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
     // Link only while the coach takes payments online, read as it is sent (never the value held since the card opened).
     acts.onStart({ issueDate: firstDay, lines: priced, pays: plan.compose.canPayByLink ? firstPays : "bank" });
   };
+  const stripeFact = needsStripe && !plan.compose.canPayByLink && (
+    <small className="riv-needs">
+      <SepJoin parts={["Stripe not connected", <Link key="c" href={adminView("settings", "#invoicing")}>Connect</Link>]} />
+    </small>
+  );
   const paysCapsule = (value: InvoicePays, onPick: (v: InvoicePays) => void) => (
     <div className="rd-btn-group riv-cap" role="radiogroup" aria-label={`How ${firstName} pays`}>
       {(["link", "bank"] as const).map((v) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? "on" : ""} disabled={v === "link" && !plan.compose.canPayByLink && value !== "link"} onClick={() => value !== v && onPick(v)}>
+        <button key={v} type="button" role="radio" aria-checked={value === v} className={`${value === v ? "on" : ""}${v === "link" && !plan.compose.canPayByLink && value !== "link" ? " off" : ""}`} aria-disabled={(v === "link" && !plan.compose.canPayByLink && value !== "link") || undefined} onClick={() => (v === "link" && !plan.compose.canPayByLink && value !== "link" ? setNeedsStripe(true) : value !== v && onPick(v))}>
           {v === "link" ? "Link" : "Bank transfer"}
         </button>
       ))}
@@ -166,7 +147,15 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
     );
 
   const payWords = () => {
-    if (!s) return b.plan ? paysCapsule(firstPays, setFirstPays) : <b className="none">—</b>;
+    if (!s)
+      return b.plan ? (
+        <>
+          {paysCapsule(firstPays, setFirstPays)}
+          {stripeFact}
+        </>
+      ) : (
+        <b className="none">—</b>
+      );
     const setPays = (v: InvoicePays) => acts.act(() => okOr(updateInvoiceRepeatAction(clientId, s.id, { pays: v })), "Not changed");
     const capsule = askBank ? (
       // Nothing destructive on one click (design rules 4): it ends the automatic payment, so it asks in place.
@@ -193,7 +182,7 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
       return (
         <>
           {capsule}
-          <small>Marked by hand</small>
+          {stripeFact || <small>Marked by hand</small>}
         </>
       );
     if (b.autopay) {
@@ -300,54 +289,11 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
             <span className="rls-fig-label">Plan</span>
             {planFact}
           </div>
-          {/* The price typed in place (A): a click on it; Save from the next invoice on, or at once before billing starts. */}
-          {priceEditable && editing ? (
-            <div className="riv-bf editing">
-              <span className="rls-fig-label">Price</span>
-              <span className="riv-money big">
-                <span className="riv-cur">{currencySign(cur)}</span>
-                <input
-                  className="riv-in num"
-                  inputMode="decimal"
-                  value={price}
-                  onChange={(e) => setPrice(figure(e.target.value))}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && priceOk) savePrice(cents(typed));
-                    if (e.key === "Escape") setEditing(false);
-                  }}
-                  autoFocus
-                  onFocus={(e) => e.currentTarget.select()}
-                  aria-label={`${firstName}'s price`}
-                />
-                {b.plan?.price != null && priceOk && cents(typed) !== b.plan.price && <s>{wholeMoney(b.plan.price, cur)}</s>}
-              </span>
-              <span className="riv-editfoot">
-                <span>{s ? `From ${dayMonth(s.next)}` : ""}</span>
-                <span className="riv-gap" />
-                {b.ownPrice != null && b.plan?.price != null && (
-                  <button type="button" className="riv-act grey" onClick={() => savePrice(null)}>
-                    Back to {wholeMoney(b.plan.price, cur)}
-                  </button>
-                )}
-                <button type="button" className="riv-act grey" onClick={() => setEditing(false)}>
-                  Cancel
-                </button>
-                <button type="button" className="riv-go" disabled={!priceOk} onClick={() => priceOk && savePrice(cents(typed))}>
-                  Save
-                </button>
-              </span>
-            </div>
-          ) : priceEditable ? (
-            <button type="button" className="riv-bf edit" onClick={startEdit} aria-label={`Change ${firstName}'s price`}>
-              <span className="rls-fig-label">Price</span>
-              {priceShown}
-            </button>
-          ) : (
-            <div className="riv-bf">
-              <span className="rls-fig-label">Price</span>
-              {priceShown}
-            </div>
-          )}
+          {/* The plan's price, or their own set in Settings › Plans, read here, never typed (29 Nov, Alex). */}
+          <div className="riv-bf">
+            <span className="rls-fig-label">Price</span>
+            {priceShown}
+          </div>
           <div className="riv-bf">{nextFact()}</div>
           <div className="riv-bf">
             <span className="rls-fig-label">Pays by</span>
