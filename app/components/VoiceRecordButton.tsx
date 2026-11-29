@@ -28,6 +28,7 @@ export default function VoiceRecordButton({ onRecorded, className = "", disabled
   const [hint, setHint] = useState(false);
   const [bar, setBar] = useState<{ left: number; top: number; width: number; height: number; micLeft: number; micW: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const rowEl = useRef<HTMLElement | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
   const rec = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -44,6 +45,7 @@ export default function VoiceRecordButton({ onRecorded, className = "", disabled
     // The bar lies over the composer's row: the first box up from the mic wide enough to be it.
     let row: HTMLElement | null = btn.current?.parentElement ?? null;
     while (row && row.getBoundingClientRect().width < 260 && row.parentElement) row = row.parentElement;
+    rowEl.current = row;
     const r = row?.getBoundingClientRect();
     const m = btn.current?.getBoundingClientRect();
     if (r && m) setBar({ left: r.left, top: r.top, width: r.width, height: Math.max(44, r.height), micLeft: m.left - r.left, micW: m.width });
@@ -209,7 +211,14 @@ export default function VoiceRecordButton({ onRecorded, className = "", disabled
   useEffect(() => {
     const on = phase === "holding" || phase === "locked";
     document.documentElement.classList.toggle("vrec-on", on);
-    return () => document.documentElement.classList.remove("vrec-on");
+    // The composer's row goes unseen under the bar, the held mic aside (29 Nov, Alex: "this pill behind the text bar
+    // when I do a voice message"): the bar stops short of the mic, so the text box peeked out between them.
+    const row = on ? rowEl.current : null;
+    row?.setAttribute("data-vrec-row", "");
+    return () => {
+      document.documentElement.classList.remove("vrec-on");
+      row?.removeAttribute("data-vrec-row");
+    };
   }, [phase]);
   // Leaving the screen mid-recording throws it away.
   useEffect(
