@@ -421,6 +421,8 @@ export type CoachProfile = {
   /** Unpublished, the client sees only a minimal card. */
   published: boolean | null;
   updated_at: string | null;
+  /** Their socials on their profile (29 Nov, coachProfileView.ts CoachSocials); kept in the table's extra. */
+  socials?: Partial<Record<"instagram" | "tiktok" | "youtube" | "website", string>> | null;
 };
 
 export type ClientGym = {

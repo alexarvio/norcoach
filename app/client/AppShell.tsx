@@ -23,7 +23,7 @@ import { CalendarIcon, CameraIcon, ChevronLeftIcon, GearIcon, HeartIcon, MenuIco
 import CheckInScreen, { CheckInProps } from "./CheckInScreen";
 import PreviewBar from "./PreviewBar";
 import ProgressPicturesScreen, { type ProgressPicturesProps, warmShapeUpdateBanner } from "./ProgressPicturesScreen";
-import CoachProfileScreen from "./CoachProfileScreen";
+import CoachCardScreen from "./CoachCardScreen";
 import { HealthAutoSync } from "./HealthSync";
 import MarkAnchor from "./MarkAnchor";
 import StableInset from "./StableInset";
@@ -467,6 +467,14 @@ export default function AppShell({
   // see-through top bar solid. A new tab starts at the top.
   const [scrolled, setScrolled] = useState(false);
   const clearBar = !!active?.bare && !scrolled;
+  // Over Home's dark the bar turns solid as the page scrolls, by how far it has (29 Nov, Alex: back at the top "the
+  // transition from white to green is sudden"): --bar-fade from 0 at the top to 1 a bar's height down, written on the
+  // header as the finger moves, no render (globals.css, "Home's bar follows the scroll").
+  const headerRef = useRef<HTMLElement>(null);
+  const fadeBar = (top: number) => headerRef.current?.style.setProperty("--bar-fade", String(Math.min(1, Math.max(0, top) / 56)));
+  useEffect(() => {
+    fadeBar(scrollers.current[activeId]?.scrollTop ?? 0);
+  });
 
   const goToTab = (tab: string, ref?: number, focus?: TrainingFocus, keep = false) => {
     // Not a tab: the invoice notification opens the Invoices screen.
@@ -742,11 +750,14 @@ export default function AppShell({
       </div>
     ) : pushView === "coach" && coachProfile ? (
       <div className="app-layer app-layer-push cpf-layer">
-        {/* "Book a call" lands on Home, where the next meeting card is. */}
-        <CoachProfileScreen
+        {/* The coach's profile (29 Nov, Alex: A of docs/boards/coach-profile-socials-mockup.html): Message opens their chat. */}
+        <CoachCardScreen
           profile={coachProfile}
           onBack={() => setPushView(null)}
-          onBook={() => goToTab("home")}
+          onMessage={() => {
+            setPushView(null);
+            openMessages();
+          }}
         />
       </div>
     ) : pushView === "photos" ? (
@@ -845,6 +856,7 @@ export default function AppShell({
             aria-hidden={pushView || lockNow ? true : undefined}
           >
           <header
+            ref={headerRef}
             className={`app-header dark${active?.bare ? " overlay" : ""}${clearBar ? " clear" : ""}${clearBar && active?.darkBanner ? " on-dark" : ""}`}
           >
             <button type="button" className="app-header-icon-btn" onClick={() => setMenuOpen(true)} aria-label="Menu" aria-expanded={menuOpen}>
@@ -882,7 +894,7 @@ export default function AppShell({
                               className="app-content dark"
                               style={t.id === activeId ? undefined : { display: "none" }}
                               aria-hidden={t.id === activeId ? undefined : true}
-                              onScroll={t.bare ? (e) => t.id === activeId && setScrolled(e.currentTarget.scrollTop > 4) : undefined}
+                              onScroll={t.bare ? (e) => { if (t.id !== activeId) return; setScrolled(e.currentTarget.scrollTop > 4); fadeBar(e.currentTarget.scrollTop); } : undefined}
                             >
                               {/* A deep link's target is for the tab it was sent to only. */}
                               <FocusRefProvider value={t.id === activeId ? focusRef : null}>
@@ -1014,9 +1026,29 @@ export default function AppShell({
               <nav className="app-menu" aria-label="Menu">
                 <div className="app-menu-head">
                   <BrandLogo className="app-header-brand app-menu-brand" banner={brand.banner} bannerRatio={brand.bannerRatio} name={brand.businessName} />
-                  {/* The coach under the logo is parked (17 Nov, Alex: "I like the idea, but it's not what I want to focus on
-                      right now"): the logo alone. Their profile screen stays in the code for later. */}
                 </div>
+                {/* The coach first in the menu (29 Nov, Alex: "bringing back the public profile part, but keep it simple";
+                    A of docs/boards/coach-profile-socials-mockup.html; parked since 17 Nov): their face, name and business,
+                    a tap their profile with their socials. */}
+                {coachProfile && (
+                  <button type="button" className="app-menu-coach" onClick={() => go(() => setPushView("coach"))}>
+                    <span className="app-menu-coach-face" aria-hidden="true">
+                      {coachProfile.avatarPath ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- the coach's own upload, served by the app
+                        <img src={pic(coachProfile.avatarPath, 96)} alt="" />
+                      ) : (
+                        (coachProfile.displayName.trim().charAt(0) || "C").toUpperCase()
+                      )}
+                    </span>
+                    <span className="app-menu-coach-words">
+                      <b>{coachProfile.displayName}</b>
+                      {coachProfile.business && <small>{coachProfile.business}</small>}
+                    </span>
+                    <svg className="app-menu-coach-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M9 6l6 6-6 6" />
+                    </svg>
+                  </button>
+                )}
                 <div className="app-menu-list">
                   {meetings && (
                     <button type="button" className="app-menu-item" onClick={() => go(() => setPushView("meetings"))}>

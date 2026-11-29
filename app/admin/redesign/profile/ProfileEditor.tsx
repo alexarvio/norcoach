@@ -2,16 +2,15 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import DragList from "../../../components/DragList";
-import CoachProfileScreen from "../../../client/CoachProfileScreen";
+import CoachCardScreen, { SocialMark } from "../../../client/CoachCardScreen";
 import AvatarCropDialog from "../../AvatarCropDialog";
-import { PlusIcon } from "../../../components/icons";
 import ProfileDetails, { type ProfileDetailsData } from "./ProfileDetails";
 
-/** Public profile, built and locked for now (23 Nov, Alex): its capsule option shows a lock and its panel never shows. */
-const PUBLIC_LOCKED = true;
-import { publishCoachProfileAction, removeCoachPhotoAction, saveCoachProfileAction, uploadCoachPhotoAction } from "../../../lib/actions";
-import { COACH_PROFILE_LIMITS as LIMIT, type CoachProfileView, type CoachRole, type CoachStudy } from "../../../lib/coachProfileView";
+/** Public profile: locked from 23 Nov, opened again on 29 Nov (Alex: "bringing back the public profile part, but keep it
+ *  simple"; A of docs/boards/coach-profile-admin-mockup.html) with only what the client's profile of the coach shows. */
+const PUBLIC_LOCKED = false;
+import { removeCoachPhotoAction, saveCoachProfileAction, uploadCoachPhotoAction } from "../../../lib/actions";
+import { COACH_SOCIALS, socialHref, type CoachProfileView, type CoachRole, type CoachSocials, type CoachStudy } from "../../../lib/coachProfileView";
 import Picker from "../Picker";
 import { Sep } from "../Sep";
 import { useSaveSlot } from "../settings/SaveHost";
@@ -44,9 +43,13 @@ type Fields = {
 type StudyRow = CoachStudy & { key: number };
 type RoleRow = CoachRole & { key: number };
 
-const snapshotOf = (fields: Fields, specialties: string[], studies: StudyRow[], experience: RoleRow[]) =>
+/** About on the client's profile: a few lines (29 Nov, the mockup's 300). */
+const ABOUT_MAX = 300;
+
+const snapshotOf = (fields: Fields, specialties: string[], studies: StudyRow[], experience: RoleRow[], socials: CoachSocials) =>
   JSON.stringify({
     fields,
+    socials,
     specialties,
     studies: studies.map(({ title, place, year }) => ({ title, place, year })),
     experience: experience.map(({ years, role, place }) => ({ years, role, place })),
@@ -90,30 +93,31 @@ export default function ProfileEditor({ profile, coaches, details, countries, jo
   const [tab, setTab] = useState<"details" | "public">("details");
   const [fields, setFields] = useState<Fields>(initialFields);
   const [specialties, setSpecialties] = useState<string[]>(profile.specialties);
-  const [chipDraft, setChipDraft] = useState("");
-  const nextKey = useRef(1000);
   const [studies, setStudies] = useState<StudyRow[]>(() => profile.studies.map((s, i) => ({ ...s, key: i + 1 })));
   const [experience, setExperience] = useState<RoleRow[]>(() => profile.experience.map((r, i) => ({ ...r, key: i + 1 })));
-  const [savedSnapshot, setSavedSnapshot] = useState(() => snapshotOf(initialFields, profile.specialties, studies, experience));
-  const [published, setPublished] = useState(profile.published);
+  const [socials, setSocials] = useState<CoachSocials>(profile.socials ?? {});
+  const [savedSnapshot, setSavedSnapshot] = useState(() => snapshotOf(initialFields, profile.specialties, studies, experience, profile.socials ?? {}));
   const [error, setError] = useState<string | null>(null);
-  const [saving, startSave] = useTransition();
 
-  const snapshot = snapshotOf(fields, specialties, studies, experience);
+  const snapshot = snapshotOf(fields, specialties, studies, experience, socials);
   const dirty = snapshot !== savedSnapshot;
   // What was last saved, for Cancel and the bar's count.
-  const [savedState, setSavedState] = useState(() => ({ fields: initialFields, specialties: profile.specialties, studies, experience }));
+  const [savedState, setSavedState] = useState(() => ({ fields: initialFields, specialties: profile.specialties, studies, experience, socials: profile.socials ?? {} }));
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   const changeCount =
     (Object.keys(fields) as (keyof Fields)[]).filter((k) => fields[k] !== savedState.fields[k]).length +
     (same(specialties, savedState.specialties) ? 0 : 1) +
     (same(studies, savedState.studies) ? 0 : 1) +
-    (same(experience, savedState.experience) ? 0 : 1);
+    (same(experience, savedState.experience) ? 0 : 1) +
+    COACH_SOCIALS.filter((s) => (socials[s.key] ?? "") !== (savedState.socials[s.key] ?? "")).length;
+  // A social typed that opens nowhere stops Save and says which (on the page's bar).
+  const badSocial = COACH_SOCIALS.find((s) => (socials[s.key] ?? "").trim() && !socialHref(s.key, socials[s.key]));
   const discard = () => {
     setFields(savedState.fields);
     setSpecialties(savedState.specialties);
     setStudies(savedState.studies);
     setExperience(savedState.experience);
+    setSocials(savedState.socials);
     setError(null);
   };
   const set = (key: keyof Fields) => (value: string) => setFields((f) => ({ ...f, [key]: value }));
@@ -122,48 +126,20 @@ export default function ProfileEditor({ profile, coaches, details, countries, jo
   const writeProfile = async () => {
     const fd = new FormData();
     fd.set("coachId", String(profile.coachId));
-    (Object.keys(fields) as (keyof Fields)[]).forEach((key) => {
-      if (key !== "years") fd.set(key, fields[key]);
-    });
-    fd.set("yearsCoaching", fields.years);
-    fd.set("specialties", JSON.stringify(specialties));
-    fd.set("studies", JSON.stringify(studies.map(({ title, place, year }) => ({ title, place, year }))));
-    fd.set("experience", JSON.stringify(experience.map(({ years, role, place }) => ({ years, role, place }))));
+    // Only what this tab owns (29 Nov): the name and what they coach are Your details', saved there; the server keeps
+    // every field the form leaves out, so this save never puts an older name back.
+    fd.set("bio", fields.bio);
+    fd.set("socials", JSON.stringify(socials));
     await saveCoachProfileAction(fd);
     setSavedSnapshot(snapshot);
-    setSavedState({ fields, specialties, studies, experience });
-    // A cleared name takes the profile back to unpublished on the server.
-    if (!fields.displayName.trim()) setPublished(false);
+    setSavedState({ fields, specialties, studies, experience, socials });
   };
   const save = async () => {
     setError(null);
     await writeProfile();
   };
   // Changed: on the page's one bar, the count (or what stands in the way), Cancel and Save.
-  useSaveSlot("profile", { dirty, count: changeCount, problem: error, save, cancel: discard });
-  const togglePublished = () =>
-    startSave(async () => {
-      setError(null);
-      const next = !published;
-      if (next && !fields.displayName.trim()) {
-        setError("Add your display name before publishing.");
-        return;
-      }
-      if (dirty) await writeProfile();
-      const fd = new FormData();
-      fd.set("coachId", String(profile.coachId));
-      fd.set("published", next ? "1" : "0");
-      const result = await publishCoachProfileAction(fd);
-      if (result.ok) setPublished(next);
-      else setError(result.error ?? "Could not publish.");
-    });
-
-  const addChip = () => {
-    const value = chipDraft.trim().slice(0, 40);
-    if (value && !specialties.includes(value) && specialties.length < LIMIT.specialties) setSpecialties((list) => [...list, value]);
-    setChipDraft("");
-  };
-
+  useSaveSlot("profile", { dirty, count: changeCount, blocked: !!badSocial, problem: error ?? (badSocial ? `${badSocial.label} isn't a ${badSocial.key === "website" ? "web address" : "handle or link"}` : null), save, cancel: discard });
   // The client's screen, fed from the form: always the full profile here, so
   // it can be seen before publishing.
   const preview: CoachProfileView = {
@@ -183,6 +159,7 @@ export default function ProfileEditor({ profile, coaches, details, countries, jo
     specialties,
     studies: studies.filter((s) => s.title || s.place).map(({ title, place, year }) => ({ title, place, year })),
     experience: experience.filter((r) => r.role || r.place).map(({ years, role, place }) => ({ years, role, place })),
+    socials,
   };
   return (
     <>
@@ -222,141 +199,47 @@ export default function ProfileEditor({ profile, coaches, details, countries, jo
       <div role="tabpanel" id="rpf-panel-public" aria-labelledby="rpf-tab-public" hidden={tab !== "public" || PUBLIC_LOCKED}>
         <div className="rpf-cols">
           <div className="rpf-form">
-            {/* The profile picture is changed on Your details' card since 23 Nov (Alex: A of
-                docs/boards/settings-profile-mockup.html), where it shows. */}
-            <Section title="Photos">
+            {/* Only what the client's profile of the coach shows (29 Nov, Alex: A of docs/boards/coach-profile-admin-mockup.html):
+                the cover behind its top, a few lines about them, their socials. Their face, name, what they coach and their
+                business are Your details' (and Business details'), never typed twice. The older parts (story, studies,
+                experience) stay stored, not shown. */}
+            <Section title="Cover" fact="Behind the top of your profile">
               <div className="rst-rows">
-                <PhotoSlot coachId={profile.coachId} kind="hero" label="Hero photo" fact={<>Portrait, 1200 px tall or more<Sep />up to 6 MB</>} path={profile.heroPath} />
-                <PhotoSlot coachId={profile.coachId} kind="candid" label="Candid photo" fact="Up to 6 MB" path={profile.candidPath} />
+                <PhotoSlot coachId={profile.coachId} kind="hero" label="Cover photo" fact={<>Wide, 1600 px or more<Sep />up to 6 MB</>} path={profile.heroPath} />
               </div>
             </Section>
 
-            <Section title="About you">
+            <Section title="About">
               <div className="rst-grid">
-                <TextField label="Display name" value={fields.displayName} onChange={set("displayName")} max={LIMIT.displayName} placeholder="Finlay Chedd" />
-                <TextField label="Title" value={fields.title} onChange={set("title")} max={LIMIT.title} placeholder="Strength & nutrition coach" />
-                <TextField label="Headline" value={fields.headline} onChange={set("headline")} max={LIMIT.headline} placeholder="Strength & nutrition coaching, one to one" wide />
-                <TextField label="Location" value={fields.location} onChange={set("location")} max={LIMIT.location} placeholder="Tampere, Finland" />
-                <TextField label="Languages" value={fields.languages} onChange={set("languages")} max={LIMIT.languages} placeholder="Finnish and English" />
-                <TextField label="Years coaching" value={fields.years} onChange={(v) => set("years")(v.replace(/[^\d]/g, "").slice(0, 2))} placeholder="12" inputMode="numeric" />
-                <TextField label="Reply note" value={fields.replyNote} onChange={set("replyNote")} max={LIMIT.replyNote} placeholder="Usually replies within a day" />
+                <TextField label="About you" value={fields.bio} onChange={(v) => set("bio")(v.length <= ABOUT_MAX || v.length < fields.bio.length ? v : fields.bio)} max={ABOUT_MAX} multiline counted wide />
               </div>
             </Section>
 
-            <Section title="Story">
-              <div className="rst-grid">
-                <TextField label="Intro" value={fields.intro} onChange={set("intro")} max={LIMIT.intro} multiline counted wide placeholder="The lead paragraph; its first letter becomes a drop cap." />
-                <TextField label="Bio" value={fields.bio} onChange={set("bio")} max={LIMIT.bio} multiline counted wide />
-                <TextField label="Quote" value={fields.quote} onChange={set("quote")} max={LIMIT.quote} counted wide placeholder="The plan that fits your week beats the perfect plan every time." />
-                <TextField label="Outside the gym" value={fields.outside} onChange={set("outside")} max={LIMIT.outside} multiline counted wide placeholder="Two kids, a sourdough starter…" />
+            <Section title="Socials" fact="Shown to your clients">
+              <div className="rpf-socials">
+                {COACH_SOCIALS.map((sc) => {
+                  const v = socials[sc.key] ?? "";
+                  const bad = v.trim() !== "" && !socialHref(sc.key, v);
+                  return (
+                    <label key={sc.key} className="rpf-soc-row">
+                      <span className="rpf-soc-mark" aria-hidden="true">
+                        <SocialMark kind={sc.key} />
+                      </span>
+                      <span className="rpf-soc-name">{sc.label}</span>
+                      <input className={`dlh-line${bad ? " bad" : ""}`} value={v} maxLength={200} aria-label={sc.label} aria-invalid={bad || undefined} onChange={(e) => setSocials((o) => ({ ...o, [sc.key]: e.target.value }))} />
+                      {bad && <small className="rpf-soc-bad">{sc.key === "website" ? "Not a web address" : `Not an ${sc.label} handle or link`.replace("an TikTok", "a TikTok").replace("an YouTube", "a YouTube")}</small>}
+                    </label>
+                  );
+                })}
               </div>
             </Section>
-
-            <Section title="Specialties" fact={`${specialties.length} of ${LIMIT.specialties}`}>
-              <div className="rpf-chips">
-                {specialties.map((s) => (
-                  <span key={s} className="rpf-chip">
-                    {s}
-                    <button type="button" aria-label={`Remove ${s}`} onClick={() => setSpecialties((list) => list.filter((x) => x !== s))}>
-                      ✕
-                    </button>
-                  </span>
-                ))}
-                {specialties.length < LIMIT.specialties && (
-                  <input
-                    className="rpf-chip-input"
-                    value={chipDraft}
-                    maxLength={40}
-                    onChange={(e) => setChipDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === ",") {
-                        e.preventDefault();
-                        addChip();
-                      } else if (e.key === "Backspace" && !chipDraft && specialties.length) {
-                        setSpecialties((list) => list.slice(0, -1));
-                      }
-                    }}
-                    onBlur={addChip}
-                    placeholder={specialties.length ? "Add another" : "Type one and press Enter"}
-                    aria-label="Add a specialty"
-                  />
-                )}
-              </div>
-            </Section>
-
-            <Section title="Studies">
-              <div className="rpf-list">
-                {studies.length > 0 && (
-                  <DragList
-                    className="rpf-rows"
-                    onReorder={(ids) => setStudies((list) => ids.map((id) => list.find((r) => r.key === id)).filter((r): r is StudyRow => !!r))}
-                    items={studies.map((s) => ({
-                      id: s.key,
-                      node: (
-                        <div className="rpf-row">
-                          <input className="rpf-in" value={s.title} maxLength={80} placeholder="MSc Sports science" aria-label="What was studied" onChange={(e) => setStudies((list) => list.map((r) => (r.key === s.key ? { ...r, title: e.target.value } : r)))} />
-                          <input className="rpf-in" value={s.place} maxLength={80} placeholder="University of Jyväskylä" aria-label="Where" onChange={(e) => setStudies((list) => list.map((r) => (r.key === s.key ? { ...r, place: e.target.value } : r)))} />
-                          <input className="rpf-in" value={s.year} maxLength={12} placeholder="2014" aria-label="Year" onChange={(e) => setStudies((list) => list.map((r) => (r.key === s.key ? { ...r, year: e.target.value } : r)))} />
-                          <button type="button" className="rpf-x" aria-label="Remove this study" title="Remove" onClick={() => setStudies((list) => list.filter((r) => r.key !== s.key))}>
-                            ✕
-                          </button>
-                        </div>
-                      ),
-                    }))}
-                  />
-                )}
-                <button type="button" className="rls-add rpf-add" onClick={() => setStudies((list) => [...list, { title: "", place: "", year: "", key: nextKey.current++ }])}>
-                  <PlusIcon /> Study
-                </button>
-              </div>
-            </Section>
-
-            <Section title="Experience">
-              <div className="rpf-list">
-                {experience.length > 0 && (
-                  <DragList
-                    className="rpf-rows"
-                    onReorder={(ids) => setExperience((list) => ids.map((id) => list.find((r) => r.key === id)).filter((r): r is RoleRow => !!r))}
-                    items={experience.map((r) => ({
-                      id: r.key,
-                      node: (
-                        <div className="rpf-row exp">
-                          <input className="rpf-in" value={r.years} maxLength={20} placeholder="2019 – now" aria-label="Years" onChange={(e) => setExperience((list) => list.map((x) => (x.key === r.key ? { ...x, years: e.target.value } : x)))} />
-                          <input className="rpf-in" value={r.role} maxLength={80} placeholder="Head coach" aria-label="Role" onChange={(e) => setExperience((list) => list.map((x) => (x.key === r.key ? { ...x, role: e.target.value } : x)))} />
-                          <input className="rpf-in" value={r.place} maxLength={80} placeholder="Full Potential Coaching" aria-label="Where" onChange={(e) => setExperience((list) => list.map((x) => (x.key === r.key ? { ...x, place: e.target.value } : x)))} />
-                          <button type="button" className="rpf-x" aria-label="Remove this role" title="Remove" onClick={() => setExperience((list) => list.filter((x) => x.key !== r.key))}>
-                            ✕
-                          </button>
-                        </div>
-                      ),
-                    }))}
-                  />
-                )}
-                <button type="button" className="rls-add rpf-add" onClick={() => setExperience((list) => [{ years: "", role: "", place: "", key: nextKey.current++ }, ...list])}>
-                  <PlusIcon /> Role
-                </button>
-              </div>
-            </Section>
-
-            {/* The form's foot, in place (the page's bar has Cancel and Save and says how the save went): the Published
-                switch alone, no save words of its own (16 Nov, Alex: the audit; one save status). */}
-            <div className="rst-bar rpf-foot">
-              {!dirty && error && <span className="rpf-error">{error}</span>}
-              {/* On or off: Settings' one switch (.rst-switch), white while off, ink while on (16 Nov, Alex: the audit). */}
-              <button type="button" role="switch" aria-checked={published} className="rpf-pub" onClick={togglePublished} disabled={saving}>
-                Published
-                <span className={`rst-switch${published ? " on" : ""}`} aria-hidden="true">
-                  <i />
-                </span>
-              </button>
-            </div>
           </div>
 
           <aside className="rpf-preview" aria-label="What your clients see">
             <div className="cpe-phone">
-              <CoachProfileScreen profile={preview} onBook={() => {}} />
+              <CoachCardScreen profile={preview} preview onMessage={() => {}} />
             </div>
-            {!published && <span className="rpf-preview-note">Clients see a minimal card</span>}
+            <span className="rpf-preview-note">What your clients see</span>
           </aside>
         </div>
       </div>

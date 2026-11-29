@@ -420,7 +420,7 @@ import {
   saveCoachProfile,
   setCoachProfilePublished,
 } from "./queries";
-import { COACH_PROFILE_LIMITS } from "./coachProfileView";
+import { COACH_PROFILE_LIMITS, COACH_SOCIALS, socialHref, type CoachSocials } from "./coachProfileView";
 import { deleteUpload, fitPhoto, keyOf, prepareChatMedia, putUpload, putUploadFromDisk, warmSmallCopies, webVideo } from "./storage";
 import fs from "fs";
 import { claimUpload, discardUpload, placeUpload, UPLOAD_CAPS, type StagedUpload, type UploadKind } from "./streamUpload";
@@ -4838,7 +4838,11 @@ const clip = (value: unknown, max: number) => (typeof value === "string" ? value
 
 export async function saveCoachProfileAction(formData: FormData) {
   const coachId = await profileCoachId(formData);
-  const field = (key: keyof typeof COACH_PROFILE_LIMITS) => clip(formData.get(key), COACH_PROFILE_LIMITS[key]);
+  // A field the form leaves out keeps what is stored (29 Nov: Public profile sends only About and the socials; the
+  // name and what they coach are Your details', so an older copy here never puts them back).
+  const was = getCoachProfileView(coachId);
+  const field = (key: Exclude<keyof typeof COACH_PROFILE_LIMITS, "specialties">) =>
+    formData.has(key) ? clip(formData.get(key), COACH_PROFILE_LIMITS[key]) : (was?.[key] ?? "");
   const rawYears = String(formData.get("yearsCoaching") ?? "").trim();
   const years = Number(rawYears);
   saveCoachProfile(coachId, {
@@ -4847,29 +4851,45 @@ export async function saveCoachProfileAction(formData: FormData) {
     headline: field("headline"),
     location: field("location"),
     languages: field("languages"),
-    yearsCoaching: rawYears === "" || !Number.isFinite(years) || years < 0 ? null : Math.min(80, Math.round(years)),
+    yearsCoaching: !formData.has("yearsCoaching") ? (was?.yearsCoaching ?? null) : rawYears === "" || !Number.isFinite(years) || years < 0 ? null : Math.min(80, Math.round(years)),
     intro: field("intro"),
     bio: field("bio"),
     quote: field("quote"),
     outside: field("outside"),
     replyNote: field("replyNote"),
-    specialties: [...new Set(jsonList(formData, "specialties").map((v) => clip(v, 40)).filter(Boolean))].slice(0, COACH_PROFILE_LIMITS.specialties),
-    studies: jsonList(formData, "studies")
+    specialties: !formData.has("specialties") ? (was?.specialties ?? []) : [...new Set(jsonList(formData, "specialties").map((v) => clip(v, 40)).filter(Boolean))].slice(0, COACH_PROFILE_LIMITS.specialties),
+    studies: !formData.has("studies") ? (was?.studies ?? []) : jsonList(formData, "studies")
       .map((v) => {
         const o = (v ?? {}) as Record<string, unknown>;
         return { title: clip(o.title, 80), place: clip(o.place, 80), year: clip(o.year, 12) };
       })
       .filter((s) => s.title || s.place)
       .slice(0, 12),
-    experience: jsonList(formData, "experience")
+    experience: !formData.has("experience") ? (was?.experience ?? []) : jsonList(formData, "experience")
       .map((v) => {
         const o = (v ?? {}) as Record<string, unknown>;
         return { years: clip(o.years, 20), role: clip(o.role, 80), place: clip(o.place, 80) };
       })
       .filter((r) => r.role || r.place)
       .slice(0, 20),
+    // Socials (29 Nov): each as typed, kept only where it opens somewhere (socialHref); absent from the form, untouched.
+    socials: formData.has("socials") ? socialsFrom(String(formData.get("socials") ?? "")) : undefined,
   });
   revalidateCoachProfile();
+}
+
+function socialsFrom(raw: string): CoachSocials {
+  let o: Record<string, unknown> = {};
+  try {
+    const v = JSON.parse(raw);
+    if (v && typeof v === "object") o = v as Record<string, unknown>;
+  } catch {}
+  const out: CoachSocials = {};
+  for (const { key } of COACH_SOCIALS) {
+    const v = clip(o[key], 200);
+    if (v && socialHref(key, v)) out[key] = v;
+  }
+  return out;
 }
 
 export async function publishCoachProfileAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
