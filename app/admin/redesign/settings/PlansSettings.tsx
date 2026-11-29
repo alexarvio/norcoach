@@ -623,7 +623,7 @@ function AddClient({ clients, onPick }: { clients: PlanPickClient[]; onPick: (cl
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="pb-menu rpl-addpop">
-        <input className="rpl-addsearch" value={q} onChange={(e) => setQ(e.target.value)} placeholder="" aria-label="Search clients" autoFocus />
+        <input className="rpl-addsearch" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search clients" autoFocus />
         <div className="rpl-addlist" role="listbox" aria-label="Clients">
           {shown.length === 0 && <p className="rpl-addnone">No match</p>}
           {shown.map((c) => (
