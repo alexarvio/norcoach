@@ -20,6 +20,8 @@ import { sized } from "../components/ChatMedia";
 import type { NativeReady } from "../client/PushToggle";
 import { NativePush } from "../client/NativePush";
 import { subscribeKeyboard } from "../client/keyboard";
+import { NativeStatusBar } from "../client/NativeStatusBar";
+import { BrandLogo } from "../components/BrandLogo";
 
 // The coach's phone (21 Oct, Alex): Chats and Videos on a floating tab bar,
 // and since 22 Oct the Calendar (CoachCalendar.tsx); a chat or a video over
@@ -35,8 +37,12 @@ const POLL_MS = 15000;
 
 type Push = { publicKey: string | null; nativeReady: NativeReady };
 type Tab = "chats" | "videos" | "calendar";
+/** The coach's brand (29 Nov, Alex: C of docs/boards/coach-app-brand-mockup.html): their banner, else NORCOACH; `colored`
+ *  when they have picked a colour, which fills the head, the tab on screen, the counts, their bubbles and Send. */
+export type CoachAppBrand = { banner?: string; bannerRatio?: number; businessName?: string; colored: boolean };
 
-export default function CoachApp({ inbox: fromPage, calendar, today, coach, push }: { inbox: CoachInbox; calendar: PhoneCalendar; /** The server's day, for the first paint. */ today: string; coach: { id: number } & SettingsCoach; push: Push }) {
+export default function CoachApp({ inbox: fromPage, calendar, today, coach, push, brand }: { inbox: CoachInbox; calendar: PhoneCalendar; /** The server's day, for the first paint. */ today: string; coach: { id: number } & SettingsCoach; push: Push; brand: CoachAppBrand }) {
+  const root = `cph${brand.colored ? " branded" : ""}`;
   // The threads this phone keeps are this coach's (threadCache.ts).
   setThreadOwner(coach.id);
   // The keyboard source from the start, not only in a chat (13 Nov: the app's web view no longer shrinks to it; a
@@ -113,8 +119,9 @@ export default function CoachApp({ inbox: fromPage, calendar, today, coach, push
   if (chatId) {
     const chat = inbox.chats.find((c) => c.id === chatId) ?? null;
     return (
-      <div className="cph">
+      <div className={root}>
         <NativePush />
+        <NativeStatusBar />
         <ChatThread
           key={chatId}
           clientId={chatId}
@@ -128,8 +135,9 @@ export default function CoachApp({ inbox: fromPage, calendar, today, coach, push
   }
   if (videoId) {
     return (
-      <div className="cph">
+      <div className={root}>
         <NativePush />
+        <NativeStatusBar />
         <PhoneReview key={videoId} requestId={videoId} onBack={back} onSent={() => void refresh()} />
       </div>
     );
@@ -137,8 +145,9 @@ export default function CoachApp({ inbox: fromPage, calendar, today, coach, push
   if (settings) {
     // Settings, pushed over the tab it was opened from (17 Nov, Alex: A of docs/boards/coach-settings-mockup.html).
     return (
-      <div className="cph">
+      <div className={root}>
         <NativePush />
+        <NativeStatusBar />
         <CoachSettings
           coach={{ ...coach, notify: kept.notify ?? coach.notify, deletionAsked: kept.asked || coach.deletionAsked }}
           push={push}
@@ -153,9 +162,11 @@ export default function CoachApp({ inbox: fromPage, calendar, today, coach, push
   const unreadChats = inbox.chats.filter((c) => c.unread).length;
   const waiting = inbox.videos.waiting.length;
   return (
-    <div className="cph">
+    <div className={root}>
       <NativePush />
+      <NativeStatusBar />
       <Lists
+        banner={<BrandLogo className="cph-brand-logo" word banner={brand.banner} bannerRatio={brand.bannerRatio} name={brand.businessName} />}
         tab={tab}
         inbox={inbox}
         setInbox={setInbox}
@@ -198,7 +209,7 @@ export default function CoachApp({ inbox: fromPage, calendar, today, coach, push
 /** Where each list was left, for coming back from a chat or a video. */
 const listY: Record<string, number> = {};
 
-function Lists({ tab, inbox, setInbox, cal, today, coach, onOpenSettings, onOpenChat, onOpenVideo }: { tab: Tab; inbox: CoachInbox; setInbox: React.Dispatch<React.SetStateAction<CoachInbox>>; cal: CalendarState; today: string; coach: { name: string; photoPath: string | null }; onOpenSettings: () => void; onOpenChat: (id: number) => void; onOpenVideo: (id: number) => void }) {
+function Lists({ banner, tab, inbox, setInbox, cal, today, coach, onOpenSettings, onOpenChat, onOpenVideo }: { banner: React.ReactNode; tab: Tab; inbox: CoachInbox; setInbox: React.Dispatch<React.SetStateAction<CoachInbox>>; cal: CalendarState; today: string; coach: { name: string; photoPath: string | null }; onOpenSettings: () => void; onOpenChat: (id: number) => void; onOpenVideo: (id: number) => void }) {
   const [q, setQ] = useState("");
   const shownTab = useRef<Tab | null>(null);
   // Back from a chat or a video: the list where it was left.
@@ -220,21 +231,27 @@ function Lists({ tab, inbox, setInbox, cal, today, coach, onOpenSettings, onOpen
 
   return (
     <main className="cph-list">
-      {tab !== "calendar" && (
-        <header className="cph-head">
-          <h1>{tab === "chats" ? "Chats" : "Videos"}</h1>
-          {me}
-        </header>
-      )}
-
       {tab === "calendar" ? (
-        <CoachCalendar state={cal} serverToday={today} me={me} onOpenChat={onOpenChat} />
-      ) : tab === "chats" ? (
+        <CoachCalendar state={cal} serverToday={today} me={me} banner={banner} onOpenChat={onOpenChat} />
+      ) : (
         <>
-          <label className="cph-search">
-            <Icon name="search" />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" aria-label="Search clients" enterKeyHint="search" />
-          </label>
+          {/* The coach's head (29 Nov, Alex: C of docs/boards/coach-app-brand-mockup.html): their colour, their banner or
+              NORCOACH, the title and the face; the chats' search on it too. The list on the paper rising over its foot. */}
+          <div className="cph-brand">
+            {banner}
+            <header className="cph-head">
+              <h1>{tab === "chats" ? "Chats" : "Videos"}</h1>
+              {me}
+            </header>
+            {tab === "chats" && (
+              <label className="cph-search">
+                <Icon name="search" />
+                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" aria-label="Search clients" enterKeyHint="search" />
+              </label>
+            )}
+          </div>
+          <div className="cph-paper">{tab === "chats" ? (
+        <>
           {chats.length === 0 ? (
             <p className="cph-empty">{needle ? "No match" : "None yet"}</p>
           ) : (
@@ -284,6 +301,8 @@ function Lists({ tab, inbox, setInbox, cal, today, coach, onOpenSettings, onOpen
               <VideoRows rows={inbox.videos.replied} now={now.getTime()} onOpen={onOpenVideo} past />
             </>
           )}
+        </>
+      )}</div>
         </>
       )}
     </main>

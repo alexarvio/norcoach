@@ -531,3 +531,46 @@ button.cph-set-bad { display: block; padding: 4px 0; border: 0; background: none
 @media (prefers-reduced-motion: reduce) {
   .cph-set-face.busy .cph-av { animation: none; }
 }
+
+/* ---- The coach's brand (29 Nov, Alex: C of docs/boards/coach-app-brand-mockup.html, "and make it also that if there is no
+   banner the name of norcoach appears"). Each tab's top is the coach's head: their colour (the website's dark with none),
+   their banner over the title in the colour of the words on it (BrandLogo: NORCOACH when they have none), their logo
+   faint and big a third past its right edge (the star when they have none), the title, the face and the chats' search on
+   it; the list on the paper rising over its foot with 28px corners. Their colour also fills the tab on screen, the counts,
+   their own bubbles and Send, only once they have picked one (.branded; --brand and --brand-ink on the body,
+   app/layout.tsx). The clock follows what is under it (NativeStatusBar). The paper makes no stacking layer of its own, so
+   the Calendar's sheets inside it still cover the tab bar; the head keeps its raised parts to itself (isolation). */
+.cph-list { padding-top: 0; }
+.cph-brand { position: relative; isolation: isolate; overflow: hidden; margin-bottom: -28px; padding: calc(max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) + 14px) 0 38px; background: var(--brand, #1c1c1e); color: var(--brand-ink, #fff); }
+.cph-brand::before {
+  content: ""; position: absolute; z-index: 0; top: calc(max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) - 6px); right: -76px; width: 228px; height: 228px; pointer-events: none;
+  background: currentColor; opacity: 0.07;
+  -webkit-mask: var(--bg-mark, url("/brand/mark.svg")) center / contain no-repeat; mask: var(--bg-mark, url("/brand/mark.svg")) center / contain no-repeat;
+}
+.has-coach-logo .cph-brand::before { opacity: 0.13; }
+.cph-brand > * { position: relative; z-index: 1; }
+.cph-brand .cph-brand-logo { display: flex; justify-content: center; margin: 2px auto 0; font-size: 18px; color: inherit; }
+.cph-brand .cph-brand-logo.brand-banner { display: block; font-size: min(calc((100vw - 120px) / var(--banner-ratio, 4)), 26px); max-width: calc(100% - 120px); }
+.cph-brand .cph-head { height: 62px; padding-top: 10px; }
+/* A faint edge drawn from the words' colour, so the white search and + read on a near-white head too. */
+.cph-brand .cph-search { margin-bottom: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-ink, #fff) 14%, transparent); }
+.cph-brand .cph-search:focus-within { box-shadow: inset 0 0 0 1px #141a24; }
+.cph-brand .cph-round:not(.ink) { --ring: color-mix(in srgb, var(--brand-ink, #fff) 14%, transparent); }
+.cph-paper { position: relative; display: flex; flex: 1 0 auto; flex-direction: column; padding-top: 12px; border-radius: 28px 28px 0 0; background: #F5F6F8; }
+
+.branded .cph-tab.on { background: var(--brand, #141a24); color: var(--brand-ink, #fff); }
+.branded .cph-tab b, .branded .cph-count { background: var(--brand, #141a24); color: var(--brand-ink, #fff); }
+.branded .cph-send { background: var(--brand, #141a24); color: var(--brand-ink, #fff); }
+/* Their bubbles; a photo or video sent without words keeps its plain frame, and a message that didn't go keeps its red. */
+.branded .cph-msg.mine .cph-bubble:not(.bare.visual):not(.failed) { background: var(--brand, #141a24); color: var(--brand-ink, #fff); }
+.branded .cph-msg.mine .cph-bubble:not(.bare.visual):not(.failed) :is(.cph-meta, .cph-chev) { color: color-mix(in srgb, var(--brand-ink, #fff) 65%, transparent); }
+.branded .cph-msg.mine .cph-bubble:not(.bare.visual):not(.failed) .cph-quote { background: color-mix(in srgb, var(--brand-ink, #fff) 14%, transparent); border-left-color: color-mix(in srgb, var(--brand-ink, #fff) 70%, transparent); color: var(--brand-ink, #fff); }
+.branded .cph-msg.mine .cph-bubble:not(.bare.visual):not(.failed) .cph-quote b { color: var(--brand-ink, #fff); }
+.branded .cph-msg.mine .cph-bubble:not(.bare.visual):not(.failed) .cph-quote span { color: color-mix(in srgb, var(--brand-ink, #fff) 82%, transparent); }
+.branded .cph-msg.mine .cph-bubble:not(.bare.visual):not(.failed) :is(.cph-link, a.cph-link, .cph-file) { color: var(--brand-ink, #fff); }
+.branded .cph-msg.mine .cph-bubble:not(.bare.visual):not(.failed) .vn-play { color: var(--brand-ink, #fff); }
+.branded .cph-msg.mine .cph-bubble:not(.bare.visual):not(.failed) .vn-wave i { background: color-mix(in srgb, var(--brand-ink, #fff) 40%, transparent); }
+.branded .cph-msg.mine .cph-bubble:not(.bare.visual):not(.failed) :is(.vn-wave i.on, .vn-knob) { background: var(--brand-ink, #fff); }
+.branded .cph-msg.mine .cph-bubble:not(.bare.visual):not(.failed) .vn-time { color: color-mix(in srgb, var(--brand-ink, #fff) 70%, transparent); }
+/* A quote tapped still lights the message it points at, on any colour. */
+.branded .cph-msg.mine.flash .cph-bubble { box-shadow: 0 0 0 3px #FFE08A; }

@@ -721,7 +721,7 @@ export default function ChatThread({ clientId, name, avatarPath, onBack, onRead 
           {text.trim() || (att.current && !editing) ? (
             <button
               type="button"
-              className="cph-round ink"
+              className="cph-round ink cph-send"
               onClick={() => void send()}
               disabled={!editing && !!att.current && (sendingAtt || att.current.status === "refused")}
               aria-label={editing ? "Save" : "Send"}
