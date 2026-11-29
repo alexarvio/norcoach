@@ -32,7 +32,6 @@ import { RowFold } from "../RowFold";
 import Pager from "../Pager";
 import { ConfirmDialog } from "../training/TrainingDraft";
 import { NewInvoiceDialog } from "./NewInvoiceDialog";
-import { StartBillingDialog } from "./StartBillingDialog";
 import { EditLinesDialog } from "./EditLinesDialog";
 import { BillingSection } from "./BillingCard";
 import { InvoiceHistory, stepsOf } from "./InvoiceHistory";
@@ -75,7 +74,6 @@ export default function InvoicesDraft({ clientId, firstName, clientName, plan }:
   const router = useRouter();
   const [, start] = useTransition();
   const [adding, setAdding] = useState(false);
-  const [starting, setStarting] = useState(false);
   const [lines, setLines] = useState<Series | null>(null);
   const [stopping, setStopping] = useState<Series | Repeat | null>(null);
   const [forgetting, setForgetting] = useState(false);
@@ -90,6 +88,12 @@ export default function InvoicesDraft({ clientId, firstName, clientName, plan }:
 
   const cur = plan.defaults.currency;
   const b = plan.billing;
+  // Start billing on its way, from the press until the page shows the series it made (or it failed).
+  const [billStarting, setBillStarting] = useState(false);
+  const seriesNow = b.series?.id ?? null;
+  useEffect(() => {
+    if (seriesNow) setBillStarting(false);
+  }, [seriesNow]);
   const coach = plan.compose.coach.first || "Coach";
   // A change, the page read again, and only a failure said (design rules 9: no Saved toast).
   const act = (fn: () => Promise<unknown>, failed: string, row?: number) => {
@@ -330,9 +334,28 @@ export default function InvoicesDraft({ clientId, firstName, clientName, plan }:
         clientId={clientId}
         firstName={firstName}
         plan={plan}
+        starting={billStarting}
         acts={{
           act,
-          onStart: () => setStarting(true),
+          // Start billing from the card itself (29 Nov, Alex: A of docs/boards/billing-card-mockup.html): the first
+          // invoice sent, and the series on the plan's rhythm sending the rest by themselves.
+          onStart: (v) => {
+            const p = b.plan;
+            if (!p || billStarting) return;
+            setBillStarting(true);
+            // The same key for the same start (the client's latest invoice, the day, the plan): a second tap or a retry
+            // answers the first one's invoice, never a second invoice and series (29 Nov, review).
+            const last = plan.invoices.reduce((m, r) => Math.max(m, r.id), 0);
+            const onceKey = `cardbill-${clientId}-${last}-${v.issueDate}-${p.id}`.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+            start(async () => {
+              const id = await createInvoiceAction(clientId, { issueDate: v.issueDate, lines: v.lines, note: "", sent: true, repeat: p.every ?? "month", template: null, planId: p.id, pays: v.pays, auto: false, startBilling: true }, onceKey).catch(() => null);
+              if (!id) {
+                toast.error("Billing didn't start. Try again");
+                setBillStarting(false);
+              } else landing.current = id;
+              router.refresh();
+            });
+          },
           onEditLines: (s) => setLines(s),
           onStop: (s) => setStopping(s),
           onForget: () => setForgetting(true),
@@ -458,27 +481,6 @@ export default function InvoicesDraft({ clientId, firstName, clientName, plan }:
           }}
         />
       )}
-
-      <Dialog open={starting} onOpenChange={setStarting}>
-        {starting && b.plan && (
-          <StartBillingDialog
-            firstName={firstName}
-            plan={plan}
-            onStart={(v) => {
-              const onceKey = newOnceKey();
-              const p = b.plan!;
-              setStarting(false);
-              start(async () => {
-                // The first invoice sent, and the series on the plan's rhythm sending the rest by themselves.
-                const id = await createInvoiceAction(clientId, { issueDate: v.issueDate, lines: v.lines, note: "", sent: true, repeat: p.every ?? "month", template: null, planId: p.id, pays: v.pays, auto: false }, onceKey).catch(() => null);
-                if (!id) toast.error("Billing didn't start. Try again");
-                else landing.current = id;
-                router.refresh();
-              });
-            }}
-          />
-        )}
-      </Dialog>
 
       <Dialog open={lines != null} onOpenChange={(o) => !o && setLines(null)}>
         {lines && (

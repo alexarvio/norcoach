@@ -16033,11 +16033,25 @@ export function addInvoiceRepeat(clientId: number, v: { every: InvoiceEvery; iss
  * plan's series, the plan's line at a price other than the plan's is the client's own price (coaching_plan_price), at
  * the plan's price none, so the Billing card and Settings › Plans say it. Answers whether it changed.
  */
-export function updateInvoiceRepeat(clientId: number, repeatId: string, v: { lines?: InvoiceLine[]; every?: InvoiceEvery; pays?: InvoicePays; auto?: boolean }): boolean {
+export function updateInvoiceRepeat(clientId: number, repeatId: string, v: { lines?: InvoiceLine[]; every?: InvoiceEvery; pays?: InvoicePays; auto?: boolean; next?: string }): boolean {
   const data = getData();
   const client = data.clients.find((c) => c.id === clientId);
   const r = client?.invoice_repeats?.find((x) => x.id === repeatId);
   if (!client || !r) return false;
+  // The next invoice's day moved on the Billing card (29 Nov, Alex: the card's boxes set the billing, A of
+  // docs/boards/billing-card-mockup.html): today or later, and a monthly series keeps that day of the month after.
+  if (v.next !== undefined) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.next) || Number.isNaN(Date.parse(`${v.next}T12:00:00`)) || v.next < localDateStr()) return false;
+    // Never on or before the day its last invoice went out (29 Nov, review): that period is billed already, and a day
+    // that has come would bill (and charge) it again at once.
+    const lastIssued = r.last_invoice_id != null ? data.invoices.find((i) => i.id === r.last_invoice_id)?.issue_date : undefined;
+    if (lastIssued && v.next <= lastIssued) return false;
+    // An own price said to start on the old next day starts on the new one.
+    const profile = data.client_profiles.find((p) => p.client_id === clientId);
+    if (r.plan_id && profile?.coaching_plan_price_since === r.next) profile.coaching_plan_price_since = v.next;
+    r.next = v.next;
+    if (r.every === "month") r.anchor_day = Number(v.next.slice(8, 10)) || r.anchor_day;
+  }
   if (v.lines !== undefined) {
     const lines = cleanLines(v.lines);
     if (lines.length === 0) return false;

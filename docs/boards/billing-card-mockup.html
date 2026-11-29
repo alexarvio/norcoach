@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing card</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --brand: #c3ec6e; --brand-ink: #141a24; --ink: #141a24; --body: #3a4250; --sec: #5b6474; --muted: #8b93a1; --faint: #98A2B3; --line: #E1E5EB; --div: #EEF0F3; --page: #f4f7fc; --green: #2f7a3f; --rust: #b8471f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font-family: Archivo, system-ui, sans-serif; color: var(--ink); font-weight: 500; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
+  .lead { color: var(--body); font-size: 15px; line-height: 1.5; margin: 0 0 28px; max-width: 820px; }
+  .opt { margin: 0 0 48px; }
+  .pick { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; }
+  .opt h2 { font-size: 20px; font-weight: 600; margin: 4px 0 4px; }
+  .opt .what { color: var(--body); font-size: 14px; line-height: 1.55; margin: 0 0 16px; max-width: 860px; }
+  .state { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); font-weight: 600; margin: 18px 0 8px; }
+  .sec { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+  .sec b { font-size: 20px; font-weight: 600; }
+  .pill { height: 24px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+  .pill.green { color: var(--green); box-shadow: inset 0 0 0 1px rgba(47,122,63,.35); }
+  .card { background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); }
+  .cells { display: grid; grid-template-columns: repeat(4, 1fr) auto; }
+  .cell { padding: 16px 18px; border-right: 1px solid var(--div); min-height: 88px; }
+  .cell:last-child { border-right: 0; display: flex; align-items: center; }
+  .lab { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; margin-bottom: 8px; }
+  .val { font-size: 15px; font-weight: 600; }
+  .sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .ctl { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px #DCE1E8; font-size: 14px; font-weight: 600; background: #fff; }
+  .ctl.wide { width: 100%; justify-content: space-between; }
+  .ctl.armed { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .ctl .chev { color: var(--muted); font-size: 11px; }
+  .ctl.empty { color: var(--faint); font-weight: 500; }
+  .seg { display: inline-flex; height: 36px; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px #DCE1E8; background: #fff; }
+  .seg span { padding: 0 12px; display: grid; place-items: center; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--sec); }
+  .seg span.on { background: var(--brand); color: var(--brand-ink); }
+  .go { height: 36px; padding: 0 16px; border-radius: 999px; background: var(--brand); color: var(--brand-ink); font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; white-space: nowrap; }
+  .go.off { opacity: .4; }
+  .word { font-size: 13px; font-weight: 600; color: var(--sec); padding: 0 10px; }
+  .menu { position: absolute; top: 42px; left: 0; width: 260px; background: #fff; border-radius: 10px; padding: 5px; box-shadow: 0 12px 28px rgba(20,30,50,.16); z-index: 3; }
+  .menu div { height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-radius: 7px; font-size: 13.5px; font-weight: 600; }
+  .menu div span { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+  .menu div.on { background: #fafbfd; }
+  .menu .foot { border-top: 1px solid var(--div); margin-top: 4px; padding-top: 4px; height: auto; display: block; }
+  .menu .foot div { color: var(--sec); }
+  .rel { position: relative; }
+  .well { margin: 0 18px 16px; padding: 10px 14px; border-radius: 12px; background: #F5F6F8; font-size: 13px; color: var(--body); }
+  .well b { font-weight: 600; color: var(--ink); }
+
+  /* B: the sentence */
+  .sent { padding: 22px 22px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; font-size: 17px; font-weight: 500; color: var(--body); line-height: 1.4; }
+  .sent .ctl { font-size: 15px; height: 38px; }
+  .sent .go { margin-left: auto; }
+  .facts { padding: 0 22px 18px; font-size: 12.5px; color: var(--muted); }
+
+  /* C: tiles */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr) 1fr; gap: 12px; padding: 16px 18px 6px; }
+  .tile { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); padding: 14px 16px; min-height: 92px; background: #fff; }
+  .tile b { display: block; font-size: 15px; font-weight: 600; }
+  .tile .p { font-size: 22px; font-weight: 600; margin-top: 6px; }
+  .tile .p span { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .tile.on { box-shadow: inset 0 0 0 2px var(--ink); }
+  .tile.dash { box-shadow: none; border: 1.5px dashed #DCE1E8; display: grid; place-items: center; color: var(--sec); font-weight: 600; font-size: 14px; }
+  .row2 { display: flex; align-items: center; gap: 24px; padding: 12px 18px 16px; flex-wrap: wrap; }
+  .row2 .lab { margin: 0 8px 0 0; display: inline; }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .why { font-size: 13px; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+  .why b { color: var(--body); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Billing on the client's Invoices tab</h1>
+  <p class="lead">Today the card only shows the billing: the plan is picked in Details or Settings, and the first invoice day only shows up inside Start billing's pop-up. Three ways to make the card itself where a client is put on a plan, its price, when it starts and how they pay. In Finlay's lime.</p>
+
+  <!-- A -->
+  <section class="opt">
+    <div class="pick">Option A</div>
+    <h2>The card's boxes are the controls</h2>
+    <p class="what">The same four boxes, each one set where it is: Plan opens the coach's plans (with New plan at its foot), Price is typed in place (their own price), First invoice is a date, Pays by is the capsule. Start billing, the brand pill, wakes up once a plan with a price is picked. Running, the same boxes still change it, with the confirm the Details pop-up has today (Billing moves to …).</p>
+    <div class="state">Not billed yet, picking a plan</div>
+    <div class="sec"><b>Billing</b><span class="pill">Not billed</span></div>
+    <div class="card">
+      <div class="cells">
+        <div class="cell rel"><div class="lab">Plan</div><span class="ctl wide armed">Choose a plan <span class="chev">▼</span></span>
+          <div class="menu"><div class="on">Alex <span>€89 | month</span></div><div>Online coaching <span>€150 | month</span></div><div>Premium 1:1 <span>€90 | 2 weeks</span></div><div class="foot"><div>+ New plan</div></div></div>
+        </div>
+        <div class="cell"><div class="lab">Price</div><span class="ctl wide empty">—</span></div>
+        <div class="cell"><div class="lab">First invoice</div><span class="ctl wide empty">dd/mm/yyyy <span class="chev">▦</span></span></div>
+        <div class="cell"><div class="lab">Pays by</div><span class="seg"><span class="on">Link</span><span>Bank transfer</span></span></div>
+        <div class="cell"><span class="go off">Start billing</span></div>
+      </div>
+    </div>
+    <div class="state" style="margin-top:150px">Running</div>
+    <div class="sec"><b>Billing</b><span class="pill green">Active</span></div>
+    <div class="card">
+      <div class="cells">
+        <div class="cell"><div class="lab">Plan</div><span class="ctl wide">Alex <span class="chev">▼</span></span><div class="sub">Monthly</div></div>
+        <div class="cell"><div class="lab">Price</div><span class="ctl wide">€89</span><div class="sub">Plan price</div></div>
+        <div class="cell"><div class="lab">Next invoice</div><span class="ctl wide">1/12/2026 <span class="chev">▦</span></span><div class="sub">In 2 days</div></div>
+        <div class="cell"><div class="lab">Pays by</div><span class="seg"><span class="on">Link</span><span>Bank transfer</span></span></div>
+        <div class="cell"><span class="word">⋯</span></div>
+      </div>
+    </div>
+    <p class="why"><b>Changes least.</b> The card you have, made to work. Every setting in one obvious place.</p>
+  </section>
+
+  <!-- B -->
+  <section class="opt">
+    <div class="pick">Option B</div>
+    <h2>One sentence</h2>
+    <p class="what">The card reads as a sentence with its parts to set: Bill Alex [plan] at [price] every [rhythm], starting [date], paid by [link]. It says exactly what will happen, nothing to decode. Each part is a small box that opens its list, date or field. Running, the same sentence in the present (Billing Alex … next on 1/12), each part still changeable.</p>
+    <div class="state">Not billed yet</div>
+    <div class="sec"><b>Billing</b><span class="pill">Not billed</span></div>
+    <div class="card">
+      <div class="sent">Bill Alex <span class="ctl">Alex <span class="chev">▼</span></span> at <span class="ctl">€89</span> a month, starting <span class="ctl">1/12/2026 <span class="chev">▦</span></span> paid by <span class="ctl">Link <span class="chev">▼</span></span> <span class="go">Start billing</span></div>
+      <div class="facts">First invoice €89 on Tue 1 Dec, then on the 1st of every month</div>
+    </div>
+    <div class="state">Running</div>
+    <div class="sec"><b>Billing</b><span class="pill green">Active</span></div>
+    <div class="card">
+      <div class="sent">Billing Alex <span class="ctl">Alex <span class="chev">▼</span></span> at <span class="ctl">€89</span> a month, next on <span class="ctl">1/12/2026 <span class="chev">▦</span></span> paid by <span class="ctl">Link <span class="chev">▼</span></span> <span class="word" style="margin-left:auto">⋯</span></div>
+      <div class="facts">Since 1/10 | 2 invoices paid</div>
+    </div>
+    <p class="why"><b>Clearest to read.</b> A coach knows at a glance what goes out and when. Takes a little less room than the boxes.</p>
+  </section>
+
+  <!-- C -->
+  <section class="opt">
+    <div class="pick">Option C</div>
+    <h2>Plan tiles, then the details</h2>
+    <p class="what">Not billed yet, the card shows the coach's plans as the same cards as Settings (name, price, rhythm), the last a dashed + Plan. Picking one opens one row under it: the price, the first invoice day, how they pay, Start billing. Running, it folds to A's compact boxes. Most visual; the plans look the same here as in Settings.</p>
+    <div class="state">Not billed yet, a plan picked</div>
+    <div class="sec"><b>Billing</b><span class="pill">Not billed</span></div>
+    <div class="card">
+      <div class="tiles">
+        <div class="tile on"><b>Alex</b><div class="p">€89 <span>a month</span></div></div>
+        <div class="tile"><b>Online coaching</b><div class="p">€150 <span>a month</span></div></div>
+        <div class="tile"><b>Premium 1:1</b><div class="p">€90 <span>every 2 weeks</span></div></div>
+        <div class="tile dash">+ Plan</div>
+      </div>
+      <div class="row2">
+        <span><span class="lab">Price</span><span class="ctl">€89</span></span>
+        <span><span class="lab">First invoice</span><span class="ctl">1/12/2026 <span class="chev">▦</span></span></span>
+        <span><span class="lab">Pays by</span><span class="seg"><span class="on">Link</span><span>Bank transfer</span></span></span>
+        <span class="go" style="margin-left:auto">Start billing</span>
+      </div>
+    </div>
+    <p class="why"><b>Most guided</b> for a coach's first client. Running, it is A.</p>
+  </section>
+</div>
+</body>
+</html>
