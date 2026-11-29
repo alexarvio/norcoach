@@ -152,10 +152,8 @@ body:has(.npd.npd) .rd-picker-menu [data-slot="dropdown-menu-item"] small { font
 /* Footer: Delete as red words on the left; Cancel as words and the black pill on the right. */
 .npd.npd .npd-foot { display: flex; align-items: center; justify-content: flex-end; gap: 2px; margin-top: 20px; }
 /* The actions always in sight (29 Nov: Sebastian, a coach testing it, "I am missing 2 buttons to be able to complete any
-   action": on his laptop the card ran past the screen and, its scrollbar hidden, Save and Schedule sat out of sight
-   below a calendar that looked complete). The foot sticks to the card's bottom edge on white, so a short screen scrolls
-   what is above it and the buttons never leave; at rest it sits where it always did. */
-.npd.npd .npd-foot { position: sticky; bottom: -16px; z-index: 3; margin: 8px -20px -16px; padding: 12px 20px 16px; background: #fff; border-radius: 0 0 20px 20px; }
+   action"): the foot sticks to the card's bottom edge on white. Every pop-up's since the same day (Alex: "make it a
+   rule"), so it lives with the rest in ../popup-fit.css. */
 .npd.npd .npd-delete { margin-right: auto; margin-left: -14px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: #b42318; cursor: pointer; }
 .npd.npd .npd-delete:hover, .npd.npd .npd-delete:focus-visible { outline: none; background: #f5f6f8; } /* the neutral hover, the words red (29 Oct, Alex) */
 .npd.npd .npd-cancel { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: #5b6474; cursor: pointer; }

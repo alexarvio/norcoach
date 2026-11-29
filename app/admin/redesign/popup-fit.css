@@ -1,0 +1,56 @@
+/* ---- Every pop-up fits the screen (29 Nov, Alex: "make it a rule"; Sebastian, a coach testing it on a laptop about
+   640px tall, could not reach Save on New phase: the card ran past the screen and, its scrollbar hidden, the buttons sat
+   out of sight under a calendar that looked complete). docs/DESIGN-RULES-ADMIN.md §4.
+   A card is never taller than the screen less 32px; what is in it scrolls inside the card, and its foot (Cancel and the
+   action) sticks to the card's bottom edge on the card's white, so the buttons are always in sight. At rest, when the card
+   fits, the foot sits exactly where it always did: the foot's own room above the buttons becomes its padding, and it
+   reaches into the card's side and bottom padding with negative margins its padding gives back. The dark C head scrolls
+   away with the rest. A card whose list scrolls inside it (Apply's changes, Client gyms, Demo video, New client, the
+   review) keeps that: its foot is never in the scroll.
+   A field never hides under the foot: every card that scrolls keeps the foot's height as its scroll padding, so Tab and
+   the browser's scroll-into-view stop above the buttons.
+   Imported by app/admin/layout.tsx (every admin screen), the coach's phone (app/coach/page.tsx) and the staff admin
+   (app/staff/layout.tsx; docs/DESIGN-RULES-ADMIN.md §12). Classes are repeated to out-rank each card's own rules
+   whatever order the stylesheets load in. A new pop-up card joins here. */
+
+/* The .dlh card (trn.css): every confirm, every edit pop-up, New invoice, Start billing, Edit lines, Apply, Details,
+   Join requests' Accept, the welcome, Settings' confirms, the staff admin's. The card itself scrolls. Its bar stays
+   hidden, as the phase pop-up's (a Windows bar narrowed the box and the dark head stopped short of its right edge),
+   except on the long cards that always showed one, so the coach sees there is more above the foot: New invoice, the
+   guide editor, Exercise progress, the demo video and Nutrition's photo keep their own. */
+.dlh.dlh.dlh.dlh { max-height: calc(100dvh - 32px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 64px; }
+.dlh.dlh.dlh.dlh:not(.nvb, .hlp-edit, .exp, .dlh-video, .rn-shotdlg) { scrollbar-width: none; }
+.dlh.dlh.dlh.dlh:not(.nvb, .hlp-edit, .exp, .dlh-video, .rn-shotdlg)::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* Nothing in it is squeezed to make it fit: it scrolls instead. Only a list made to scroll on its own gives way. */
+.dlh.dlh.dlh.dlh > :not(.apx-list, .rh-details-body) { flex-shrink: 0; }
+/* Its foot: 10px of its room above the buttons (the card's gap and the foot's own 10px before), the card's 16px below.
+   A form round the fields and the foot (Coaches' two pop-ups, the staff admin's Add someone) passes it through: the
+   form is the card's last child and holds the foot last, so the foot still sticks to the card's edge. */
+.dlh.dlh.dlh.dlh > .dlh-foot, .dlh.dlh.dlh.dlh > form > .dlh-foot { position: sticky; bottom: -16px; z-index: 3; margin: 0 -20px -16px; padding: 10px 20px 16px; background: #fff; border-radius: 0 0 20px 20px; }
+/* New invoice: no gap in its card, 18px before its foot. */
+.dlh.dlh.dlh.dlh.nvb > .dlh-foot { margin-top: 6px; padding-top: 12px; }
+/* Details (Home's ⋯): the form scrolls in its own body under the head, its Cancel and Save the form's foot inside it. */
+.dlh.dlh.dlh.rh-details .rh-details-body { scroll-padding-bottom: 54px; }
+.dlh.dlh.dlh.rh-details .rh-details-body .ad-card-form-foot { position: sticky; bottom: -2px; z-index: 3; margin: 6px -20px -2px; padding: 12px 20px 2px; background: #fff; }
+
+/* The cards with a calendar (.npd: New phase, an event, the Calendar's entry, Schedule a meeting, Schedule a programme,
+   Shape update's Setup) already scroll themselves (phase-dialog.css); this is their foot, moved here from there. */
+.npd.npd.npd { scroll-padding-bottom: 70px; }
+.npd.npd.npd .npd-foot { position: sticky; bottom: -16px; z-index: 3; margin: 8px -20px -16px; padding: 12px 20px 16px; background: #fff; border-radius: 0 0 20px 20px; }
+
+/* The cards of their own that scroll themselves: the phase Dates (.pdh), Ask for a video (.avh) and Substitutes (.sbh,
+   whose library list floats in a layer of its own since 29 Nov, so the card scrolls at every height; substitutes.css).
+   20px before each foot. */
+.pdh.pdh.pdh, .avh.avh.avh, .sbh.sbh.sbh { scroll-padding-bottom: 64px; }
+.pdh.pdh.pdh > .pdh-foot, .avh.avh.avh > .avh-foot, .sbh.sbh.sbh > .sbh-foot { position: sticky; bottom: -16px; z-index: 3; margin: 8px -20px -16px; padding: 12px 20px 16px; background: #fff; border-radius: 0 0 20px 20px; }
+
+/* Profile's Frame your picture (AvatarCropDialog, the older .pb-modal card, which scrolls itself in its scrim). */
+.pb-modal.pb-modal.cpe-crop { scroll-padding-bottom: 66px; }
+.pb-modal.pb-modal.cpe-crop > .pb-modal-foot { position: sticky; bottom: -18px; z-index: 3; margin: 2px -18px -18px; padding: 12px 18px 18px; background: var(--surface, #fff); border-radius: 0 0 12px 12px; }
+
+/* The coach's phone: an entry read back (CoachCalendar) grows with its note; the sheet is never taller than the screen,
+   its words scroll and Join, Remove and Edit stay at its foot. The scroll is inside the sheet, so dragging the sheet down
+   still closes it only from the top of what scrolls. The tall sheets (New entry, the pickers) already work this way. */
+.cph-sheet:not(.tall):has(> .cph-read) { display: flex; flex-direction: column; max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px); }
+.cph-sheet:not(.tall):has(> .cph-read) > * { flex-shrink: 0; }
+.cph-sheet:not(.tall):has(> .cph-read) > .cph-read { flex-shrink: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

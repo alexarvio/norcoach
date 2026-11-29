@@ -3,6 +3,7 @@
 import "./substitutes.css";
 import { useMemo, useRef, useState } from "react";
 import { DialogContent, DialogDescription } from "../../../components/ui/dialog";
+import { Popover, PopoverAnchor, PopoverContent } from "../../../components/ui/popover";
 import { PopupTitle } from "../PopupWho";
 import { createLibraryExerciseAction } from "../library/actions";
 import { newOnceKey } from "../../../lib/onceKey";
@@ -72,6 +73,7 @@ export default function SessionSubstitutesDialog({
   const [cursor, setCursor] = useState(0);
   const [creating, setCreating] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLLabelElement>(null);
   const candidates = useMemo(() => {
     const taken = new Set([row.exerciseId, ...list.map((s) => s.exerciseId)]);
     const pool = all.filter((x) => !taken.has(x.id));
@@ -214,7 +216,11 @@ export default function SessionSubstitutesDialog({
         )}
         {list.length < MAX && (
           <div className="sbh-search-wrap">
-            <label className={`rd-search sbh-search${open ? " open" : ""}`}>
+            {/* The list floats in a Popover anchored to the field (29 Nov), so the card can scroll at every height
+                without clipping it; the field keeps the keyboard, the list never takes the focus. */}
+            <Popover open={open} onOpenChange={(v) => !v && setOpen(false)}>
+            <PopoverAnchor asChild>
+            <label ref={field} className={`rd-search sbh-search${open ? " open" : ""}`}>
               <svg viewBox="0 0 24 24" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.5-3.5" />
@@ -257,8 +263,22 @@ export default function SessionSubstitutesDialog({
                 placeholder="Search the library"
               />
             </label>
+            </PopoverAnchor>
             {open && (
-              <div id="sbh-listbox" className="sbh-drop" role="listbox" onMouseDown={(e) => e.preventDefault()}>
+              <PopoverContent
+                id="sbh-listbox"
+                className="sbh-drop"
+                role="listbox"
+                align="start"
+                sideOffset={6}
+                onOpenAutoFocus={(e) => e.preventDefault()}
+                onCloseAutoFocus={(e) => e.preventDefault()}
+                onFocusOutside={(e) => e.preventDefault()}
+                onInteractOutside={(e) => {
+                  if (field.current?.contains(e.target as Node)) e.preventDefault();
+                }}
+                onMouseDown={(e) => e.preventDefault()}
+              >
                 <span className="sbh-drop-label">
                   {q.trim() ? (
                     "Results"
@@ -285,8 +305,9 @@ export default function SessionSubstitutesDialog({
                     )}
                   </div>
                 )}
-              </div>
+              </PopoverContent>
             )}
+            </Popover>
             {FEATURES.librarySubstitutes && row.librarySubstitutes.length > 0 && list.length === 0 && (
               <button type="button" className="sbh-copy" onClick={() => setList(row.librarySubstitutes.slice(0, MAX).map((s) => ({ ...s })))}>
                 Copy from library

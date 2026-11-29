@@ -9,6 +9,8 @@ import { loadChatDock } from "../admin/redesign/loaders";
 import { fetchChatDock } from "../lib/chat/rows";
 import CoachApp from "./CoachApp";
 import "./coach.css";
+// Every sheet fits the screen, its buttons always in sight (29 Nov, Alex: "make it a rule").
+import "../admin/redesign/popup-fit.css";
 
 // The coach's phone (21 Oct, Alex: built from the mockup): answer every
 // client's chat, reply to the videos they send from an exercise, and since

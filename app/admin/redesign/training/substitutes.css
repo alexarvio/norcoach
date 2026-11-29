@@ -1,13 +1,13 @@
 /* ---- Substitutes (SessionSubstitutesDialog), in the admin hairline style (20 Oct).
    Portalled, so not under .rd.trn; doubled classes out-rank the dialog's own
-   utility classes (the dev-server CSS-order trap). Prefix sbh-. The card's
-   overflow stays visible so the library search's list can float past it;
-   on short screens the card scrolls instead. */
-.sbh.sbh { width: min(480px, 100vw - 32px); max-width: none; display: flex; flex-direction: column; gap: 0; padding: 20px 20px 16px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 30px 60px -24px rgba(16, 24, 40, 0.35), 0 0 0 1px #e1e5eb; overflow: visible; color: #141a24; font-family: var(--font-archivo), system-ui, sans-serif; outline: none; }
+   utility classes (the dev-server CSS-order trap). Prefix sbh-. The card is
+   never taller than the screen and scrolls inside at every height, its foot
+   sticking to its edge (popup-fit.css; 29 Nov, Alex: "make it a rule"); the
+   library search's list floats in a layer of its own (a Popover), so the
+   card's scroll never clips it. */
+.sbh.sbh { width: min(480px, 100vw - 32px); max-width: none; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; gap: 0; padding: 20px 20px 16px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 30px 60px -24px rgba(16, 24, 40, 0.35), 0 0 0 1px #e1e5eb; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d5dae3 transparent; color: #141a24; font-family: var(--font-archivo), system-ui, sans-serif; outline: none; }
+.sbh.sbh > * { flex-shrink: 0; }
 .sbh.sbh > button[data-slot="dialog-close"], .sbh.sbh > button.absolute { display: none; }
-@media (max-height: 720px) {
-  .sbh.sbh { max-height: calc(100dvh - 24px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #d5dae3 transparent; }
-}
 
 /* Head: the title and a ghost close; one line of facts under it. */
 .sbh-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -59,9 +59,11 @@
 .sbh-remove { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 12px; color: #98a2b3; cursor: pointer; }
 .sbh-remove:hover, .sbh-remove:focus-visible { outline: none; background: #f5f6f8; color: #b42318; } /* the neutral hover, the icon red (29 Oct, Alex) */
 
-/* The library search: the one search field (.rd-search, draft.css; 16 Nov, Alex: the audit); its list floats under it. */
+/* The library search: the one search field (.rd-search, draft.css; 16 Nov, Alex: the audit); its list floats under it,
+   in a Popover anchored to the field (portalled, so doubled classes out-rank the Popover's own utility classes), as wide
+   as the field and never past the screen's foot. */
 .sbh-search-wrap { position: relative; display: flex; flex-direction: column; margin-top: 8px; }
-.sbh-drop { position: absolute; top: 42px; left: 0; right: 0; z-index: 5; display: flex; flex-direction: column; gap: 1px; max-height: 264px; overflow-y: auto; padding: 5px; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgba(20, 30, 50, 0.16); scrollbar-width: thin; scrollbar-color: #d5dae3 transparent; }
+.sbh-drop.sbh-drop { display: flex; flex-direction: column; gap: 1px; width: var(--radix-popover-trigger-width); max-height: min(264px, var(--radix-popover-content-available-height, 264px)); overflow-y: auto; overscroll-behavior: contain; padding: 5px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgba(20, 30, 50, 0.16); scrollbar-width: thin; scrollbar-color: #d5dae3 transparent; color: #141a24; font-family: var(--font-archivo), system-ui, sans-serif; }
 .sbh-drop-label { padding: 6px 10px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #98a2b3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sbh-opt { flex: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: none; font: inherit; text-align: left; cursor: pointer; }
 .sbh-opt span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; color: #141a24; }
