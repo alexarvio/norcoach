@@ -107,7 +107,7 @@ function Face({ name, src }: { name: string; src: string | null }) {
   );
 }
 
-export default function PlansSettings({ plans, clients = [], currency, vatFact, vat }: { plans: PlanRow[]; clients?: PlanPickClient[]; currency: string; vatFact: string | null; vat: PlanVat | null }) {
+export default function PlansSettings({ plans, clients = [], currency, vatFact, vat, branded = false }: { plans: PlanRow[]; clients?: PlanPickClient[]; currency: string; vatFact: string | null; vat: PlanVat | null; /** The coach has a brand colour: the cards wear it (C, 29 Nov). */ branded?: boolean }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   // The card open to change (a plan's id) and its draft; `adding` the new card in the tile's room.
@@ -564,7 +564,7 @@ export default function PlansSettings({ plans, clients = [], currency, vatFact, 
           the title). */}
       {(
         <Part label="Your plans" fact={vatFact} bare>
-          <div className="rpl-grid">
+          <div className={`rpl-grid${branded ? " branded" : ""}`}>
             {sorted.map((p) => (open === p.id && draft ? editCard(p, draft) : card(p)))}
             {added && (
               <div className="rpl-card saving" aria-busy="true">
