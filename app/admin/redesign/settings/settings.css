@@ -361,3 +361,5 @@ body:has(.rd.rst) .rd-picker-menu [data-slot="dropdown-menu-item"] small { font-
 .rd.rst .rsr-lined .dlh-line { flex: 1; min-width: 0; height: 29px; border-bottom: 0; }
 .rd.rst .rsr-pre { flex: none; padding-right: 8px; border-right: 1px solid #E1E5EB; font-size: 15px; font-style: normal; font-weight: 500; line-height: 18px; color: #8b93a1; }
 @media (prefers-reduced-motion: reduce) { .rd.rst .rsr-row.rsr-hov, .rd.rst .rd-picker.rsr-pick, .rd.rst .rsr-iline, .rd.rst .rsr-tbox, .rd.rst .rsr-pill, .rd.rst .rd-picker.rsr-sel, .rd.rst .rsr-lined { transition: none; } }
+/* Stripe's own wordmark on the Card payment row (29 Nov, Alex), as tall as the fact line's words, never recoloured. */
+.rd.rst .rst-stripe { display: inline-block; height: 15px; width: auto; vertical-align: -3px; }
