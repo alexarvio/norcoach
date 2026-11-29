@@ -3,7 +3,7 @@ import { ageOf, linkableClients, openJoinRequestsFor } from "../../lib/joinReque
 import type { FeedBoard, JoinRow } from "../../lib/feedBoard";
 import { appLocked } from "../../lib/appLock";
 import { setsDue } from "../../lib/setsDue";
-import { laneOfGym, raisedBy, repWindow, underSwap, type Occurrence, type Source } from "../../lib/targetRule";
+import { laneOfGym, raisedBy, repWindow, ruleProgram, underSwap, type Occurrence, type Source } from "../../lib/targetRule";
 import { billingAccess, billingOn, type BillingAccess } from "../../lib/billing";
 import { clientLastActive } from "../../lib/presence";
 import { redirect } from "next/navigation";
@@ -462,7 +462,7 @@ function trainingParts(coachId: number, clientId: number, params: { program?: st
         got.sources.push({
           slot: pd,
           row: wa,
-          program: programOver(pd.week_number)?.id ?? null,
+          program: ruleProgram(programOver(pd.week_number), getData().training_programs),
           variation: wa.variation_id ?? null,
           reps: wa.reps,
           sets: logs.filter((s) => !underSwap(wa, s.id)).map((s) => ({ weight_kg: s.weight_kg, reps: s.reps, logged_at: s.logged_at, lane: laneOfGym(s.gym_id, homeId) })),
@@ -476,19 +476,26 @@ function trainingParts(coachId: number, clientId: number, params: { program?: st
     const kg = a.target_weight_kg;
     if (d.free || d.copy_of != null || a.swap || a.coach_kg === undefined || kg == null || a.exercise_id === 0 || assistedRow(a)) return null;
     const over = programOver(d.week_number);
-    if (!over || programOver(d.week_number - 1)?.id !== over.id) return null;
+    // The week before in the same programme, or in the one it was copied from (ruleProgram: its first week goes on from it).
+    const all = getData().training_programs;
+    if (!over || ruleProgram(programOver(d.week_number - 1), all) !== ruleProgram(over, all)) return null;
     const prevDay = weekOf(d.week_number - 1).find((x) => x.day_of_week === d.day_of_week);
     const prev = prevDay && rowsOf(prevDay.id).find((p) => p.exercise_id === a.exercise_id && (p.variation_id ?? null) === (a.variation_id ?? null));
     if (!prev || prev.target_weight_kg == null || !(kg > prev.target_weight_kg)) return null;
     const rule = ruleOf(a.exercise_id);
-    const why = raisedBy({ slot: d, row: a, program: over.id, variation: a.variation_id ?? null, reps: a.reps }, null, kg, rule.sources, rule.planned, false);
+    const why = raisedBy({ slot: d, row: a, program: ruleProgram(over, getData().training_programs), variation: a.variation_id ?? null, reps: a.reps }, null, kg, rule.sources, rule.planned, false);
     if (!why) return null;
     const range = repWindow(a.reps);
     return {
       from: prev.target_weight_kg,
       kg,
       reps: why.set.reps ?? null,
-      week: why.src.slot.week_number - over.start_week + 1,
+      // The set may be in the programme this one was copied from (ruleProgram, 29 Nov): its week there, and its name.
+      ...(() => {
+        const at = programOver(why.src.slot.week_number);
+        const week = why.src.slot.week_number - (at ?? over).start_week + 1;
+        return { week, in: at && at.id !== over.id ? (getData().client_phases.find((ph) => ph.program_id === at.id)?.name ?? at.name ?? null) : null };
+      })(),
       range: range ? (range.max === Infinity ? `${range.min} or more` : `${range.min}–${range.max}`) : null,
     };
   };

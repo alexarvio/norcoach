@@ -102,6 +102,29 @@ export function stampMs(at: string): number {
   return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() : new Date(at).getTime();
 }
 
+/**
+ * The programme a row's home weight counts sets from, as Source.program and Dest.program read it: the programme itself,
+ * or, for a copy of another (a phase copied, 29 Nov, Alex: "Start at latest"; `copied_from`), the one it was first copied
+ * from, so a copy goes on from its original as one more week of it would, when the original comes before it. A copy's
+ * weights are the original's own figures of the coach's, stamped with when they were typed (copyProgramInto), so the
+ * rule raises it by what was lifted there after them, as it raised the original, and takes a raise back as it would
+ * there. Null for no programme.
+ */
+type ProgramLink = { id: number; start_week: number; copied_from?: number };
+export function ruleProgram(p: ProgramLink | null | undefined, all: ProgramLink[]): number | null {
+  if (!p) return null;
+  let at = p;
+  const seen = new Set<number>([at.id]);
+  while (at.copied_from != null) {
+    const up = all.find((x) => x.id === at.copied_from);
+    // Forward only: a copy pasted before its original never raises the original, nor goes on from it.
+    if (!up || seen.has(up.id) || up.start_week >= at.start_week) break;
+    seen.add(up.id);
+    at = up;
+  }
+  return at.id;
+}
+
 /** `a` comes after `b` in the plan: a later week, or a later session of the same week. */
 export const laterSlot = (a: Slot, b: Slot) => a.week_number > b.week_number || (a.week_number === b.week_number && a.day_of_week > b.day_of_week);
 

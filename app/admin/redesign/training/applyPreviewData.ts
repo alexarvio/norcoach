@@ -1,7 +1,7 @@
 import { getData } from "../../../lib/db";
 import type { SetLogRow, SetRows } from "../../../lib/sets/rows";
 import { MAX_SESSIONS_PER_WEEK, assignmentsForDayIn, cardioForDayIn, getAssignmentsForDay, getWeek, homeGymId, listCardioForDay, listClientGyms, trainingIndex, weekIn } from "../../../lib/queries";
-import { assistedRow, coachKg, copiedWeights, freshLane, laneOfGym, lanesOf, setLane, underSwap, type Source } from "../../../lib/targetRule";
+import { assistedRow, coachKg, copiedWeights, freshLane, laneOfGym, lanesOf, ruleProgram, setLane, underSwap, type Source } from "../../../lib/targetRule";
 import { changeCount, changedWeeks, type ApplyFig, type ApplyItem, type ApplyPreview, type ApplySession, type ApplyWeek } from "./applyShape";
 
 // What Apply to the rest (copyProgramWeek, one target week at a time) and a session's Apply to remaining weeks
@@ -83,8 +83,8 @@ function compare(sr: SetRows, clientId: number, gone: Set<number>) {
     else rowsOfExercise.set(wa.exercise_id, [{ slot: d, row: wa }]);
   }
 
-  // The programme whose weeks hold a week of the client's, as the rule reads it (queries.ts programOverWeek).
-  const programOf = (week: number) => data.training_programs.find((p) => p.client_id === clientId && week >= p.start_week && week < p.start_week + p.total_weeks)?.id ?? null;
+  // The programme whose weeks hold a week of the client's, as the rule reads it (queries.ts programOverWeek; a copy its original, ruleProgram).
+  const programOf = (week: number) => ruleProgram(data.training_programs.find((p) => p.client_id === clientId && week >= p.start_week && week < p.start_week + p.total_weeks), data.training_programs);
 
   /**
    * A copied row's weights once the rule that works them out (progressTargetFromLogs and its pass) has passed over it:
