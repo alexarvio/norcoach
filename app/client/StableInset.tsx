@@ -13,7 +13,7 @@ export default function StableInset() {
     const root = document.documentElement;
     if (!root.classList.contains("native-app")) return;
     const probe = document.createElement("div");
-    probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+    probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));visibility:hidden;pointer-events:none";
     document.body.appendChild(probe);
     let kept: number | null = null;
     let width = window.innerWidth;
