@@ -21,7 +21,9 @@
 .cpc-bar { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; height: calc(var(--sat, 0px) + 56px); padding-top: var(--sat, 0px); color: #fff; }
 .cpc-back { position: absolute; left: 10px; bottom: 7px; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .cpc-title { font-size: 15px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
-.cpc-paper { position: relative; z-index: 1; margin-top: 140px; min-height: calc(100dvh - 196px - var(--sat, 0px)); padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 96px); border-radius: 28px 28px 0 0; background: #F5F6F8; }
+/* Its own block (flow-root), so the face's lift never carries the paper up with it (29 Nov, Alex: the face sat off the paper's
+   edge in the app; the admin's preview, a flex box, was right). */
+.cpc-paper { display: flow-root; position: relative; z-index: 1; margin-top: 140px; min-height: calc(100dvh - 196px - var(--sat, 0px)); padding: 0 24px calc(env(safe-area-inset-bottom, 0px) + 96px); border-radius: 28px 28px 0 0; background: #F5F6F8; }
 .cpc-face { display: grid; place-items: center; width: 88px; height: 88px; margin-top: -44px; overflow: hidden; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px #E1E5EB; font-size: 34px; font-weight: 600; color: #141a24; }
 .cpc-face img { width: 100%; height: 100%; object-fit: cover; }
 /* No ring round the face (29 Nov, Alex: "get that outline away from the profile pic"): a photo bare, the initial's white

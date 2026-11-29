@@ -16,12 +16,15 @@ import { Sep } from "../Sep";
 
 /** The room on the right of the section's title, for its body's `SectionActions`. */
 const ActionsRoom = createContext<HTMLElement | null>(null);
+/** The room right after the section's title and tag, for a section that saves itself: its save status (SectionStatus). */
+const StatusRoom = createContext<HTMLElement | null>(null);
 
 /** A section as SettingsBoard draws it: its head (the title, its one tag, its actions on the right, 36px), then its
  *  body, its parts 20px under the head and 24px apart. */
 export function SectionShell({ titleId, title, tag, actions, children }: { titleId: string; title: ReactNode; tag?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   // Set as the head is drawn (a ref, so a section mounted on the client finds it too).
   const [room, setRoom] = useState<HTMLElement | null>(null);
+  const [statusRoom, setStatusRoom] = useState<HTMLElement | null>(null);
   return (
     <>
       <div className="rst-sechead">
@@ -29,15 +32,26 @@ export function SectionShell({ titleId, title, tag, actions, children }: { title
           <span className="rst-sectitle">{title}</span>
           {tag}
         </h2>
+        {/* Beside the heading, never in it, so the section's name stays its title (29 Nov). */}
+        <span className="rst-sechead-status" ref={setStatusRoom} />
         <div className="rst-sechead-actions" ref={setRoom}>
           {actions}
         </div>
       </div>
       <ActionsRoom.Provider value={room}>
-        <div className="rst-content">{children}</div>
+        <StatusRoom.Provider value={statusRoom}>
+          <div className="rst-content">{children}</div>
+        </StatusRoom.Provider>
       </ActionsRoom.Provider>
     </>
   );
+}
+
+/** A section that saves itself (Public profile, 29 Nov) puts its one save status right after its title, as a tab's
+ *  (SaveStatus: ✓ All changes saved, Saving…, Not saved | Retry). */
+export function SectionStatus({ children }: { children: ReactNode }) {
+  const room = useContext(StatusRoom);
+  return room ? createPortal(children, room) : null;
 }
 
 /** Puts its children on the right of the section's title (Plans' + Plan), from inside the section's body, so an action
