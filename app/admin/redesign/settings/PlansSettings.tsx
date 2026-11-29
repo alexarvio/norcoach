@@ -28,8 +28,8 @@ import "./plans.css";
 // typed and clients billed on the old one would stay there, a grey well to tick: Also move them, from their next
 // invoice (unticked, the old price becomes theirs and their rows say Own price before Save); then its clients, each
 // with their price on a clean line (a figure that isn't the plan's is their own price, `Own price`, and the row's
-// hover `Back to €89`); Cancel in words and the brand Save. ⋯ on hover: Archive (out of the Details picker, its
-// clients still billed) or Restore, and Delete only with no client on it, asking in the ⋯ itself. The dashed last tile
+// hover `Back to €89`); Cancel in words and the brand Save. ⋯ on hover: Delete alone (29 Nov), asking in the ⋯ itself, its clients'
+// billing stopping with it; a plan archived before also has Restore. The dashed last tile
 // is + Plan, turning into the new card in its own room; + Plan beside the title too. No plan: the title and + Plan
 // alone. Each change saved at once through the plan actions (planActions.ts), never on the page's bar, no Saved toast
 // (the card showing the new figures says it); only a failure pops up. No sample text in a field (23 Nov, Alex).
@@ -301,6 +301,8 @@ export default function PlansSettings({ plans, currency, vatFact, vat }: { plans
               // Delete asks in the ⋯ itself (26 Nov, Alex: the board's A).
               <div className="rpl-ask">
                 <b>Delete {p.name}?</b>
+                {/* With clients on it, what goes with it (29 Nov, Alex: "Stop billing them"). */}
+                {n > 0 && <em>{n === 1 ? "Billing stops for 1 client." : `Billing stops for ${n} clients.`}</em>}
                 <span>
                   <button type="button" className="rpl-ask-w" autoFocus onClick={() => setMenu(null)}>
                     Cancel
@@ -312,18 +314,18 @@ export default function PlansSettings({ plans, currency, vatFact, vat }: { plans
               </div>
             ) : (
               <>
-                <DropdownMenuItem onSelect={() => archive(p)}>{p.archived ? "Restore" : "Archive"}</DropdownMenuItem>
-                {p.clients === 0 && n === 0 && (
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onSelect={(e) => {
-                      e.preventDefault();
-                      setAsking(p.id);
-                    }}
-                  >
-                    Delete
-                  </DropdownMenuItem>
-                )}
+                {/* Delete alone (29 Nov, Alex: "you can edit by clicking… then only delete"): a click on the card edits it.
+                    A plan archived before keeps Restore, so it is never stuck out of the picker. */}
+                {p.archived && <DropdownMenuItem onSelect={() => archive(p)}>Restore</DropdownMenuItem>}
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    setAsking(p.id);
+                  }}
+                >
+                  Delete
+                </DropdownMenuItem>
               </>
             )}
           </DropdownMenuContent>

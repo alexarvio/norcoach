@@ -78,3 +78,4 @@
 .rd.rst .rpl-tile:focus-visible { outline: 2px solid #141a24; outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { .rd.rst .rpl-card, .rd.rst .rpl-card > .rpl-more, .rd.rst .rpl-crow, .rd.rst .rpl-tile { transition: none; } }
+.rpl-menu .rpl-ask em { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; font-style: normal; font-weight: 500; color: #5b6474; }

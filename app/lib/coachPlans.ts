@@ -191,7 +191,12 @@ export function setCoachPlanArchived(coachId: number, id: string, archived: bool
 export function deleteCoachPlan(coachId: number, id: string): boolean {
   const user = coachRow(coachId);
   const plans = user?.coach_settings?.plans ?? [];
-  if (!user || !plans.some((p) => p.id === id) || (planClientCounts(coachId).get(id) ?? 0) > 0) return false;
+  if (!user || !plans.some((p) => p.id === id)) return false;
+  // A plan with clients on it can go too (29 Nov, Alex: "Stop billing them"): each is taken off it first, which stops
+  // the series billing them for it (setClientPlan with none), so they end on no plan and are no longer invoiced.
+  const data = getData();
+  const mine = new Set(data.clients.filter((c) => c.coach_id === coachId).map((c) => c.id));
+  for (const p of data.client_profiles.filter((p) => p.coaching_plan_id === id && mine.has(p.client_id))) setClientPlan(coachId, p.client_id, null);
   user.coach_settings = { ...(user.coach_settings ?? {}), plans: plans.filter((p) => p.id !== id) };
   persist();
   return true;
