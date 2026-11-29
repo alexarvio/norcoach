@@ -178,6 +178,19 @@ export function planBoard(coachId: number): Map<string, PlanBoardRow> {
   return out;
 }
 
+/** Every client of the coach's, A to Z, for adding one to a plan from its card (29 Nov, Alex: "I don't have the option of
+ *  adding … clients. From here… I should be able to do it here too"): the plan they are on, and the next invoice of the
+ *  series billing them for it (null when nothing bills them for a plan). */
+export type PlanPickClient = { clientId: number; name: string; photo: string | null; planId: string | null; next: string | null; example: boolean };
+export function planPickList(coachId: number): PlanPickClient[] {
+  const data = getData();
+  const profiles = new Map(data.client_profiles.map((p) => [p.client_id, p] as const));
+  return data.clients
+    .filter((c) => c.coach_id === coachId)
+    .map((c) => ({ clientId: c.id, name: c.name, photo: c.avatar_path ?? null, planId: profiles.get(c.id)?.coaching_plan_id ?? null, next: clientPlanSeries(c.id) ? clientPlanNext(c.id) : null, example: !!c.example }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** Archived, a plan leaves the picker; the clients on it stay on it and are still billed. */
 export function setCoachPlanArchived(coachId: number, id: string, archived: boolean): boolean {
   const plan = coachRow(coachId)?.coach_settings?.plans?.find((p) => p.id === id);

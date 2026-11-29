@@ -3,9 +3,11 @@
 import { useState, useTransition, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { addPlanAction, deletePlanAction, setClientPlanPriceAction, setPlanArchivedAction, updatePlanAction } from "../../../lib/planActions";
+import { addPlanAction, deletePlanAction, setClientPlanAction, setClientPlanPriceAction, setPlanArchivedAction, updatePlanAction } from "../../../lib/planActions";
 import type { InvoiceEvery } from "../../../lib/db";
-import type { PlanClientRow } from "../../../lib/coachPlans";
+import type { PlanClientRow, PlanPickClient } from "../../../lib/coachPlans";
+import { Popover, PopoverContent, PopoverTrigger } from "../../../components/ui/popover";
+import { billPlanIfAutoAction } from "../../../lib/planBillingActions";
 import { newOnceKey } from "../../../lib/onceKey";
 import { PLAN_EVERY, monthWorth, planMoney, vatSplit, type PlanChoice } from "../../../lib/planText";
 import { dayMonth } from "../../../lib/dayMonth";
@@ -33,6 +35,13 @@ import "./plans.css";
 // is + Plan, turning into the new card in its own room; + Plan beside the title too. No plan: the title and + Plan
 // alone. Each change saved at once through the plan actions (planActions.ts), never on the page's bar, no Saved toast
 // (the card showing the new figures says it); only a failure pops up. No sample text in a field (23 Nov, Alex).
+//
+// Clients are added from the open card too (29 Nov, Alex: "I should be able to do it here too"): + Add client on the
+// Clients head opens the coach's other clients as faces and names A to Z with a search line (design rules 6); a pick
+// joins the list at once as a row with its × and, when another plan's series bills them, `Billing moves here from 1/12`
+// grey under the name; Save puts each on the plan (setClientPlanAction, which moves their billing from its next day).
+// The open card laid out on one grid (29 Nov, Alex: "not really pleasant looking… center the elements"): the name across,
+// then Price and How often side by side, each a label over its control, the VAT whole under the price.
 
 export type PlanRow = PlanChoice & { archived: boolean; clients: number; members: PlanClientRow[]; ownCount: number; monthWorth: number };
 /** The business's tax for the VAT line: its rate in percent, whether prices hold it, and its word (VAT, GST/HST). */
@@ -40,7 +49,7 @@ export type PlanVat = { rate: number; included: boolean; label: string };
 
 /** A client's price as typed on their row; `touched` once the coach typed it, else it follows the plan's. */
 type ClientDraft = { val: string; touched: boolean };
-type Draft = { name: string; price: string; every: InvoiceEvery; move: boolean; clients: Record<number, ClientDraft> };
+type Draft = { name: string; price: string; every: InvoiceEvery; move: boolean; clients: Record<number, ClientDraft>; /** Clients picked to join the plan on Save. */ adds: number[] };
 type NewDraft = { name: string; price: string; every: InvoiceEvery };
 /** What a save shows at once, until the page drawn again holds it. */
 type Shown = { name: string; price: number | null; every: InvoiceEvery | null; archived?: boolean; members?: PlanClientRow[] };
@@ -98,7 +107,7 @@ function Face({ name, src }: { name: string; src: string | null }) {
   );
 }
 
-export default function PlansSettings({ plans, currency, vatFact, vat }: { plans: PlanRow[]; currency: string; vatFact: string | null; vat: PlanVat | null }) {
+export default function PlansSettings({ plans, clients = [], currency, vatFact, vat }: { plans: PlanRow[]; clients?: PlanPickClient[]; currency: string; vatFact: string | null; vat: PlanVat | null }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   // The card open to change (a plan's id) and its draft; `adding` the new card in the tile's room.
@@ -157,7 +166,7 @@ export default function PlansSettings({ plans, currency, vatFact, vat }: { plans
     setAsking(null);
     setAdding(null);
     setOpen(p.id);
-    setDraft({ name: p.name, price: p.price != null ? String(p.price) : "", every: p.every ?? "month", move: false, clients: {} });
+    setDraft({ name: p.name, price: p.price != null ? String(p.price) : "", every: p.every ?? "month", move: false, clients: {}, adds: [] });
   };
   const close = () => {
     setOpen(null);
@@ -218,13 +227,23 @@ export default function PlansSettings({ plans, currency, vatFact, vat }: { plans
       if (want !== leaves) asks.push({ clientId: m.clientId, own: want });
       return { ...m, price: want ?? finalPlan, own: want != null };
     });
+    // The clients added, shown at once on the plan's price (their billing, if any, moves with them on the server).
+    const joined: PlanClientRow[] = d.adds
+      .map((id) => clients.find((c) => c.clientId === id))
+      .filter((c): c is PlanPickClient => !!c)
+      .map((c) => ({ clientId: c.clientId, name: c.name, photo: c.photo, price: finalPlan, own: false, since: null, next: c.next, example: c.example }));
+    const adds = [...d.adds];
     close();
-    if (!planDiffers && asks.length === 0) return;
+    if (!planDiffers && asks.length === 0 && adds.length === 0) return;
     run(
-      (s) => ({ ...s, edits: { ...s.edits, [p.id]: { name, price, every, members } } }),
+      (s) => ({ ...s, edits: { ...s.edits, [p.id]: { name, price, every, members: [...members, ...joined].sort((a, b) => a.name.localeCompare(b.name)) } } }),
       async () => {
         if (planDiffers && !(await updatePlanAction(p.id, { name, price, every }, move))) return false;
         for (const a of asks) if (!(await setClientPlanPriceAction(a.clientId, a.own))) return false;
+        for (const id of adds) {
+          if (!(await setClientPlanAction(id, p.id))) return false;
+          await billPlanIfAutoAction(id).catch(() => null);
+        }
         return true;
       }
     );
@@ -381,25 +400,29 @@ export default function PlansSettings({ plans, currency, vatFact, vat }: { plans
           save(p);
         }}
         onKeyDown={(e) => {
+          // A floating list over it (+ Add client's) is drawn elsewhere: its Esc closes it alone.
+          if (!e.currentTarget.contains(e.target as Node)) return;
           if (e.key === "Escape") {
             e.stopPropagation();
             close();
           }
         }}
       >
-        <div className="rpl-frow">
-          <Line label="Name">
-            <input className="dlh-line" value={d.name} onChange={(e) => setDraft({ ...d, name: e.target.value })} maxLength={60} aria-invalid={nameTaken(d.name, p.id) || undefined} />
-          </Line>
+        <Line label="Name" className="rpl-fname">
+          <input className="dlh-line" value={d.name} onChange={(e) => setDraft({ ...d, name: e.target.value })} maxLength={60} aria-invalid={nameTaken(d.name, p.id) || undefined} />
+        </Line>
+        <div className="rpl-frow two">
           <Line label="Price">
             <span className={`rsr-lined${priceBad(d.price) ? " bad" : ""}`}>
               <em className="rsr-pre">{sign}</em>
               <input className="dlh-line" inputMode="decimal" value={d.price} onChange={(e) => setDraft({ ...d, price: cleanTyped(e.target.value) })} aria-invalid={priceBad(d.price) || undefined} />
             </span>
-            <small className="rpl-vat">{vatWords(typed)}</small>
+            <small className="rpl-vat whole">{vatWords(typed)}</small>
+          </Line>
+          <Line label="How often" group>
+            <Capsule value={d.every} options={EVERY_OPTIONS} onChange={(every) => setDraft({ ...d, every })} label="How often" />
           </Line>
         </div>
-        <Capsule value={d.every} options={EVERY_OPTIONS} onChange={(every) => setDraft({ ...d, every })} label="How often" />
         {old.length > 0 && (
           <div className="rpl-well">
             <ConfirmChoice
@@ -415,11 +438,12 @@ export default function PlansSettings({ plans, currency, vatFact, vat }: { plans
             />
           </div>
         )}
-        {p.members.length > 0 && (
+        {(p.members.length > 0 || !p.archived) && (
           <>
             <div className="rpl-clab">
               <b>Clients</b>
-              <span>{p.members.length}</span>
+              {p.members.length + d.adds.length > 0 && <span>{p.members.length + d.adds.length}</span>}
+              {!p.archived && <AddClient clients={clients.filter((c) => !p.members.some((m) => m.clientId === c.clientId) && !d.adds.includes(c.clientId))} onPick={(id) => setDraft({ ...d, adds: [...d.adds, id] })} />}
             </div>
             {p.members.map((m) => {
               const val = shownVal(p, d, m);
@@ -451,6 +475,31 @@ export default function PlansSettings({ plans, currency, vatFact, vat }: { plans
                     <em className="rsr-pre">{sign}</em>
                     <input className="dlh-line" inputMode="decimal" value={val} onChange={(e) => setClient(m, cleanTyped(e.target.value))} aria-label={`${m.name}'s price`} aria-invalid={clientBad(val) || undefined} />
                   </span>
+                </div>
+              );
+            })}
+            {d.adds.map((id) => {
+              const c = clients.find((x) => x.clientId === id);
+              if (!c) return null;
+              // Billed for another plan: that billing moves here from its next day (setClientPlan).
+              const willBill = (() => {
+                const n = priceOf(d.price);
+                return n != null && !Number.isNaN(n) && n > 0 && !!d.every;
+              })();
+              const billed = c.planId != null && c.planId !== p.id && !!c.next;
+              const moves = billed ? (willBill ? `Billing moves here from ${dayMonth(c.next!)}` : null) : null;
+              const stops = billed && !willBill;
+              return (
+                <div key={`add-${id}`} className="rpl-crow added">
+                  <Face name={c.name} src={c.photo} />
+                  <div className="rpl-ct">
+                    <b>{c.name}</b>
+                    {moves && <small>{moves}</small>}
+                    {stops && <small className="rpl-stops">Billing stops</small>}
+                  </div>
+                  <button type="button" className="rpl-unadd" onClick={() => setDraft({ ...d, adds: d.adds.filter((x) => x !== id) })} aria-label={`Don't add ${c.name}`}>
+                    ✕
+                  </button>
                 </div>
               );
             })}
@@ -551,5 +600,53 @@ export default function PlansSettings({ plans, currency, vatFact, vat }: { plans
         </Part>
       )}
     </>
+  );
+}
+
+/** + Add client on an open plan's Clients head: the coach's other clients as faces and names A to Z in the floating list,
+ *  a search line on top (design rules 6), six rows then it scrolls. Nothing left to add: no button. */
+function AddClient({ clients, onPick }: { clients: PlanPickClient[]; onPick: (clientId: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  if (clients.length === 0) return null;
+  const needle = q.trim().toLowerCase();
+  const shown = needle ? clients.filter((c) => c.name.toLowerCase().includes(needle)) : clients;
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) setQ("");
+      }}
+    >
+      <PopoverTrigger asChild>
+        <button type="button" className="rpl-addcl">
+          <PlusIcon /> Add client
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="pb-menu rpl-addpop">
+        <input className="rpl-addsearch" value={q} onChange={(e) => setQ(e.target.value)} placeholder="" aria-label="Search clients" autoFocus />
+        <div className="rpl-addlist" role="listbox" aria-label="Clients">
+          {shown.length === 0 && <p className="rpl-addnone">No match</p>}
+          {shown.map((c) => (
+            <button
+              key={c.clientId}
+              type="button"
+              role="option"
+              aria-selected={false}
+              className="rpl-addrow"
+              onClick={() => {
+                onPick(c.clientId);
+                setOpen(false);
+                setQ("");
+              }}
+            >
+              <Face name={c.name} src={c.photo} />
+              <span>{c.name}</span>
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
