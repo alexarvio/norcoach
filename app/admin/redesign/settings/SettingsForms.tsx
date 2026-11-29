@@ -791,7 +791,8 @@ function CardPayment({ state, ready }: { state: PaymentsState; ready: boolean })
   const linked = !off && (state.status === "active" || state.status === "pending");
   return (
     <>
-      <Row name="Card payment" fact={<SepJoin parts={["Stripe", !off && state.testMode ? "Test mode" : null]} />} hover={linked}>
+      {/* Stripe's own wordmark (29 Nov, Alex: "add the stripe logo"; public/brand/stripe-wordmark.svg, Blurple, from Stripe's logo kit on stripe.com/newsroom/brand-assets, as they publish it). */}
+      <Row name="Card payment" fact={<SepJoin parts={[<img key="s" className="rst-stripe" src="/brand/stripe-wordmark.svg" alt="Stripe" />, !off && state.testMode ? "Test mode" : null]} />} hover={linked}>
         {off ? (
           <State>Soon</State>
         ) : state.status === "none" ? (
