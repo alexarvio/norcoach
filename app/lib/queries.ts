@@ -47,7 +47,7 @@ import { deleteClientCheckIns, fetchDueCheckIns, removeMetricWithReadings, sweep
 import { setsDue } from "./setsDue";
 import { SETS_PG } from "./sets/mode";
 import { deleteClientSets, dropSetsOfRows, dropTicksOfEntries, fetchSetOwner, fetchSetsForClients, pinSetGyms, setHomeSetWeek, setSessionNewsCounter, sweepClientSets, writeSets, type SetBox, type SetRows } from "./sets/rows";
-import { assistedRow, beforeStop, copiedWeights, freshLane, isReset, laneKg, laneOfGym, lanesOf, laneTypedAt, laterSlot, moveHome, repWindow, setLane, stopAfter, stopsOf, underSwap, type Lane, type Source } from "./targetRule";
+import { assistedRow, beforeStop, coachKg, copiedWeights, freshLane, isReset, laneKg, laneOfGym, lanesOf, laneTypedAt, laterSlot, moveHome, repWindow, ruleProgram, setLane, stopAfter, stopsOf, underSwap, type Lane, type Source } from "./targetRule";
 import { FEATURES } from "./features";
 import { daysBetween, weightGoalViews, type WeightGoalView } from "./weightGoal";
 import { healthKindOf, WEIGHT_NAME } from "./healthKind";
@@ -2533,7 +2533,7 @@ type ProgressLookup = {
   occurrences(clientId: number, exerciseId: number): ProgressOccurrence[];
   /** The rows whose sets can raise the exercise's weights (ruleRowsOf): the planned days' and their duplicates'. */
   sources(clientId: number, exerciseId: number): ProgressOccurrence[];
-  /** The id of the programme whose weeks hold this week (programOverWeek), or null. */
+  /** The programme whose weeks hold this week (programOverWeek) as the rule counts it (ruleProgram: a copy its original), or null. */
   program(clientId: number, week: number): number | null;
   /** The week is done (weekDoneIn): the rule leaves its rows as they are. */
   weekDone(clientId: number, week: number): boolean;
@@ -2578,7 +2578,7 @@ function directLookup(sr: SetRows): ProgressLookup {
     logged: () => (logged ??= new Set(sr.logs.map((sl) => sl.workout_assignment_id))),
     occurrences: exerciseOccurrences,
     sources: ruleRowsOf,
-    program: (clientId, week) => programAt(clientId, week)?.id ?? null,
+    program: (clientId, week) => ruleProgram(programAt(clientId, week), data.training_programs),
     weekDone: (clientId, week) => weekDoneIn(programAt(clientId, week), deployedOf(clientId), week),
     home: homeGymId,
     exercise: (id) => data.exercises.find((e) => e.id === id),
@@ -2655,7 +2655,7 @@ function progressIndex(sr: SetRows): ProgressLookup & { groups(): [number, numbe
     logged: () => logged,
     occurrences: (clientId, exerciseId) => occ.get(`${clientId}|${exerciseId}`) ?? [],
     sources: (clientId, exerciseId) => src.get(`${clientId}|${exerciseId}`) ?? [],
-    program: (clientId, week) => programOverWeek(clientId, week, programs(clientId))?.id ?? null,
+    program: (clientId, week) => ruleProgram(programOverWeek(clientId, week, programs(clientId)), programs(clientId)),
     weekDone: (clientId, week) => weekDoneIn(programOverWeek(clientId, week, programs(clientId)), deployed(clientId), week),
     home: (clientId) => {
       if (!homes.has(clientId)) homes.set(clientId, homeGymId(clientId));
@@ -10158,21 +10158,85 @@ function coverSharedElsewhere(phaseId: number, cover: string | null | undefined)
   return !!file && getData().client_phases.some((p) => p.id !== phaseId && coverFileOf(p.cover_path) === file);
 }
 
-/** A row's weights as the coach set them (28 Nov, a phase copied): the coach's own figure where the weight rule raised it
-    (coach_kg), never the raised one, and no reset point; each gym's the same. */
-function coachOwnWeights(wa: StoredAssignment): StoredAssignment {
-  const gyms = wa.gym_targets && Object.fromEntries(Object.entries(wa.gym_targets).map(([gym, e]) => [gym, { kg: e.coach_kg !== undefined ? e.coach_kg : e.kg, set_at: e.set_at ?? null }]));
-  const row: StoredAssignment = { ...wa, target_weight_kg: wa.coach_kg !== undefined ? wa.coach_kg : wa.target_weight_kg, target_pinned: undefined, gym_targets: gyms };
+/**
+ * Where a lift sits in a programme's plan, for a phase copied (29 Nov): its session's place in the week (day_of_week, as
+ * Apply pairs sessions, so a session renamed is still the same one), the exercise and its variation, its rep range ("10-12"
+ * and "10–12" alike, so a 10–12 row is only ever matched with a 10–12 row) and which of those in the session. Each row of
+ * `days` to its key.
+ */
+function liftKeys(days: ProgramDay[], rowsOf: (dayId: number) => StoredAssignment[]): Map<StoredAssignment, string> {
+  const out = new Map<StoredAssignment, string>();
+  for (const day of days) {
+    const seen = new Map<string, number>();
+    for (const wa of rowsOf(day.id)) {
+      const w = repWindow(wa.reps);
+      const lift = `${wa.exercise_id}:${wa.variation_id ?? ""}|${w ? `${w.min}-${w.max}` : (wa.reps ?? "").trim().toLowerCase()}`;
+      const nth = (seen.get(lift) ?? 0) + 1;
+      seen.set(lift, nth);
+      out.set(wa, `${day.day_of_week}|${lift}#${nth}`);
+    }
+  }
+  return out;
+}
+
+/** A lift's latest weights in a programme (copyProgramInto): the coach's own figure in each lane and when it was typed. */
+type LiftLatest = { kg: number | null; set_at: string | null; ruleFilled: boolean; gyms: Record<string, { kg: number; set_at: string | null }> };
+
+/**
+ * The weeks read in order, so the last wins. The home lane: the coach's own figure (coachKg: the one kept beside a raise,
+ * else the weight), a blank one leaving the figure before it (a lane cleared in the last week is no reason to start the
+ * copy blank), its stamp kept only while there is none; a blank of the coach's the rule fills from the sets (coach_kg
+ * null) stays one for the rule to fill. The gyms: the latest row's alone, as a gym with no entry follows
+ * the home weight; an entry the rule made (coach_kg null) is left for the rule to make again.
+ */
+function takeLatest(l: LiftLatest | undefined, wa: StoredAssignment): LiftLatest {
+  const out: LiftLatest = l ?? { kg: null, set_at: null, ruleFilled: false, gyms: {} };
+  const own = coachKg(wa, null);
+  if (own != null) {
+    out.kg = own;
+    out.set_at = wa.target_set_at ?? null;
+    out.ruleFilled = false;
+  } else if (out.kg == null) {
+    out.set_at = wa.target_set_at ?? out.set_at;
+    out.ruleFilled = wa.coach_kg === null;
+  }
+  out.gyms = {};
+  for (const [gym, e] of Object.entries(wa.gym_targets ?? {})) {
+    const kg = e.coach_kg !== undefined ? e.coach_kg : e.kg;
+    if (kg != null) out.gyms[gym] = { kg, set_at: e.set_at ?? null };
+  }
+  return out;
+}
+
+/**
+ * A copied row's weights (29 Nov, Alex: "Start at latest"): the lift's latest in the original, the last week holding it
+ * in the same session at the same rep range, each gym's lane the same, so every week of a rep range asks one figure and
+ * Apply has no weight to carry. The coach's own figures, stamped with when they were typed, never a reset point: the
+ * copy goes on from the original (copied_from, ruleProgram), so the rule's next pass raises it by what was lifted there
+ * after them, as it raised the original (its last week's sets too), and takes a raise back as it would there.
+ */
+function latestWeights(wa: StoredAssignment, l: LiftLatest | undefined): StoredAssignment {
+  if (!l) l = takeLatest(undefined, wa);
+  const lanes = Object.entries(l.gyms);
+  const row: StoredAssignment = {
+    ...wa,
+    target_weight_kg: l.kg,
+    target_set_at: l.set_at,
+    target_pinned: undefined,
+    gym_targets: lanes.length ? Object.fromEntries(lanes.map(([gym, e]) => [gym, { kg: e.kg, set_at: e.set_at }])) : undefined,
+  };
   delete row.coach_kg;
+  if (l.kg == null && l.ruleFilled) row.coach_kg = null;
   return row;
 }
 
 /**
  * One programme's plan copied whole into another of the same client (28 Nov, a phase copied): week by week, every
- * session with its name and place, every exercise row with its figures, notes, variation, substitutes, demo switch and
- * custom columns, every cardio with its alternatives, the after-workout questions, and the coach's Ask every session
- * video asks. Nothing the client did: no sets, warm-ups, swaps, sets taken off, picked gyms, answers or videos, and no
- * one-off ask. The target programme's weeks are empty (a fresh draft), so nothing is replaced.
+ * session with its name and place, every exercise row with its figures (its weights the lift's latest: latestWeights),
+ * notes, variation, substitutes, demo switch and custom columns, every cardio with its alternatives, the after-workout
+ * questions, and the coach's Ask every session video asks. Nothing the client did: no sets, warm-ups, swaps, sets
+ * taken off, picked gyms, answers or videos, and no one-off ask. The target programme's weeks are empty (a fresh draft),
+ * so nothing is replaced. The copy goes on from the original for the weight rule (copied_from).
  */
 function copyProgramInto(fromId: number, toId: number) {
   const data = getData();
@@ -10182,15 +10246,39 @@ function copyProgramInto(fromId: number, toId: number) {
   if (from.workout_questions) to.workout_questions = JSON.parse(JSON.stringify(from.workout_questions));
   data.cardio_entries = data.cardio_entries ?? [];
   const rowOf = new Map<number, number>();
+  const now = new Date().toISOString();
+  // The first original it goes on from, named once now, so a copy of a copy keeps it whatever becomes of the one between.
+  const root = ruleProgram(from, data.training_programs);
+  const first = data.training_programs.find((p) => p.id === root);
+  to.copied_from = first && first.start_week < to.start_week ? first.id : from.id;
+  const sourceDays = new Set(data.program_days.filter((pd) => pd.client_id === from.client_id && !pd.free && pd.week_number >= from.start_week && pd.week_number < from.start_week + from.total_weeks).map((pd) => pd.id));
+  const byDay = new Map<number, StoredAssignment[]>();
+  for (const wa of data.workout_assignments) {
+    if (!sourceDays.has(wa.program_day_id)) continue;
+    const list = byDay.get(wa.program_day_id);
+    if (list) list.push(wa);
+    else byDay.set(wa.program_day_id, [wa]);
+  }
+  for (const list of byDay.values()) list.sort((a, b) => a.order_index - b.order_index);
+  const rowsOf = (dayId: number) => byDay.get(dayId) ?? [];
+  // Each lift's latest in the original (latestWeights): the weeks read in order, so each lane's last figure wins.
+  const keyOf = new Map<number, string>();
+  const latest = new Map<string, LiftLatest>();
+  for (let i = 0; i < from.total_weeks; i++) {
+    for (const [wa, key] of liftKeys(getWeek(from.client_id, from.start_week + i), rowsOf)) {
+      keyOf.set(wa.id, key);
+      latest.set(key, takeLatest(latest.get(key), wa));
+    }
+  }
   for (let i = 0; i < Math.min(from.total_weeks, to.total_weeks); i++) {
     for (const day of getWeek(from.client_id, from.start_week + i)) {
       const copy: ProgramDay = { id: allocId("program_days"), client_id: to.client_id, week_number: to.start_week + i, day_of_week: day.day_of_week, label: day.label, status: to.status === "deployed" ? "published" : "draft", ...(day.is_rest ? { is_rest: true } : {}) };
       data.program_days.push(copy);
-      const rows = data.workout_assignments.filter((wa) => wa.program_day_id === day.id).sort((a, b) => a.order_index - b.order_index);
-      for (const wa of rows) {
+      for (const wa of rowsOf(day.id)) {
         const id = allocId("workout_assignments");
         rowOf.set(wa.id, id);
-        data.workout_assignments.push({ ...coachOwnWeights(wa), sets_removed: undefined, warmup_sets: undefined, swap: undefined, swap_set_ids: undefined, note_read: false, id, program_day_id: copy.id });
+        const key = keyOf.get(wa.id);
+        data.workout_assignments.push({ ...latestWeights(wa, key ? latest.get(key) : undefined), sets_removed: undefined, warmup_sets: undefined, swap: undefined, swap_set_ids: undefined, note_read: false, id, program_day_id: copy.id });
         for (const v of data.assignment_custom_values.filter((v) => v.workout_assignment_id === wa.id)) {
           data.assignment_custom_values.push({ ...v, id: allocId("assignment_custom_values"), workout_assignment_id: id });
         }
@@ -10201,11 +10289,12 @@ function copyProgramInto(fromId: number, toId: number) {
     }
   }
   // The coach's Ask every session on a row comes too, as an ask still to answer; what the client sent stays with theirs.
-  const now = new Date().toISOString();
   for (const r of data.video_requests.filter((r) => r.recurring && !r.from_client && r.client_id === from.client_id && rowOf.has(r.assignment_id))) {
     data.video_requests.push({ id: allocId("video_requests"), client_id: r.client_id, assignment_id: rowOf.get(r.assignment_id)!, note: r.note, requested_at: now, file_path: null, submitted_at: null, seen_at: null, recurring: true });
   }
   persist();
+  // The rule's next pass raises the copy by what was lifted in the original since its weights were typed.
+  markProgressClient(to.client_id);
 }
 
 export type PhaseCopyResult = { ok: true; id: number } | { ok: false; why: string };
@@ -10214,8 +10303,8 @@ export type PhaseCopyResult = { ok: true; id: number } | { ok: false; why: strin
  * A phase copied whole as a new draft from the week of `start` (28 Nov, Alex: "fully copy the components of the phases";
  * A of docs/boards/phase-copy-mockup.html), as many weeks long as the original and named "{name} (copy)": a training
  * phase's programme (copyProgramInto), a nutrition phase's targets and note, a lifestyle phase's metrics and check-in
- * days, and on every track its objectives, its note to the client and its cover. The coach's own figures only, never what
- * the client logged. Refused, with the fact, when it would start before this week or overlap another phase on its track;
+ * days, and on every track its objectives, its note to the client and its cover. Never what the client logged; a
+ * training copy's weights start at each lift's latest in the original (latestWeights). Refused, with the fact, when it would start before this week or overlap another phase on its track;
  * an Indefinite one before it ends the week before, as New phase does.
  */
 export async function copyPhaseAt(sr: SetRows, sourceId: number, start: string): Promise<PhaseCopyResult> {

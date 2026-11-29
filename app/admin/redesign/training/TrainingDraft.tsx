@@ -128,7 +128,7 @@ export type DraftRow = {
    * target-rule-mockup.html): from what, and the set behind it (its weight and reps, its week of the programme, the
    * range it sat in as words). Null for a weight the coach typed, one that stayed, or one the rule can't account for.
    */
-  raisedFrom?: { from: number; kg: number; reps: number | null; week: number; range: string | null } | null;
+  raisedFrom?: { from: number; kg: number; reps: number | null; week: number; in?: string | null; range: string | null } | null;
   /**
    * A figure not reached in 3 sessions in a row (24 Nov, Alex: B of docs/boards/target-rule-mockup.html): how many, the
    * figure asked, the best set inside the range in that run, what the ⋯ puts back (the coach's own when the rule raised
@@ -217,7 +217,7 @@ const raisedWords = (r: Pick<DraftRow, "raisedFrom">, first: string, lbs: boolea
   if (!x) return null;
   const set = x.reps != null ? `${kgOf(x.kg, lbs)} × ${x.reps}` : kgOf(x.kg, lbs);
   const range = x.range ? (/or more$/.test(x.range) ? `, at ${x.range}` : `, inside ${x.range}`) : "";
-  return `Up from ${kgOf(x.from, lbs)}: ${first} did ${set} in week ${x.week}${range}.`;
+  return `Up from ${kgOf(x.from, lbs)}: ${first} did ${set} in week ${x.week}${x.in ? ` of ${x.in}` : ""}${range}.`;
 };
 /** A figure not reached, its words (24 Nov, Alex: "Not reached in 3 sessions | best 120 × 6"), in the unit picked. */
 const missedWords = (m: NonNullable<DraftRow["missed"]>, lbs: boolean) => `Not reached in ${m.sessions} sessions${m.best ? ` | best ${kgOf(m.best.kg, lbs)} × ${m.best.reps}` : ""}`;
