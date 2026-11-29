@@ -1,0 +1,45 @@
+/* Settings › Membership (29 Nov, Alex: A of docs/boards/norcoach-membership-mockup.html; MembershipSettings.tsx). The card
+   in Norcoach's own dark with its star faint a third past its edge, the paper rising over its foot; the plans as cards,
+   the current one outlined in ink; From Norcoach as a log. */
+.rd.rst .rmb-card { position: relative; overflow: hidden; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px #E1E5EB; }
+.rd.rst .rmb-band { position: relative; overflow: hidden; padding: 20px 22px 46px; background: #1c1c1e; color: #fff; }
+.rd.rst .rmb-band::before { content: ""; position: absolute; top: -40px; right: -80px; width: 240px; height: 240px; pointer-events: none; background: #fff; opacity: 0.07; -webkit-mask: url("/brand/mark.svg") center / contain no-repeat; mask: url("/brand/mark.svg") center / contain no-repeat; }
+.rd.rst .rmb-band > * { position: relative; }
+.rd.rst .rmb-state { position: absolute; top: 18px; right: 20px; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); font-size: 11.5px; font-weight: 600; color: #fff; }
+.rd.rst .rmb-eyebrow { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
+.rd.rst .rmb-big { display: flex; align-items: baseline; gap: 12px; margin-top: 6px; }
+.rd.rst .rmb-big b { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.rd.rst .rmb-big span { font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, 0.72); }
+.rd.rst .rmb-facts { min-height: 18px; margin-top: 8px; font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.75); font-variant-numeric: tabular-nums; }
+.rd.rst .rmb-facts .rd-sep { background: rgba(255, 255, 255, 0.35); }
+.rd.rst .rmb-paper { position: relative; margin-top: -24px; padding: 16px 22px 18px; border-radius: 20px 20px 0 0; background: #fff; }
+.rd.rst .rmb-meter { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13.5px; font-weight: 500; color: #3a4250; }
+.rd.rst .rmb-meter b { font-weight: 600; color: #141a24; font-variant-numeric: tabular-nums; }
+.rd.rst .rmb-word { height: 32px; margin: -6px -10px -6px 0; padding: 0 10px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 13px; font-weight: 600; color: #141a24; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer; }
+.rd.rst .rmb-word:hover, .rd.rst .rmb-word:focus-visible { outline: none; background: #f5f6f8; }
+.rd.rst .rmb-track { height: 6px; margin-top: 10px; overflow: hidden; border-radius: 999px; background: #eef0f3; }
+.rd.rst .rmb-track i { display: block; height: 100%; border-radius: 999px; background: #141a24; }
+.rd.rst .rmb-track i.over { background: #b8471f; }
+
+.rd.rst .rmb-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@container (max-width: 640px) { .rd.rst .rmb-tiles { grid-template-columns: minmax(0, 1fr); } }
+.rd.rst .rmb-tile { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 236px; padding: 18px 18px 16px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px #E1E5EB; }
+.rd.rst .rmb-tile.cur { box-shadow: inset 0 0 0 2px #141a24; }
+.rd.rst .rmb-tile > .trn-state, .rd.rst .rmb-tile > .rst-state { position: absolute; top: 16px; right: 16px; }
+.rd.rst .rmb-name { font-size: 15px; font-weight: 600; }
+.rd.rst .rmb-price { display: flex; align-items: baseline; gap: 6px; margin-top: 10px; }
+.rd.rst .rmb-price b { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rd.rst .rmb-price span { font-size: 13px; font-weight: 500; color: #8b93a1; }
+.rd.rst .rmb-cap { margin-top: 2px; font-size: 12.5px; font-weight: 500; color: #8b93a1; }
+.rd.rst .rmb-list { display: flex; flex-direction: column; gap: 7px; margin: 14px 0 16px; padding: 0; list-style: none; font-size: 13.5px; font-weight: 500; color: #3a4250; }
+.rd.rst .rmb-list li { display: flex; align-items: baseline; gap: 9px; }
+.rd.rst .rmb-list li::before { content: ""; flex: none; width: 10px; height: 5px; border-left: 1.6px solid #2f7a3f; border-bottom: 1.6px solid #2f7a3f; transform: rotate(-45deg) translateY(-3px); }
+.rd.rst .rmb-go { width: 100%; height: 36px; margin-top: auto; }
+
+.rd.rst .rmb-log { overflow: hidden; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px #E1E5EB; }
+.rd.rst .rmb-lrow { display: grid; grid-template-columns: 120px minmax(0, 1fr) 90px 80px 50px; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; border-top: 1px solid #eef0f3; }
+.rd.rst .rmb-lrow:first-child { border-top: 0; }
+.rd.rst .rmb-what { overflow: hidden; font-size: 14px; font-weight: 600; color: #141a24; white-space: nowrap; text-overflow: ellipsis; }
+.rd.rst .rmb-amt { font-size: 13.5px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: #141a24; }
+.rd.rst .rmb-lrow .rmb-word { margin: 0; justify-self: end; }
+.rd.rst .rmb-state .rd-sep { background: rgba(255, 255, 255, 0.4); }

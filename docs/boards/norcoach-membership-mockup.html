@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norcoach membership</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --brand: #c3ec6e; --brand-ink: #141a24; --ink: #141a24; --body: #3a4250; --sec: #5b6474; --muted: #8b93a1; --faint: #98A2B3; --line: #E1E5EB; --div: #EEF0F3; --page: #f4f7fc; --green: #2f7a3f; --rust: #b8471f; --dark: #1c1c1e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font-family: Archivo, system-ui, sans-serif; color: var(--ink); font-weight: 500; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 32px 24px 72px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
+  .lead { color: var(--body); font-size: 15px; line-height: 1.55; margin: 0 0 10px; max-width: 860px; }
+  .note { display: inline-block; margin: 0 0 30px; padding: 6px 10px; border-radius: 8px; background: #fbe9e0; color: #b3471d; font-size: 12.5px; font-weight: 600; }
+  .opt { margin: 0 0 56px; }
+  .pick { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; }
+  .opt h2 { font-size: 20px; font-weight: 600; margin: 4px 0 4px; }
+  .what { color: var(--body); font-size: 14px; line-height: 1.55; margin: 0 0 18px; max-width: 860px; }
+  .why { font-size: 13px; color: var(--muted); margin-top: 14px; line-height: 1.5; max-width: 860px; }
+  .why b { color: var(--body); font-weight: 600; }
+
+  /* Settings frame: the section list on the left, the section on the right. */
+  .frame { display: grid; grid-template-columns: 200px 1fr; gap: 28px; background: var(--page); border-radius: 18px; padding: 22px; box-shadow: inset 0 0 0 1px #e6eaf0; }
+  .nav { display: flex; flex-direction: column; gap: 2px; }
+  .nav span { padding: 9px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--sec); }
+  .nav span.on { background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
+  .sec-title { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; }
+  .sec-title b { font-size: 20px; font-weight: 600; }
+  .part { margin: 0 0 24px; }
+  .plab { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--ink); }
+  .plab em { font-style: normal; letter-spacing: 0; text-transform: none; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .plab .bar { width: 1px; height: 11px; background: #c9cfd8; }
+  .plab .act { margin-left: auto; letter-spacing: 0; text-transform: none; font-size: 13px; }
+  .card { background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 10px 18px; border-top: 1px solid var(--div); }
+  .row:first-child { border-top: 0; }
+  .row .t { flex: 1; min-width: 0; }
+  .row .t b { display: block; font-size: 15px; font-weight: 600; }
+  .row .t small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .row .v { font-size: 14px; font-weight: 600; color: var(--body); white-space: nowrap; }
+  .state { height: 24px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); white-space: nowrap; }
+  .state.ink { color: var(--ink); box-shadow: inset 0 0 0 1px #c9cfd8; }
+  .state.green { color: var(--green); box-shadow: inset 0 0 0 1px rgba(47,122,63,.35); }
+  .word { font-size: 13px; font-weight: 600; color: var(--ink); padding: 0 10px; height: 32px; display: inline-flex; align-items: center; border-radius: 999px; white-space: nowrap; }
+  .pillw { height: 32px; padding: 0 14px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #DCE1E8; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; white-space: nowrap; }
+  .go { height: 36px; padding: 0 16px; border-radius: 999px; background: var(--brand); color: var(--brand-ink); font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .seg { display: inline-flex; height: 36px; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px #DCE1E8; background: #fff; }
+  .seg span { padding: 0 14px; display: grid; place-items: center; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--sec); }
+  .seg span.on { background: var(--brand); color: var(--brand-ink); }
+  .seg em { font-style: normal; color: var(--green); font-weight: 600; margin-left: 4px; }
+
+  /* The identity band, as Branding's and Profile's: the dark (Norcoach's own, never the coach's brand). */
+  .band { position: relative; overflow: hidden; background: var(--dark); color: #fff; padding: 20px 22px 44px; }
+  .band::before { content: ""; position: absolute; right: -60px; top: -30px; width: 230px; height: 230px; opacity: .07; background: #fff;
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 0 L56 44 L100 50 L56 56 L50 100 L44 56 L0 50 L44 44 Z'/></svg>") center/contain no-repeat;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 0 L56 44 L100 50 L56 56 L50 100 L44 56 L0 50 L44 44 Z'/></svg>") center/contain no-repeat; }
+  .band .eyebrow { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: rgba(255,255,255,.6); }
+  .band .big { display: flex; align-items: baseline; gap: 12px; margin-top: 6px; }
+  .band .big b { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+  .band .big span { font-size: 15px; color: rgba(255,255,255,.7); }
+  .band .facts { margin-top: 8px; font-size: 13px; color: rgba(255,255,255,.75); }
+  .band .facts i { display: inline-block; width: 1px; height: 11px; background: rgba(255,255,255,.35); margin: 0 9px; vertical-align: -1px; }
+  .band .stateD { position: absolute; right: 22px; top: 20px; height: 24px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #fff; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; }
+  .paper { position: relative; margin-top: -24px; background: #fff; border-radius: 20px 20px 0 0; }
+  .meter { padding: 16px 22px 6px; }
+  .meter .top { display: flex; justify-content: space-between; font-size: 13px; color: var(--body); }
+  .meter .top b { font-weight: 600; color: var(--ink); }
+  .track { height: 6px; border-radius: 999px; background: #eef0f3; margin-top: 8px; overflow: hidden; }
+  .track i { display: block; height: 100%; width: 48%; background: var(--ink); border-radius: 999px; }
+
+  /* Plan tiles */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .tile { position: relative; background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); padding: 18px 18px 16px; display: flex; flex-direction: column; min-height: 230px; }
+  .tile.cur { box-shadow: inset 0 0 0 2px var(--ink); }
+  .tile .nm { font-size: 15px; font-weight: 600; }
+  .tile .pr { margin-top: 10px; display: flex; align-items: baseline; gap: 6px; }
+  .tile .pr b { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+  .tile .pr span { font-size: 13px; color: var(--muted); }
+  .tile .cap { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+  .tile ul { margin: 14px 0 16px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; color: var(--body); }
+  .tile li::before { content: ""; display: inline-block; width: 12px; height: 7px; margin-right: 9px; border-left: 1.6px solid var(--green); border-bottom: 1.6px solid var(--green); transform: rotate(-45deg) translateY(-2px); }
+  .tile .foot { margin-top: auto; }
+  .tile .here { position: absolute; top: 16px; right: 16px; }
+  .tile .go, .tile .pillw { width: 100%; justify-content: center; height: 36px; }
+
+  /* Log rows */
+  .log .lrow { display: grid; grid-template-columns: 110px 1fr 90px 80px 60px; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; border-top: 1px solid var(--div); font-size: 13.5px; }
+  .log .lrow:first-child { border-top: 0; }
+  .log .lrow .d { color: var(--body); font-variant-numeric: tabular-nums; }
+  .log .lrow .w { font-weight: 600; }
+  .log .lrow .a { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* C: compare table */
+  .cmp { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .cmp th, .cmp td { padding: 12px 16px; text-align: left; font-size: 13.5px; border-top: 1px solid var(--div); }
+  .cmp thead th { border-top: 0; vertical-align: bottom; }
+  .cmp thead th .nm { font-size: 15px; font-weight: 600; }
+  .cmp thead th .p { font-size: 22px; font-weight: 600; margin-top: 4px; }
+  .cmp thead th .p span { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .cmp td:first-child, .cmp th:first-child { color: var(--sec); font-weight: 600; width: 32%; }
+  .cmp .curcol { background: #fafbfd; }
+  .cmp .tick { color: var(--green); font-weight: 600; }
+  .cmp .no { color: var(--faint); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Norcoach membership in Settings</h1>
+  <p class="lead">Where a coach sees what they pay Norcoach: their plan, when the next payment is, their card, and Norcoach's own plans to switch between. Today this is one row in Settings › Account (Subscribe, Manage billing), switched off until Stripe's keys are in. Shown here for Finlay mid-trial. It is Norcoach's, so it wears Norcoach's dark, not the coach's colour; only the action pills are the coach's colour, as every action in their admin.</p>
+  <span class="note">Example plans and prices: Starter, Pro, Studio and their figures are placeholders until you set the real ones.</span>
+
+  <!-- A -->
+  <section class="opt">
+    <div class="pick">Option A</div>
+    <h2>A membership card, then the plans side by side</h2>
+    <p class="what">A section of its own, <b>Membership</b>, in the Settings list. On top an identity card as Branding and Profile draw theirs: Norcoach's dark, the plan's name and price big, the state (Trial, 9 days left), the next payment and the card; the paper under it with how many clients the plan holds as a thin bar. Then Norcoach's plans as three cards, Monthly | Yearly over them, the one they are on outlined with <i>Current</i>, Switch on the others. Then the invoices from Norcoach as a log.</p>
+    <div class="frame">
+      <div class="nav"><span>Profile</span><span>Account</span><span class="on">Membership</span><span>Business details</span><span>Branding</span><span>Plans</span><span>Invoicing &amp; payments</span><span>Preferences</span><span>Data &amp; privacy</span><span>Support</span></div>
+      <div>
+        <div class="sec-title"><b>Membership</b></div>
+        <div class="part">
+          <div class="card">
+            <div class="band">
+              <span class="stateD">Trial | 9 days left</span>
+              <div class="eyebrow">Your Norcoach plan</div>
+              <div class="big"><b>Pro</b><span>€59 a month</span></div>
+              <div class="facts">First payment Tue 8 Dec<i></i>Visa •••• 4242</div>
+            </div>
+            <div class="paper">
+              <div class="meter"><div class="top"><span><b>12</b> of 25 clients</span><span>Manage billing</span></div><div class="track"><i></i></div></div>
+              <div style="height:14px"></div>
+            </div>
+          </div>
+        </div>
+        <div class="part">
+          <div class="plab">Plans<span class="act" style="margin-left:auto"><span class="seg"><span class="on">Monthly</span><span>Yearly <em>−2 months</em></span></span></span></div>
+          <div class="tiles">
+            <div class="tile"><div class="nm">Starter</div><div class="pr"><b>€29</b><span>a month</span></div><div class="cap">Up to 10 clients</div><ul><li>Everything in the app</li><li>Your logo and colour</li><li>Invoices and payments</li></ul><div class="foot"><span class="pillw">Switch</span></div></div>
+            <div class="tile cur"><span class="state ink here">Current</span><div class="nm">Pro</div><div class="pr"><b>€59</b><span>a month</span></div><div class="cap">Up to 25 clients</div><ul><li>Everything in Starter</li><li>Your own banner</li><li>Priority support</li></ul><div class="foot"><span class="pillw" style="opacity:.5">Your plan</span></div></div>
+            <div class="tile"><div class="nm">Studio</div><div class="pr"><b>€119</b><span>a month</span></div><div class="cap">Unlimited clients</div><ul><li>Everything in Pro</li><li>More coaches in one business</li><li>Help moving your clients over</li></ul><div class="foot"><span class="go">Switch</span></div></div>
+          </div>
+        </div>
+        <div class="part">
+          <div class="plab">From Norcoach<span class="bar"></span><em>Invoices</em></div>
+          <div class="card log">
+            <div class="lrow"><span class="d">Sun, 29 Nov</span><span class="w">Trial started</span><span></span><span class="a">€0.00</span><span class="word" style="padding:0">PDF</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="why"><b>Most complete, and the most like the site's pricing page.</b> Everything in one section of its own, so the Account section stays sign-in and security alone.</p>
+  </section>
+
+  <!-- B -->
+  <section class="opt">
+    <div class="pick">Option B</div>
+    <h2>Rows in Account, plans in a pop-up</h2>
+    <p class="what">No new section: Account's Norcoach part grows into the rows every Settings section has. <i>Plan</i> (Pro, €59 a month, with its state pill and <i>Change</i>), <i>Next payment</i>, <i>Payment method</i> (Visa •••• 4242, Change opening Stripe), <i>Clients</i> (12 of 25). Change on the plan opens the plans in a C pop-up (Norcoach's dark head), three cards and Monthly | Yearly, Switch the brand pill. Invoices from Norcoach as rows under it.</p>
+    <div class="frame">
+      <div class="nav"><span>Profile</span><span class="on">Account</span><span>Business details</span><span>Branding</span><span>Plans</span><span>Invoicing &amp; payments</span><span>Preferences</span><span>Data &amp; privacy</span><span>Support</span></div>
+      <div>
+        <div class="sec-title"><b>Account</b></div>
+        <div class="part"><div class="plab">Sign-in</div><div class="card"><div class="row"><div class="t"><b>finlay@fullpotential.coach</b><small>Email</small></div></div></div></div>
+        <div class="part">
+          <div class="plab">Norcoach<span class="bar"></span><em>What you pay us</em></div>
+          <div class="card">
+            <div class="row"><div class="t"><b>Pro</b><small>€59 a month | up to 25 clients</small></div><span class="state ink">Trial</span><span class="word">Change</span></div>
+            <div class="row"><div class="t"><b>First payment</b><small>Tue 8 Dec | 9 days left in your trial</small></div><span class="v">€59.00</span></div>
+            <div class="row"><div class="t"><b>Payment method</b><small>Visa •••• 4242 | expires 08/28</small></div><span class="word">Change</span></div>
+            <div class="row"><div class="t"><b>Clients</b><small>12 of 25 on Pro</small></div><span class="v">12 / 25</span></div>
+          </div>
+        </div>
+        <div class="part">
+          <div class="plab">From Norcoach<span class="bar"></span><em>Invoices</em></div>
+          <div class="card log"><div class="lrow"><span class="d">Sun, 29 Nov</span><span class="w">Trial started</span><span></span><span class="a">€0.00</span><span class="word" style="padding:0">PDF</span></div></div>
+        </div>
+      </div>
+    </div>
+    <p class="why"><b>Smallest change, the quietest.</b> Settings stays one way of drawing things (rows), and the plans only show when a coach wants to change.</p>
+  </section>
+
+  <!-- C -->
+  <section class="opt">
+    <div class="pick">Option C</div>
+    <h2>A membership card, then a compare table</h2>
+    <p class="what">A's card on top, then the plans as one table: a column each, what's in each down its rows (clients, your logo and colour, your banner, invoices and payments, coaches, support), ticks in green, the current column on a soft grey with <i>Current</i>, Switch at the head of the others. Best when the plans differ in many small ways.</p>
+    <div class="frame">
+      <div class="nav"><span>Profile</span><span>Account</span><span class="on">Membership</span><span>Business details</span><span>Branding</span><span>Plans</span><span>Invoicing &amp; payments</span><span>Preferences</span><span>Data &amp; privacy</span><span>Support</span></div>
+      <div>
+        <div class="sec-title"><b>Membership</b></div>
+        <div class="part">
+          <div class="card">
+            <div class="band" style="padding-bottom:40px">
+              <span class="stateD">Trial | 9 days left</span>
+              <div class="eyebrow">Your Norcoach plan</div>
+              <div class="big"><b>Pro</b><span>€59 a month</span></div>
+              <div class="facts">First payment Tue 8 Dec<i></i>Visa •••• 4242<i></i>12 of 25 clients</div>
+            </div>
+            <div class="paper" style="height:20px"></div>
+          </div>
+        </div>
+        <div class="part">
+          <div class="plab">Plans<span class="act" style="margin-left:auto"><span class="seg"><span class="on">Monthly</span><span>Yearly <em>−2 months</em></span></span></span></div>
+          <table class="cmp">
+            <thead><tr><th></th>
+              <th><div class="nm">Starter</div><div class="p">€29 <span>a month</span></div><div style="margin-top:10px"><span class="pillw">Switch</span></div></th>
+              <th class="curcol"><div class="nm">Pro <span class="state ink" style="margin-left:6px">Current</span></div><div class="p">€59 <span>a month</span></div><div style="margin-top:10px;height:32px"></div></th>
+              <th><div class="nm">Studio</div><div class="p">€119 <span>a month</span></div><div style="margin-top:10px"><span class="go">Switch</span></div></th></tr></thead>
+            <tbody>
+              <tr><td>Clients</td><td>10</td><td class="curcol">25</td><td>Unlimited</td></tr>
+              <tr><td>Your logo and colour</td><td class="tick">✓</td><td class="curcol tick">✓</td><td class="tick">✓</td></tr>
+              <tr><td>Your banner</td><td class="no">—</td><td class="curcol tick">✓</td><td class="tick">✓</td></tr>
+              <tr><td>Invoices and payments</td><td class="tick">✓</td><td class="curcol tick">✓</td><td class="tick">✓</td></tr>
+              <tr><td>Coaches in one business</td><td>1</td><td class="curcol">1</td><td>Up to 5</td></tr>
+              <tr><td>Support</td><td>Chat</td><td class="curcol">Priority chat</td><td>Priority, and a call to set up</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="why"><b>Clearest for comparing.</b> Takes the most room; worth it once the plans have more than two or three differences.</p>
+  </section>
+</div>
+</body>
+</html>

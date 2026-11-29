@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { requireCoachAccount, requireOwner } from "./auth";
-import { applySubscription, billingOn, canSubscribe, getBilling, keepCheckout, markTrialUsed, priceFor, TRIAL_DAYS, type BillingInterval } from "./billing";
-import { billingPortal, customerSubscriptions, expireCheckout, subscriptionCheckout } from "./stripe";
+import { applySubscription, billingOn, canSubscribe, getBilling, keepCheckout, markTrialUsed, membershipOn, priceFor, TRIAL_DAYS, type BillingInterval } from "./billing";
+import { billingPortal, customerSubscriptions, expireCheckout, subscriptionCheckout, switchSubscriptionPrice } from "./stripe";
+import { membershipPreview, norcoachPlan, norcoachPrice, type NorcoachInterval } from "./norcoachPlans";
 import { appUrl } from "./passwordReset";
 import { setCoachPays } from "./coachAdminCore";
 
@@ -15,7 +16,43 @@ import { setCoachPays } from "./coachAdminCore";
 export async function startSubscriptionAction(interval: BillingInterval): Promise<{ url?: string; error?: string }> {
   const coach = await requireCoachAccount();
   if (!billingOn()) return { error: "Subscriptions are not switched on yet." };
-  const price = priceFor(interval === "year" ? "year" : "month");
+  return checkoutWith(coach, priceFor(interval === "year" ? "year" : "month"));
+}
+
+/**
+ * Settings › Membership's Choose or Switch (29 Nov, Alex): with no live subscription, Stripe's checkout for that plan
+ * (the trial with it when not had); with one, the subscription moved to that plan's price, Stripe charging or crediting
+ * the difference. Refused in the preview, for a coach who uses Norcoach free, and on the plan they are on.
+ */
+export async function switchNorcoachPlanAction(key: string, interval: NorcoachInterval, attempt: string): Promise<{ ok?: boolean; url?: string; error?: string }> {
+  const coach = await requireCoachAccount();
+  // Nothing is bought in the test copy's preview, whatever else is set there.
+  if (membershipPreview()) return { error: "Not in this preview." };
+  if (!billingOn() || !membershipOn()) return { error: "Subscriptions are not switched on yet." };
+  const plan = norcoachPlan(key);
+  const every = interval === "year" ? "year" : "month";
+  const price = plan ? norcoachPrice(plan.key, every) : null;
+  if (!plan || !price) return { error: "That plan isn't set up." };
+  const b = getBilling(coach.id);
+  if (!b.required) return { error: "Your account is free." };
+  if (canSubscribe(b)) return checkoutWith(coach, price);
+  if (!b.subscription) return { error: "No subscription yet." };
+  if (b.plan === plan.key && b.interval === every) return { ok: true };
+  try {
+    // One key per press (a double tap answers the first), never per plan: Pro, Starter, Pro again in a day each switch.
+    const tag = String(attempt ?? "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 40) || String(Date.now());
+    const sub = await switchSubscriptionPrice(b.subscription, price, `switch-${coach.id}-${b.subscription}-${tag}`.slice(0, 200));
+    applySubscription(coach.id, sub);
+    if (sub.pending_update) return { error: "The payment didn't go through, so your plan didn't change. Check your card in Manage billing." };
+    revalidatePath("/admin/redesign/settings");
+    return { ok: true };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Stripe did not answer. Try again." };
+  }
+}
+
+/** Stripe's checkout for one price, as the subscribe screen sends it. */
+async function checkoutWith(coach: { id: number; email: string }, price: string | null): Promise<{ url?: string; error?: string }> {
   const base = appUrl();
   if (!price || !base) return { error: "Subscriptions are not set up on this server." };
   const b = getBilling(coach.id);

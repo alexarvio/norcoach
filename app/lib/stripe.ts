@@ -315,7 +315,9 @@ export type StripeSubscription = {
   current_period_end?: number;
   cancel_at_period_end?: boolean;
   metadata?: Record<string, string>;
-  items?: { data?: { current_period_end?: number; price?: { recurring?: { interval?: string } } }[] };
+  items?: { data?: { id?: string; current_period_end?: number; price?: { id?: string; recurring?: { interval?: string } } }[] };
+  /** A change waiting on a payment (payment_behavior pending_if_incomplete): the plan stays as it was until it is paid. */
+  pending_update?: unknown;
 };
 
 /** A coach's checkout for Norcoach: the price, a trial when they have not had one, the card asked for upfront. */
@@ -361,6 +363,36 @@ export async function cancelSubscription(id: string): Promise<void> {
 /** Closes a checkout left open, so an earlier tab can't start a second subscription. */
 export async function expireCheckout(id: string): Promise<void> {
   await call("POST", `/checkout/sessions/${encodeURIComponent(id)}/expire`);
+}
+
+/** A coach's subscription moved to another of Norcoach's plans (29 Nov, Settings › Membership): its one item's price
+ *  swapped, Stripe charging or crediting the difference for the rest of the period; a plan set to end goes on again. */
+export async function switchSubscriptionPrice(subscription: string, price: string, idempotencyKey: string): Promise<StripeSubscription> {
+  const sub = await readSubscription(subscription);
+  const item = sub.items?.data?.[0]?.id;
+  if (!item) throw new Error("This subscription has no plan to change.");
+  // A plan set to end goes on again first (pending_if_incomplete takes no cancel_at_period_end beside it).
+  if (sub.cancel_at_period_end) await call("POST", `/subscriptions/${encodeURIComponent(subscription)}`, { cancel_at_period_end: false }, undefined, `${idempotencyKey}-on`);
+  // A payment the change needs that fails leaves the plan as it was (pending_update), never a new plan unpaid.
+  return call<StripeSubscription>("POST", `/subscriptions/${encodeURIComponent(subscription)}`, { items: [{ id: item, price }], proration_behavior: "create_prorations", payment_behavior: "pending_if_incomplete" }, undefined, idempotencyKey);
+}
+
+/** What Norcoach has billed a coach, newest first (Settings › Membership's From Norcoach). */
+export type NorcoachInvoice = { id: string; date: string; total: number; currency: string; status: string; url: string | null; pdf: string | null; what: string };
+export async function customerInvoices(customer: string): Promise<NorcoachInvoice[]> {
+  const r = await call<{ data?: { id: string; created: number; total?: number; currency?: string; status?: string; hosted_invoice_url?: string | null; invoice_pdf?: string | null; lines?: { data?: { description?: string | null }[] } }[] }>("GET", "/invoices", { customer, limit: 24 });
+  return (r.data ?? []).map((i) => ({ id: i.id, date: new Date(i.created * 1000).toISOString(), total: (i.total ?? 0) / 100, currency: (i.currency ?? "eur").toUpperCase(), status: i.status ?? "", url: i.hosted_invoice_url ?? null, pdf: i.invoice_pdf ?? null, what: i.lines?.data?.[0]?.description ?? "" }));
+}
+
+/** The card a coach pays Norcoach with: the customer's default, else their first card. */
+export async function customerCard(customer: string): Promise<{ brand: string; last4: string } | null> {
+  type Pm = { card?: { brand?: string; last4?: string } } | string | null | undefined;
+  const c = await call<{ invoice_settings?: { default_payment_method?: Pm } }>("GET", `/customers/${encodeURIComponent(customer)}`, { expand: ["invoice_settings.default_payment_method"] });
+  const pm = c.invoice_settings?.default_payment_method;
+  if (pm && typeof pm === "object" && pm.card?.last4) return { brand: pm.card.brand ?? "card", last4: pm.card.last4 };
+  const list = await call<{ data?: { card?: { brand?: string; last4?: string } }[] }>("GET", "/payment_methods", { customer, type: "card", limit: 1 });
+  const card = list.data?.[0]?.card;
+  return card?.last4 ? { brand: card.brand ?? "card", last4: card.last4 } : null;
 }
 
 /** Stripe's own billing page for the coach: card, plan, receipts, cancel. */

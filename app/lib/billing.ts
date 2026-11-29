@@ -1,5 +1,6 @@
 import { getData, persist, type CoachBilling } from "./db";
 import { stripeConfigured, type StripeSubscription } from "./stripe";
+import { membershipPreview, norcoachPricesSet, planOfPrice } from "./norcoachPlans";
 
 // What coaches pay Norcoach (28 Oct, Alex): a subscription on the platform's own Stripe account, monthly or yearly,
 // money into Norcoach's account (the coaches' own clients pay the coaches through Connect; lib/payments.ts). Settled:
@@ -20,6 +21,12 @@ export type BillingInterval = "month" | "year";
 
 export function billingOn(): boolean {
   return stripeConfigured() && !!priceFor("month") && !!priceFor("year");
+}
+
+/** Settings' Membership section (29 Nov, Alex: A of docs/boards/norcoach-membership-mockup.html): shown once billing is on
+ *  and every one of Norcoach's plans has its prices (norcoachPlans.ts), or in the test copy's preview; hidden till then. */
+export function membershipOn(): boolean {
+  return (billingOn() && norcoachPricesSet()) || membershipPreview() !== "";
 }
 
 export function priceFor(interval: BillingInterval): string | null {
@@ -104,6 +111,8 @@ export function applySubscription(coachId: number, sub: StripeSubscription) {
     cancel_at_period_end: !!sub.cancel_at_period_end,
     lapsed_at: lapsed,
     trial_used: was.trial_used || status === "trialing" || !!sub.trial_end,
+    // Which of Norcoach's plans its price is (none for the single price from before the plans).
+    plan: planOfPrice(item?.price?.id)?.key ?? null,
   });
 }
 

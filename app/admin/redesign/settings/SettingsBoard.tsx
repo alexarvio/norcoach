@@ -75,7 +75,8 @@ function Sections({ sections }: { sections: SettingsSection[] }) {
 
   // From the list, the rail, a link on the page or the address: show it, the page back at the top of it.
   const pick = useRef((asked: string, fromList = false) => {
-    const to = resolveSetting(asked);
+    // #billing (the rail's Payment failed, the read-only redirect, Stripe's way back) is Membership's once it shows.
+    const to = asked === "billing" && keys.current.includes("membership") ? { key: "membership" as const, part: undefined } : resolveSetting(asked);
     if (!to || !keys.current.includes(to.key)) return;
     const key = to.key;
     setPicked(key);

@@ -13,6 +13,9 @@ export const SETTINGS = [
   { key: "profile", label: "Profile", href: `${SETTINGS_PATH}#profile`, Icon: AccountIcon },
   // Account & security and what the coach pays Norcoach (lib/billing.ts), one section (23 Nov, Alex).
   { key: "account", label: "Account", href: `${SETTINGS_PATH}#account`, Icon: LockIcon },
+  // What the coach pays Norcoach and Norcoach's plans (29 Nov, Alex: A of docs/boards/norcoach-membership-mockup.html);
+  // shown only once billing is on with every plan's prices (billing.ts membershipOn), so hidden till then.
+  { key: "membership", label: "Membership", href: `${SETTINGS_PATH}#membership`, Icon: ReceiptIcon },
   { key: "business", label: "Business details", href: `${SETTINGS_PATH}#business`, Icon: BuildingIcon },
   // The logo, banner, brand colour and card pictures, a section of their own (22 Nov, Alex).
   { key: "branding", label: "Branding", href: `${SETTINGS_PATH}#branding`, Icon: PaletteIcon },
