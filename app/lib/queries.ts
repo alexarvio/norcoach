@@ -13914,6 +13914,8 @@ export function getCoachProfileView(coachId: number): CoachProfileView | null {
     published: !!p?.published && !!p.display_name?.trim(),
     clientCount: data.clients.filter((c) => c.coach_id === coachId).length,
     updatedAt: p?.updated_at ?? null,
+    socials: p?.socials ?? {},
+    business: getCoachSettings(coachId).business?.business_name?.trim() ?? "",
   };
 }
 
@@ -13971,6 +13973,7 @@ export function saveCoachProfile(coachId: number, fields: CoachProfileFields) {
   p.experience = fields.experience;
   p.outside = orNull(fields.outside);
   p.reply_note = orNull(fields.replyNote);
+  if (fields.socials) p.socials = Object.keys(fields.socials).length ? fields.socials : null;
   // Publishing needs a name: clearing it takes the profile back to the minimal card.
   if (!p.display_name) p.published = false;
   p.updated_at = new Date().toISOString();

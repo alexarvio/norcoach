@@ -190,7 +190,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       key: "profile",
       // The owner on another coach's: whose it is.
       label: profile && coachId !== coach.id ? `${profile.displayName}'s profile` : undefined,
-      tag: profile && <span className={`trn-state${profile.published ? " good" : ""}`}>{profile.published ? "Published" : "Not published"}</span>,
       body: profile ? <ProfileEditor key={coachId} profile={profile} coaches={coaches} details={details} countries={countries} joinCode={ensureJoinCode(coachId)} /> : <p className="rpf-empty">No coach profile</p>,
     },
     {

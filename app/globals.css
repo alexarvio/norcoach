@@ -22249,6 +22249,18 @@ html.kb-open .evs .evs-type.on .evs-type-change { display: inline; margin-left: 
    Only while Home is the tab on screen (the other tabs are hidden with aria-hidden), so Training's and Nutrition's
    photos keep their white bar. */
 .app-layer-main:has(> .app-content:not([aria-hidden]) > .hm) > .app-header.dark.clear.on-dark { color: var(--brand-ink, #fff); }
+/* Home's bar follows the scroll (29 Nov, Alex: back at the top "the transition from white to green is sudden"): its white,
+   its words and its soft shadow fade by how far the page has scrolled, the first 56px (--bar-fade, AppShell), never a
+   switch at 4px; a phone without color-mix keeps the switch. */
+@supports (color: color-mix(in srgb, red calc(50%), blue)) {
+  .app-layer-main:has(> .app-content:not([aria-hidden]) > .hm) > .app-header.dark.overlay:is(.clear, :not(.clear)) {
+    background: color-mix(in srgb, #FAFAFA calc(var(--bar-fade, 1) * 100%), transparent);
+    color: color-mix(in srgb, #333333 calc(var(--bar-fade, 1) * 100%), var(--brand-ink, #fff));
+    border-bottom-color: transparent;
+    box-shadow: 0 8px 20px -16px rgba(20, 35, 70, calc(0.55 * var(--bar-fade, 1)));
+    transition: none;
+  }
+}
 
 /* Training's banner as Nutrition's (21 Nov, Alex: "the chunk of the background picture… occupies a certain amount of
    space… if I go to nutrition, that expands quite a bit"; Training's was 260px with its picture fitted to that, Nutrition's

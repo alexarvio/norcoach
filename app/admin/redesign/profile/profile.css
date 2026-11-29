@@ -146,3 +146,14 @@
 /* A list with nothing chosen yet reads its word faint, as a placeholder. */
 .rd.rst.rpf .rd-picker.rst-pick.empty > span { color: #98a2b3; }
 @media (prefers-reduced-motion: reduce) { .rd.rpf .rpf-photo, .rd.rpf .rpf-x { transition: none; } }
+
+/* Socials on the Public profile (29 Nov, Alex: A of docs/boards/coach-profile-admin-mockup.html): a row a platform, its
+   mark in a ring, its name, the handle or link on a clean line; a line that opens nowhere red with a short fact under it. */
+.rd.rst .rpf-socials { display: flex; flex-direction: column; }
+.rd.rst .rpf-soc-row { display: grid; grid-template-columns: 30px 96px minmax(0, 1fr); align-items: center; gap: 4px 12px; min-height: 54px; padding: 6px 0; border-top: 1px solid #eef0f3; cursor: text; }
+.rd.rst .rpf-soc-row:first-child { border-top: 0; }
+.rd.rst .rpf-soc-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px #E1E5EB; color: #141a24; }
+.rd.rst .rpf-soc-mark svg { width: 16px; height: 16px; }
+.rd.rst .rpf-soc-name { font-size: 14px; font-weight: 600; color: #141a24; }
+.rd.rst .rpf-soc-row .dlh-line.bad { border-bottom-color: #b42318; }
+.rd.rst .rpf-soc-bad { grid-column: 3; margin-top: -2px; font-size: 12px; font-weight: 500; color: #b42318; }
