@@ -7,6 +7,7 @@ import { listPhoneVideos } from "../lib/coachPhone";
 import { nativePushReady, pushPublicKey } from "../lib/push";
 import { loadChatDock } from "../admin/redesign/loaders";
 import { fetchChatDock } from "../lib/chat/rows";
+import { coachBrandInline } from "../lib/brandMark";
 import CoachApp from "./CoachApp";
 import "./coach.css";
 // Every sheet fits the screen, its buttons always in sight (29 Nov, Alex: "make it a rule").
@@ -44,6 +45,9 @@ export default async function CoachPage() {
   // Notifications keeps them; a deletion already asked of Norcoach support reads as asked.
   const settings = getCoachSettings(coach.id);
   const canAskSupport = isSupportCoach(coach.id);
+  // Their brand (29 Nov, Alex: C of docs/boards/coach-app-brand-mockup.html): the banner read into the page, so it is
+  // there at once; the colour itself is on the body already (app/layout.tsx, --brand).
+  const brand = await coachBrandInline(coach.id);
   const deletionAsked = canAskSupport && listSupportThread(coach.id).some((m) => m.from === "coach" && m.text.trim() === "Please delete my account.");
   return (
     <CoachApp
@@ -61,6 +65,7 @@ export default async function CoachPage() {
         deletionAsked,
       }}
       push={{ publicKey: pushPublicKey(), nativeReady: nativePushReady() }}
+      brand={{ banner: brand.banner, bannerRatio: brand.bannerRatio, businessName: brand.businessName, colored: !!brand.color }}
     />
   );
 }

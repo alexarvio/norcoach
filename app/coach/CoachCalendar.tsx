@@ -71,7 +71,7 @@ function useSwipe(onSwipe: (dir: 1 | -1) => void) {
   };
 }
 
-export default function CoachCalendar({ state, serverToday, me, onOpenChat }: { state: CalendarState; serverToday: string; /** The coach's face, for the account sheet. */ me: ReactNode; onOpenChat: (clientId: number) => void }) {
+export default function CoachCalendar({ state, serverToday, me, banner, onOpenChat }: { state: CalendarState; serverToday: string; /** The coach's face, for the account sheet. */ me: ReactNode; /** The coach's banner or NORCOACH, over the title in the head (29 Nov). */ banner?: ReactNode; onOpenChat: (clientId: number) => void }) {
   const { weeks, setWeeks, day, setDay } = state;
   const minute = useSyncExternalStore<number | null>(subscribeMinute, minuteNow, noMinute);
   const today = minute == null ? serverToday : isoOf(new Date(minute * 60000));
@@ -155,6 +155,9 @@ export default function CoachCalendar({ state, serverToday, me, onOpenChat }: { 
 
   return (
     <>
+      {/* The coach's head, as on Chats and Videos (29 Nov, Alex: C of docs/boards/coach-app-brand-mockup.html). */}
+      <div className="cph-brand">
+      {banner}
       <header className="cph-head">
         <h1>Calendar</h1>
         <span className="cph-head-tools">
@@ -165,6 +168,8 @@ export default function CoachCalendar({ state, serverToday, me, onOpenChat }: { 
           {me}
         </span>
       </header>
+      </div>
+      <div className="cph-paper">
 
       {/* A double-booking still to come is a fact and its way there (the laptop's row): who overlaps whom, Open the day. */}
       {clashes.length > 0 && (
@@ -271,6 +276,7 @@ export default function CoachCalendar({ state, serverToday, me, onOpenChat }: { 
         />
       )}
       {form && <EntrySheet key={`${form.entry?.id ?? "new"}:${form.date}`} open={form} categories={cats} clients={clients} dayEntries={ofDay(form.date)} onClose={() => setForm(null)} onSaved={saved} />}
+      </div>
     </>
   );
 }
