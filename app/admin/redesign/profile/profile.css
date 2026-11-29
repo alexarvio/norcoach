@@ -147,13 +147,34 @@
 .rd.rst.rpf .rd-picker.rst-pick.empty > span { color: #98a2b3; }
 @media (prefers-reduced-motion: reduce) { .rd.rpf .rpf-photo, .rd.rpf .rpf-x { transition: none; } }
 
-/* Socials on the Public profile (29 Nov, Alex: A of docs/boards/coach-profile-admin-mockup.html): a row a platform, its
-   mark in a ring, its name, the handle or link on a clean line; a line that opens nowhere red with a short fact under it. */
-.rd.rst .rpf-socials { display: flex; flex-direction: column; }
-.rd.rst .rpf-soc-row { display: grid; grid-template-columns: 30px 96px minmax(0, 1fr); align-items: center; gap: 4px 12px; min-height: 54px; padding: 6px 0; border-top: 1px solid #eef0f3; cursor: text; }
-.rd.rst .rpf-soc-row:first-child { border-top: 0; }
-.rd.rst .rpf-soc-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px #E1E5EB; color: #141a24; }
-.rd.rst .rpf-soc-mark svg { width: 16px; height: 16px; }
-.rd.rst .rpf-soc-name { font-size: 14px; font-weight: 600; color: #141a24; }
-.rd.rst .rpf-soc-row .dlh-line.bad { border-bottom-color: #b42318; }
-.rd.rst .rpf-soc-bad { grid-column: 3; margin-top: -2px; font-size: 12px; font-weight: 500; color: #b42318; }
+/* The Public profile (29 Nov, Alex): drawn as every Settings part, its rows on the rows' left edge (20px in), so the cover,
+   About and the socials line up down the page. */
+.rd.rst .rpf-public { gap: 24px; }
+/* Too narrow for the form and the phone side by side (a smaller laptop, the help or chat panel open): the phone goes
+   under the form, never squeezing it (29 Nov). Measured on the panel itself, not the window. */
+.rd.rpf #rpf-panel-public { container-type: inline-size; }
+@container (max-width: 940px) { .rd.rpf .rpf-cols { grid-template-columns: minmax(0, 1fr); } .rd.rpf .rpf-preview { position: static; display: flex; } }
+.rd.rst .rpf-public .rpf-photo.rst-row { min-height: 58px; padding: 9px 16px 9px 20px; }
+.rd.rst .rpf-about { padding: 12px 20px 16px; }
+/* Its save status right after the section's title, as a tab's (29 Nov, Alex: "all changes saved, or saving… like in the
+   phases"): no divider before it, the facts' size, not the title's. */
+.rd.trn .rst-sechead-status:empty { display: none; }
+/* Right after the title, whatever is on the head's right. */
+.rd.rst .rst-sechead-status { margin: 0 auto 0 -2px; }
+.rd.trn .rst-sechead-status .trn-allsaved { margin-left: 0; padding-left: 0; font-size: 13px; line-height: 1; white-space: nowrap; }
+.rd.trn .rst-sechead-status .trn-allsaved::after { display: none; }
+/* Socials: no lines between the rows and no rings (29 Nov, Alex: "so many lines dividing… make it clean and pleasant to
+   read"): each its mark and name, the handle or link typed on the rest of the row, its line only under the pointer and
+   ink while typed in; one that opens nowhere red with a short fact under it. */
+.rd.rst .rsr-card.rpf-soc-card > * + *:not(.rd-rowfold) { box-shadow: none; }
+.rd.rst .rpf-soc-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; column-gap: 16px; min-height: 58px; padding: 0 16px 0 20px; cursor: text; }
+.rd.rst .rpf-soc-name { display: inline-flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; color: #141a24; }
+.rd.rst .rpf-soc-name svg { flex: none; width: 18px; height: 18px; translate: 0 -0.5px; }
+.rd.rst .rpf-soc-input { width: 100%; min-width: 0; height: 34px; padding: 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; font: inherit; font-size: 15px; font-weight: 500; color: #141a24; outline: none; transition: border-color 0.2s ease; }
+.rd.rst .rpf-soc-row:hover .rpf-soc-input { border-bottom-color: #E1E5EB; }
+/* A touch screen shows the line always, as every hover-only thing in the admin (§8, data-mouse). */
+@media (any-hover: none) { html:not([data-mouse]) { .rd.rst .rpf-soc-input { border-bottom-color: #E1E5EB; } } }
+.rd.rst .rpf-soc-row .rpf-soc-input:focus { border-bottom-color: #141a24; }
+.rd.rst .rpf-soc-row.bad .rpf-soc-input { border-bottom-color: #b42318; }
+.rd.rst .rpf-soc-bad { grid-column: 2; margin: -8px 0 10px; font-size: 12px; font-weight: 500; color: #b42318; }
+@media (prefers-reduced-motion: reduce) { .rd.rst .rpf-soc-input { transition: none; } }
