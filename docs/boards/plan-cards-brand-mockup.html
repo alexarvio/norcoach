@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Branded plan cards</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --brand: #c3ec6e; --brand-ink: #141a24; --brand-text: #4d6b12; --ink: #141a24; --body: #3a4250; --sec: #5b6474; --muted: #8b93a1; --faint: #98A2B3; --line: #E1E5EB; --page: #f4f7fc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font-family: Archivo, system-ui, sans-serif; color: var(--ink); font-weight: 500; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 32px 24px 72px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
+  .lead { color: var(--body); font-size: 15px; line-height: 1.55; margin: 0 0 30px; max-width: 820px; }
+  .opt { margin: 0 0 52px; }
+  .pick { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; }
+  .opt h2 { font-size: 20px; font-weight: 600; margin: 4px 0 4px; }
+  .what { color: var(--body); font-size: 14px; line-height: 1.55; margin: 0 0 16px; max-width: 820px; }
+  .why { font-size: 13px; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+  .why b { color: var(--body); font-weight: 600; }
+  .plab { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; }
+  .plab em { font-style: normal; letter-spacing: 0; text-transform: none; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .plab i { width: 1px; height: 11px; background: #c9cfd8; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+  /* The plain card as it is now. */
+  .card { position: relative; overflow: hidden; min-height: 212px; padding: 18px 20px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; }
+  .name { font-size: 15px; font-weight: 600; position: relative; }
+  .price { display: flex; align-items: baseline; gap: 6px; margin-top: 10px; position: relative; }
+  .price b { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+  .price span { font-size: 13px; color: var(--muted); }
+  .vat { font-size: 12px; color: var(--muted); margin-top: 2px; position: relative; }
+  .who { margin-top: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; position: relative; }
+  .who .none { color: var(--muted); font-weight: 500; }
+  .faces { display: flex; }
+  .faces span { width: 28px; height: 28px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: #fff; }
+  .faces span + span { margin-left: -6px; box-shadow: 0 0 0 2px #fff, inset 0 0 0 1px var(--line); }
+  .faces .ph { background: linear-gradient(135deg, #d07a3c, #f0c9a0); }
+  .who i { width: 1px; height: 11px; background: #c9cfd8; }
+  .tile { min-height: 212px; border-radius: 18px; border: 1.5px dashed #DCE1E8; display: grid; place-items: center; font-size: 14px; font-weight: 600; color: var(--sec); }
+
+  /* The coach's logo, a stand-in for Finlay's FP. */
+  .logo { position: absolute; pointer-events: none; }
+  .logo svg { width: 100%; height: 100%; display: block; }
+
+  /* A: a thin brand edge and the logo faint in the corner. */
+  .a .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--brand); }
+  .a .logo { width: 150px; height: 150px; right: -46px; bottom: -40px; color: var(--brand); opacity: .35; }
+
+  /* B: the card's head in the coach's colour, as Branding's identity card; the paper rising over its foot. */
+  .b .card { padding: 0; }
+  .b .head { position: relative; overflow: hidden; background: var(--brand); color: var(--brand-ink); padding: 16px 20px 34px; }
+  .b .head .logo { width: 130px; height: 130px; right: -40px; top: -28px; color: var(--brand-ink); opacity: .1; }
+  .b .head .price span, .b .head .vat { color: rgba(20, 26, 36, .62); }
+  .b .paper { position: relative; margin-top: -18px; flex: 1; display: flex; flex-direction: column; padding: 16px 20px 18px; border-radius: 18px 18px 0 0; background: #fff; }
+
+  /* C: the logo big and faint behind the whole card, the price in the coach's colour as words. */
+  .c .logo { width: 210px; height: 210px; right: -70px; top: -30px; color: var(--ink); opacity: .045; }
+  .c .price b { color: var(--brand-text); }
+  .c .card::after { content: ""; position: absolute; left: 20px; width: 28px; height: 3px; border-radius: 3px; background: var(--brand); top: 46px; }
+  .c .name { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="fp" viewBox="0 0 100 100"><path d="M50 4 L96 50 L50 96 L4 50 Z" fill="none" stroke="currentColor" stroke-width="7"/><text x="50" y="61" text-anchor="middle" font-family="Archivo" font-weight="600" font-size="34" font-style="italic" fill="currentColor">FP</text></symbol></defs></svg>
+<div class="wrap">
+  <h1>Plan cards with the coach's brand</h1>
+  <p class="lead">Settings › Plans, the coach's own plans for their clients, so their brand belongs on them. Three ways, from a touch to the most. Shown in Finlay's lime with his FP logo; each follows the brand rules already in place (a bright colour gets dark words, a dark one white; no colour, the cards stay as they are today).</p>
+
+  <section class="opt a">
+    <div class="pick">Option A</div>
+    <h2>A thin edge and the logo in the corner</h2>
+    <p class="what">The card as today, with a 4px line of the coach's colour along its top and their logo faint in the bottom corner, cut off by the card. The lightest touch; the figures stay ink.</p>
+    <div class="plab">Your plans<i></i><em>Prices include 21% VAT</em></div>
+    <div class="grid">
+      <div class="card"><div class="logo"><svg><use href="#fp"/></svg></div><div class="name">Alex</div><div class="price"><b>€89</b><span>a month</span></div><div class="vat">€73.55 + €15.45 VAT</div><div class="who"><span class="none">No clients</span></div></div>
+      <div class="card"><div class="logo"><svg><use href="#fp"/></svg></div><div class="name">Test</div><div class="price"><b>€250</b><span>a month</span></div><div class="vat">€206.61 + €43.39 VAT</div><div class="who"><span class="faces"><span class="ph"></span><span>A</span></span>2 clients<i></i>€500 a month</div></div>
+      <div class="tile">+ Plan</div>
+    </div>
+    <p class="why"><b>Quietest.</b> Reads as theirs without changing how the cards look.</p>
+  </section>
+
+  <section class="opt b">
+    <div class="pick">Option B</div>
+    <h2>The card's head in their colour</h2>
+    <p class="what">Each card's top is the coach's colour, as the Branding card and the client app's Home head: the plan's name and price on it, their logo faint and cut off its right; the paper rising over its foot with the clients. The most "theirs".</p>
+    <div class="plab">Your plans<i></i><em>Prices include 21% VAT</em></div>
+    <div class="grid">
+      <div class="card"><div class="head"><div class="logo"><svg><use href="#fp"/></svg></div><div class="name">Alex</div><div class="price"><b>€89</b><span>a month</span></div><div class="vat">€73.55 + €15.45 VAT</div></div><div class="paper"><div class="who"><span class="none">No clients</span></div></div></div>
+      <div class="card"><div class="head"><div class="logo"><svg><use href="#fp"/></svg></div><div class="name">Test</div><div class="price"><b>€250</b><span>a month</span></div><div class="vat">€206.61 + €43.39 VAT</div></div><div class="paper"><div class="who"><span class="faces"><span class="ph"></span><span>A</span></span>2 clients<i></i>€500 a month</div></div></div>
+      <div class="tile">+ Plan</div>
+    </div>
+    <p class="why"><b>Boldest.</b> Matches the Branding card and the clients' Home; with several plans it is a lot of colour on one screen.</p>
+  </section>
+
+  <section class="opt c">
+    <div class="pick">Option C</div>
+    <h2>The logo behind, the price in their colour</h2>
+    <p class="what">The card stays white; their logo big and very faint behind it, as behind every admin screen; a short line of their colour under the name; the price in their colour as words (darkened until it reads on white, as the brand rules do for words).</p>
+    <div class="plab">Your plans<i></i><em>Prices include 21% VAT</em></div>
+    <div class="grid">
+      <div class="card"><div class="logo"><svg><use href="#fp"/></svg></div><div class="name">Alex</div><div class="price"><b>€89</b><span>a month</span></div><div class="vat">€73.55 + €15.45 VAT</div><div class="who"><span class="none">No clients</span></div></div>
+      <div class="card"><div class="logo"><svg><use href="#fp"/></svg></div><div class="name">Test</div><div class="price"><b>€250</b><span>a month</span></div><div class="vat">€206.61 + €43.39 VAT</div><div class="who"><span class="faces"><span class="ph"></span><span>A</span></span>2 clients<i></i>€500 a month</div></div>
+      <div class="tile">+ Plan</div>
+    </div>
+    <p class="why"><b>In between.</b> The price carries the brand; calm with many plans.</p>
+  </section>
+</div>
+</body>
+</html>

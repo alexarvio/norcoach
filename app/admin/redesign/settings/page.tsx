@@ -234,7 +234,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     },
     // The VAT in each price, grey under it (26 Nov, Alex: docs/boards/plans-redesign-mockup.html, A): the business's rate
     // and whether its prices hold it; none where there is no tax line (the US, no country yet).
-    { key: "plans", body: <PlansSettings plans={plans} clients={planPickList(coach.id)} currency={eff.currency} vatFact={planTax ? `Prices ${eff.pricesIncludeVat ? "include" : "exclude"} ${planTax}` : null} vat={planTax ? { rate: eff.rate, included: eff.pricesIncludeVat, label: eff.taxLabel } : null} /> },
+    { key: "plans", body: <PlansSettings plans={plans} clients={planPickList(coach.id)} branded={!!brandNow.color} currency={eff.currency} vatFact={planTax ? `Prices ${eff.pricesIncludeVat ? "include" : "exclude"} ${planTax}` : null} vat={planTax ? { rate: eff.rate, included: eff.pricesIncludeVat, label: eff.taxLabel } : null} /> },
     // Keyed on the business's country too: a new one there brings its own defaults here.
     // auto: Invoices by email and When a plan is assigned (lib/invoiceAuto.ts); stripeReady: card payments are offered.
     { key: "invoicing", body: <InvoicingSettings key={JSON.stringify([invoicing, business.country_code ?? null, business.country ?? null])} initial={invoicing} business={business} payments={payments} auto={auto} stripeReady={stripeReady} coachEmail={coach.email ?? undefined} /> },

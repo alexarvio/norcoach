@@ -113,3 +113,13 @@
 .rd.rst .rpl-frow.two { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-start; }
 .rd.rst .rpl-frow.two > :first-child { flex: 1 1 120px; min-width: 0; }
 .rd.rst .rpl-frow.two > :last-child { flex: 0 0 auto; }
+/* The coach's brand on their plan cards (29 Nov, Alex: C of docs/boards/plan-cards-brand-mockup.html), only once they
+   have a colour (.branded): their logo big and very faint behind the card, cut off its top right as behind every admin
+   screen; a short line of their colour under the name; the price in their colour as words (--brand-text, darkened until
+   it reads on white). No colour, the cards as they were. The open card and the new one stay plain to type in. */
+.rd.rst .rpl-grid.branded .rpl-card:not(.edit):not(.new)::before { content: ""; position: absolute; z-index: 0; top: -30px; right: -70px; width: 210px; height: 210px; pointer-events: none; background: #141a24; opacity: 0.045; -webkit-mask: var(--bg-mark, url("/brand/mark.svg")) center / contain no-repeat; mask: var(--bg-mark, url("/brand/mark.svg")) center / contain no-repeat; }
+.rd.rst .rpl-grid.branded .rpl-card:not(.edit):not(.new)::after { content: ""; position: absolute; top: 46px; left: 20px; width: 28px; height: 3px; border-radius: 3px; background: var(--brand, #141a24); }
+.rd.rst .rpl-grid.branded .rpl-card:not(.edit):not(.new) > :not(.rpl-more) { position: relative; }
+.rd.rst .rpl-grid.branded .rpl-card:not(.edit):not(.new) .rpl-price b { color: var(--brand-text, var(--brand, #141a24)); }
+.rd.rst .rpl-grid.branded .rpl-card.faded::before, .rd.rst .rpl-grid.branded .rpl-card.faded::after { opacity: 0.02; }
+.rd.rst .rpl-grid.branded .rpl-card:not(.edit):not(.new) { overflow: hidden; }
