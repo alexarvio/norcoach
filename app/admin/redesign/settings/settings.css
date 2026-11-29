@@ -280,6 +280,8 @@ body:has(.rd.rst) .rd-picker-menu [data-slot="dropdown-menu-item"] small { font-
 .rd.rst a.rsr-row.rsr-row.rsr-hov:hover { background-color: #fafbfd; }
 .rd.rst .rsr-row:hover .rst-hover, .rd.rst .rsr-row:focus-within .rst-hover { opacity: 1; }
 .rd.rst .rsr-rm { flex: 1; min-width: 0; }
+.rd.rst .rsr-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; color: #141a24; }
+.rd.rst .rsr-icon svg { display: block; width: 20px; height: 20px; }
 .rd.rst .rsr-rm > b { display: block; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 20px; color: #141a24; text-overflow: ellipsis; white-space: nowrap; }
 .rd.rst .rsr-rm > span { display: block; margin-top: 2px; overflow: hidden; font-size: 13px; font-weight: 500; line-height: 18px; color: #8b93a1; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rd.rst .rsr-rm .rd-sep { margin: 0 8px; }

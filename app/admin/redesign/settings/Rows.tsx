@@ -80,9 +80,11 @@ export function Part({ label, fact, action, id, bare = false, className, cardCla
 /** A row: the name with one grey fact under it (facts parted by the drawn bar, SepJoin) on the left, the value or its
  *  control on the right (children). `hover`: the row hover and its hover words (`.rst-hover`), for a row with actions
  *  shown on hover. `faded`: the name and fact at half strength (an archived plan, a deleted gym). */
-export function Row({ name, fact, hover = false, faded = false, className, id, children }: { name: ReactNode; fact?: ReactNode; hover?: boolean; faded?: boolean; className?: string; id?: string; children?: ReactNode }) {
+export function Row({ name, fact, icon, hover = false, faded = false, className, id, children }: { name: ReactNode; fact?: ReactNode; icon?: ReactNode; hover?: boolean; faded?: boolean; className?: string; id?: string; children?: ReactNode }) {
   return (
     <div className={`rsr-row${hover ? " rsr-hov" : ""}${faded ? " faded" : ""}${className ? ` ${className}` : ""}`} id={id}>
+      {/* A mark before the name (Linked logins' Google and Apple, 29 Nov, Alex): 20px, on the name's own middle. */}
+      {icon && <span className="rsr-icon" aria-hidden="true">{icon}</span>}
       <div className="rsr-rm">
         <b>{name}</b>
         {fact != null && fact !== false && fact !== "" && <span>{fact}</span>}
