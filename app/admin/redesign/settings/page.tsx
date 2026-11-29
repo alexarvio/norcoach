@@ -4,7 +4,10 @@ import { getCoachProfile, getCoachProfileView, getCoachSettings, listCoachEmails
 import { fetchChatDock } from "../../../lib/chat/rows";
 import { getData } from "../../../lib/db";
 import { COUNTRIES, invoicingFor, taxFact } from "../../../lib/countries";
-import { billingView } from "../../../lib/billing";
+import { billingView, getBilling, membershipOn } from "../../../lib/billing";
+import { membershipPreview, NORCOACH_CURRENCY, NORCOACH_PLANS, norcoachPlan, norcoachPrice, type NorcoachPlanKey } from "../../../lib/norcoachPlans";
+import { customerCard, customerInvoices, readPrice } from "../../../lib/stripe";
+import MembershipSettings, { type MembershipData } from "./MembershipSettings";
 import { nameParts } from "../../../lib/coachNames";
 import { LEGAL } from "../../../lib/legal";
 import { paymentsState, refreshCoachStripe, type PaymentsState } from "../../../lib/payments";
@@ -141,6 +144,42 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   // What they pay Norcoach (28 Oct): Account's Norcoach part while subscriptions are on (not the owner's).
   const billing = t.time("billing", () => billingView(coach.id, owner));
   const billingOn = billing.on && !owner;
+  // Membership (29 Nov, Alex): its own section once billing is on with Norcoach's plans priced, Account's row going then;
+  // the owner, who never pays, has none (the test copy's preview shows it to them too, nothing to buy).
+  const preview = membershipPreview();
+  const membership = membershipOn() && (!owner || preview !== "");
+  let membershipData: MembershipData | null = null;
+  if (membership) {
+    const b = getBilling(coach.id);
+    const known = norcoachPlan(b.plan);
+    const customer = b.customer && !preview ? b.customer : null;
+    // Stripe's word on the card, the invoices and each plan's real price, time-boxed: a slow or failed answer leaves
+    // them out (the plan's own figures shown), never the section or the page.
+    const within = <T,>(p: Promise<T>, d: T): Promise<T> => Promise.race([p.catch(() => d), new Promise<T>((r) => setTimeout(() => r(d), 1200))]);
+    const live = !preview;
+    const [card, invoices, prices] = await Promise.all([
+      customer ? within(customerCard(customer), null) : Promise.resolve(null),
+      customer ? within(customerInvoices(customer), []) : Promise.resolve([]),
+      live ? within(Promise.all(NORCOACH_PLANS.flatMap((p) => (["month", "year"] as const).map(async (i) => [p.key, i, await readPrice(norcoachPrice(p.key, i) ?? "")] as const))), []) : Promise.resolve([]),
+    ]);
+    // What a coach is charged is Stripe's price: its amount shown, the plan's figure only where Stripe gave none.
+    const charged = (key: string, i: "month" | "year", fallback: number) => prices.find(([k, ii]) => k === key && ii === i)?.[2]?.amount ?? fallback;
+    const plansShown = NORCOACH_PLANS.map((p) => ({ ...p, month: charged(p.key, "month", p.month), year: charged(p.key, "year", p.year) }));
+    const clientsNow = getData().clients.filter((cl) => cl.coach_id === coach.id && !cl.example).length;
+    // The preview's mid-trial look (MEMBERSHIP_PREVIEW=trial, the test copy alone): Pro, nine days left, a card on file.
+    const trial = preview === "trial";
+    const trialEnd = new Date(Date.now() + 9 * 86_400_000).toISOString();
+    membershipData = {
+      view: trial ? { ...billing, status: "trialing", trialEnd, pill: { word: "Trial", tone: "live" }, hasCustomer: false, canSubscribe: false } : billing,
+      current: trial ? { key: "pro" as NorcoachPlanKey, interval: "month" } : known ? { key: known.key, interval: b.interval === "year" ? "year" : "month" } : null,
+      plans: plansShown,
+      currency: NORCOACH_CURRENCY,
+      clients: clientsNow,
+      card: trial ? { brand: "visa", last4: "4242" } : card,
+      invoices: trial ? [{ id: "preview", date: new Date().toISOString(), total: 0, currency: NORCOACH_CURRENCY, status: "paid", url: null, pdf: null, what: "Trial started" }] : invoices,
+      preview: preview !== "",
+    };
+  }
   // Invoicing's two switches (lib/invoiceAuto.ts) and whether card payments through Stripe are on at all here.
   const auto = getInvoiceAuto(coach.id);
   const stripeReady = stripeConfigured();
@@ -161,7 +200,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       body: (
         <>
           <AccountSettings email={coach.email} passwordless={clerkOn()} security={security} passwordsHint={passwordsHint} />
-          {billingOn && (
+          {billingOn && !membership && (
             <div id="rst-part-billing" className="rst-stack">
               <BillingSettings view={billing} />
             </div>
@@ -169,6 +208,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </>
       ),
     },
+    // What they pay Norcoach and Norcoach's plans; no body while hidden, so no section and no row in the list.
+    { key: "membership", body: membershipData ? <MembershipSettings data={membershipData} /> : undefined },
     {
       key: "business",
       body: <BusinessSettings key={JSON.stringify(business)} initial={business} />,

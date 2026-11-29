@@ -1549,6 +1549,8 @@ export type CoachBilling = {
   trial_used?: boolean;
   /** The checkout they were last sent to; a new one closes it. */
   checkout?: string | null;
+  /** Which of Norcoach's plans the subscription is on (norcoachPlans.ts), read from its price (29 Nov). */
+  plan?: string | null;
 };
 /** The coach's phone notifications (27 Oct): messages and videos, each on unless false; quiet hours (HH:MM, the coach's time zone) hold them. */
 export type CoachNotify = { chat?: boolean; video?: boolean; quiet?: boolean; quietFrom?: string; quietTo?: string };
