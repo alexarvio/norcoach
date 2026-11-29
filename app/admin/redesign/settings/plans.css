@@ -123,3 +123,7 @@
 .rd.rst .rpl-grid.branded .rpl-card:not(.edit):not(.new) .rpl-price b { color: var(--brand-text, var(--brand, #141a24)); }
 .rd.rst .rpl-grid.branded .rpl-card.faded::before, .rd.rst .rpl-grid.branded .rpl-card.faded::after { opacity: 0.02; }
 .rd.rst .rpl-grid.branded .rpl-card:not(.edit):not(.new) { overflow: hidden; }
+/* Week | 2 weeks | Month centred across the open and the new card, on its own row under Name and Price (29 Nov, Alex:
+   "at least get that toggle centered"). */
+.rd.rst .rpl-card .rpl-every { display: flex; justify-content: center; margin-top: 18px; }
+.rd.rst .rpl-card .rpl-every > .rd-btn-group { margin: 0; align-self: auto; }
