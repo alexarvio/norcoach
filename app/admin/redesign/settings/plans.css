@@ -103,3 +103,13 @@
 .rpl-addpop .rpl-addrow .rpl-face { width: 24px; height: 24px; font-size: 11px; }
 .rpl-addpop .rpl-addnone { margin: 0; padding: 8px 10px; font-size: 13px; font-weight: 500; color: #8b93a1; }
 .rd.rst .rpl-ct small.rpl-stops { color: #b8471f; }
+/* + Add client's list floats outside the card (a portal), so its faces get their own size here (29 Nov, Alex: the
+   photos came in huge): 24px rounds, the picture cut to them; and the list's scrollbar the thin one. */
+.rpl-addpop .rpl-face { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; overflow: hidden; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #E1E5EB; box-sizing: border-box; font-size: 11px; font-weight: 600; line-height: 1; color: #141a24; }
+.rpl-addpop .rpl-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rpl-addpop .rpl-addlist { scrollbar-width: thin; scrollbar-color: #dce1e8 transparent; }
+/* Price and How often share the row while both fit; in a narrow card the capsule goes under the price, never past
+   the card's edge (29 Nov, Alex). */
+.rd.rst .rpl-frow.two { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-start; }
+.rd.rst .rpl-frow.two > :first-child { flex: 1 1 120px; min-width: 0; }
+.rd.rst .rpl-frow.two > :last-child { flex: 0 0 auto; }
