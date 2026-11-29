@@ -40,8 +40,8 @@ import "./plans.css";
 // Clients head opens the coach's other clients as faces and names A to Z with a search line (design rules 6); a pick
 // joins the list at once as a row with its × and, when another plan's series bills them, `Billing moves here from 1/12`
 // grey under the name; Save puts each on the plan (setClientPlanAction, which moves their billing from its next day).
-// The open card laid out on one grid (29 Nov, Alex: "not really pleasant looking… center the elements"): the name across,
-// then Price and How often side by side, each a label over its control, the VAT whole under the price.
+// The open and the new card one way (29 Nov, Alex: "center the elements", "at least get that toggle centered"): Name
+// and Price side by side, the VAT under the price, then Week | 2 weeks | Month centred across the card on its own row.
 
 export type PlanRow = PlanChoice & { archived: boolean; clients: number; members: PlanClientRow[]; ownCount: number; monthWorth: number };
 /** The business's tax for the VAT line: its rate in percent, whether prices hold it, and its word (VAT, GST/HST). */
@@ -408,20 +408,20 @@ export default function PlansSettings({ plans, clients = [], currency, vatFact, 
           }
         }}
       >
-        <Line label="Name" className="rpl-fname">
-          <input className="dlh-line" value={d.name} onChange={(e) => setDraft({ ...d, name: e.target.value })} maxLength={60} aria-invalid={nameTaken(d.name, p.id) || undefined} />
-        </Line>
-        <div className="rpl-frow two">
+        <div className="rpl-frow">
+          <Line label="Name">
+            <input className="dlh-line" value={d.name} onChange={(e) => setDraft({ ...d, name: e.target.value })} maxLength={60} aria-invalid={nameTaken(d.name, p.id) || undefined} />
+          </Line>
           <Line label="Price">
             <span className={`rsr-lined${priceBad(d.price) ? " bad" : ""}`}>
               <em className="rsr-pre">{sign}</em>
               <input className="dlh-line" inputMode="decimal" value={d.price} onChange={(e) => setDraft({ ...d, price: cleanTyped(e.target.value) })} aria-invalid={priceBad(d.price) || undefined} />
             </span>
-            <small className="rpl-vat whole">{vatWords(typed)}</small>
+            <small className="rpl-vat">{vatWords(typed)}</small>
           </Line>
-          <Line label="How often" group>
-            <Capsule value={d.every} options={EVERY_OPTIONS} onChange={(every) => setDraft({ ...d, every })} label="How often" />
-          </Line>
+        </div>
+        <div className="rpl-every">
+          <Capsule value={d.every} options={EVERY_OPTIONS} onChange={(every) => setDraft({ ...d, every })} label="How often" />
         </div>
         {old.length > 0 && (
           <div className="rpl-well">
@@ -543,7 +543,9 @@ export default function PlansSettings({ plans, clients = [], currency, vatFact, 
           <small className="rpl-vat">{vatWords(priceOf(n.price))}</small>
         </Line>
       </div>
-      <Capsule value={n.every} options={EVERY_OPTIONS} onChange={(every) => setAdding({ ...n, every })} label="How often" />
+      <div className="rpl-every">
+        <Capsule value={n.every} options={EVERY_OPTIONS} onChange={(every) => setAdding({ ...n, every })} label="How often" />
+      </div>
       <div className="rsr-foot">
         <Word tone="sec" onClick={() => setAdding(null)}>
           Cancel
