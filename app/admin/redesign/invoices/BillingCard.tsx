@@ -70,6 +70,13 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
   const pill = b.state === "active" ? { cls: " live", text: "Active" } : b.state === "paused" ? { cls: "", text: "Paused" } : { cls: "", text: "Not billed" };
 
   const plans = plan.compose.plans.filter((p) => !p.archived || p.id === b.plan?.id).map(({ id, name, price, every }) => ({ id, name, price, every }));
+  // The plan just picked, drawn at once from the plans the card holds (29 Nov, Alex: "it takes maybe 2 seconds for the
+  // price to change… should be instant"): its name, price and rhythm, the plan's own price (a change of plan drops an own
+  // price, coachPlans.ts setClientPlan), until the page's read of it lands and takes over.
+  const picked = pickingPlan !== undefined && pickingPlan !== "new" ? (pickingPlan == null ? null : (plans.find((p) => p.id === pickingPlan) ?? null)) : undefined;
+  const shown: { name: string; price: number | null; every: typeof plans[number]["every"] } | null = picked !== undefined ? picked : b.plan;
+  const shownPrice = picked !== undefined ? (picked?.price ?? null) : b.price;
+  const shownOwn = picked !== undefined ? null : b.ownPrice;
   // The plan is picked here while nothing bills them, or while the series bills the plan they are on (a series of
   // their own, made by hand before plans, keeps its words).
   const picks = !s || onPlan;
@@ -103,9 +110,9 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
   const planFact = picks ? (
     <>
       <PlanPicker clientId={clientId} plans={plans} planId={b.plan?.id ?? null} currency={cur} billedNext={onPlan && s ? s.next : null} className="riv-ctl riv-planpick" empty="Choose a plan" autoBill={false} onPicking={(id) => setPickingPlan(id === "new" ? "new" : id)} />
-      {b.plan && (
+      {shown && (
         <small>
-          <SepJoin parts={[everyLong(s?.every ?? b.plan.every), s ? `since ${dayMonth(s.started)}` : null]} />
+          <SepJoin parts={[everyLong(picked !== undefined ? shown.every : (s?.every ?? shown.every)), s ? `since ${dayMonth(s.started)}` : null]} />
         </small>
       )}
     </>
@@ -128,13 +135,13 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
 
   const priceShown =
     onPlan || !s ? (
-      b.price != null ? (
+      shownPrice != null ? (
         <>
           <b>
-            {wholeMoney(b.price, cur)}
-            {b.ownPrice != null && b.plan?.price != null && b.ownPrice !== b.plan.price && <s>{wholeMoney(b.plan.price, cur)}</s>}
+            {wholeMoney(shownPrice, cur)}
+            {shownOwn != null && shown?.price != null && shownOwn !== shown.price && <s>{wholeMoney(shown.price, cur)}</s>}
           </b>
-          <small>{b.ownPrice != null ? <SepJoin parts={[`${firstName}'s own`, b.ownSince ? `from ${dayMonth(b.ownSince)}` : null]} /> : "Plan price"}</small>
+          <small>{shownOwn != null ? <SepJoin parts={[`${firstName}'s own`, b.ownSince ? `from ${dayMonth(b.ownSince)}` : null]} /> : "Plan price"}</small>
         </>
       ) : (
         <b className="none">—</b>
@@ -148,7 +155,7 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
 
   const payWords = () => {
     if (!s)
-      return b.plan ? (
+      return shown ? (
         <>
           {paysCapsule(firstPays, setFirstPays)}
           {stripeFact}
@@ -218,8 +225,8 @@ export function BillingSection({ clientId, firstName, plan, acts, starting = fal
       return (
         <>
           <span className="rls-fig-label">First invoice</span>
-          {b.plan ? <DatePick value={firstDay} onChange={setFirstDay} label="First invoice" min={today} className="riv-daypick riv-ctlday" /> : <b className="none">—</b>}
-          {b.plan && firstDay && <small>{inDays(daysBetween(today, firstDay))}</small>}
+          {shown ? <DatePick value={firstDay} onChange={setFirstDay} label="First invoice" min={today} className="riv-daypick riv-ctlday" /> : <b className="none">—</b>}
+          {shown && firstDay && <small>{inDays(daysBetween(today, firstDay))}</small>}
         </>
       );
     }
