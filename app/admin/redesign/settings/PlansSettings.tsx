@@ -17,7 +17,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoreIcon, PlusIcon } from "../../../components/icons";
 import { ConfirmChoice } from "../ConfirmParts";
 import { Sep, SepJoin } from "../Sep";
-import { Capsule, Line, Part, Pill, SectionActions, Word } from "./Rows";
+import { Capsule, Line, Part, Pill, Word } from "./Rows";
 import "./more.css";
 import "./plans.css";
 
@@ -32,7 +32,7 @@ import "./plans.css";
 // with their price on a clean line (a figure that isn't the plan's is their own price, `Own price`, and the row's
 // hover `Back to €89`); Cancel in words and the brand Save. ⋯ on hover: Delete alone (29 Nov), asking in the ⋯ itself, its clients'
 // billing stopping with it; a plan archived before also has Restore. The dashed last tile
-// is + Plan, turning into the new card in its own room; + Plan beside the title too. No plan: the title and + Plan
+// is + Plan, turning into the new card in its own room, the one way to add a plan (29 Nov), with plans or none. No plan: the title and the tile
 // alone. Each change saved at once through the plan actions (planActions.ts), never on the page's bar, no Saved toast
 // (the card showing the new figures says it); only a failure pops up. No sample text in a field (23 Nov, Alex).
 //
@@ -555,18 +555,14 @@ export default function PlansSettings({ plans, clients = [], currency, vatFact, 
     </form>
   );
 
-  const any = sorted.length > 0 || adding != null || shown.added != null;
   const added = shown.added;
   const addedPrice = added ? priceOf(added.price) : null;
 
   return (
     <>
-      <SectionActions>
-        <Pill onClick={startAdding} disabled={adding != null}>
-          <PlusIcon /> Plan
-        </Pill>
-      </SectionActions>
-      {any && (
+      {/* + Plan is the dashed card at the grid's end alone, with plans or none (29 Nov, Alex: "take out the +plan" beside
+          the title). */}
+      {(
         <Part label="Your plans" fact={vatFact} bare>
           <div className="rpl-grid">
             {sorted.map((p) => (open === p.id && draft ? editCard(p, draft) : card(p)))}
@@ -591,11 +587,11 @@ export default function PlansSettings({ plans, clients = [], currency, vatFact, 
             )}
             {adding ? (
               newCard(adding)
-            ) : sorted.length > 0 || added ? (
+            ) : (
               <button type="button" className="rpl-tile" onClick={startAdding}>
                 <PlusIcon /> Plan
               </button>
-            ) : null}
+            )}
           </div>
         </Part>
       )}
