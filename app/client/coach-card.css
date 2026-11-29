@@ -7,6 +7,16 @@
 /* With no photo the cover is the brand colour itself: its words and arrow as the brand says (white or ink), no shade. */
 .cpc.nocover .cpc-bar { color: var(--brand-ink, #fff); }
 .cpc.nocover .cpc-cover::after { display: none; }
+/* And their logo in it (29 Nov, Alex: "by default… the background with the brand colour but also the logo"), as the coach
+   phone's head draws it: big and faint, a third past the right edge, in the colour of the words on it; their own at 13%,
+   Norcoach's star at 7% when they have none (`--bg-mark`, `has-coach-logo` on the body). The paper rises over its foot. */
+.cpc.nocover .cpc-cover { overflow: hidden; }
+.cpc.nocover .cpc-cover::before {
+  content: ""; position: absolute; top: calc(var(--sat, 0px) + 6px); right: -76px; width: 228px; height: 228px; pointer-events: none;
+  background: var(--brand-ink, #fff); opacity: 0.07;
+  -webkit-mask: var(--bg-mark, url("/brand/mark.svg")) center / contain no-repeat; mask: var(--bg-mark, url("/brand/mark.svg")) center / contain no-repeat;
+}
+.has-coach-logo .cpc.nocover .cpc-cover::before { opacity: 0.13; }
 .cpc-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, 0.28), transparent 45%); }
 .cpc-bar { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; height: calc(var(--sat, 0px) + 56px); padding-top: var(--sat, 0px); color: #fff; }
 .cpc-back { position: absolute; left: 10px; bottom: 7px; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
