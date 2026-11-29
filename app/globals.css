@@ -21576,9 +21576,10 @@ html.nc-framed .nc-boot-app { display: none; }
 /* ==== The iPhone app: the page runs up under the clock (11 Nov, Alex: "could those blend in with the background") ====
    The app draws no strip of its own for the clock and battery (mobile/capacitor.config.json, StatusBar overlaysWebView),
    so each screen's top takes the clock's room itself and its colour or photo shows behind it. The app marks its pages
-   `native-app` (SceneDelegate.swift); a phone's browser is left as it was. The clock's own colour follows the screen
-   (NativeStatusBar.tsx). */
-html.native-app { --sat: env(safe-area-inset-top, 0px); }
+   `native-app` (SceneDelegate.swift; the Android app, quietLoad.ts's first script); a phone's browser is left as it was.
+   The clock's own colour follows the screen (NativeStatusBar.tsx). On Android, Capacitor also hands the clock's height
+   over as --safe-area-inset-top, for a web view that doesn't report it through env() (29 Nov). */
+html.native-app { --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); }
 html.native-app .app-header { padding-top: calc(18px + var(--sat)); }
 html.native-app .app-layer-main,
 html.native-app .ci-screen.ci-one,

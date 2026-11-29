@@ -17,4 +17,6 @@ export function cameFromSite(referer: string | null | undefined): boolean {
 // The phone app says it is the phone app (17 Nov, Alex: a coach signing in there saw the admin for a moment before the
 // coach app): set before anything draws by the root layout's first script, so the server sends a coach straight to /coach.
 export const NATIVE_COOKIE = "nc_native";
-export const NATIVE_SCRIPT = `try{var c=window.Capacitor;if(window.self===window.top&&((c&&c.isNativePlatform&&c.isNativePlatform())||document.documentElement.classList.contains("native-app")))document.cookie="${"nc_native"}=1; path=/; max-age=31536000; samesite=lax"}catch(e){}`;
+// The Android app is the app too (29 Nov: its top bar sat under the clock): the iPhone app marks the page `native-app`
+// itself (SceneDelegate.swift), Android has no such script, so this one does, before anything draws.
+export const NATIVE_SCRIPT = `try{var c=window.Capacitor,r=document.documentElement;if(window.self===window.top&&c&&c.getPlatform&&c.getPlatform()==="android")r.classList.add("native-app");if(window.self===window.top&&((c&&c.isNativePlatform&&c.isNativePlatform())||r.classList.contains("native-app")))document.cookie="${"nc_native"}=1; path=/; max-age=31536000; samesite=lax"}catch(e){}`;
