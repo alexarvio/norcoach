@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import CoachCardScreen, { SocialMark } from "../../../client/CoachCardScreen";
 import AvatarCropDialog from "../../AvatarCropDialog";
@@ -10,18 +10,17 @@ import { removeCoachPhotoAction, saveCoachProfileAction, uploadCoachPhotoAction 
 import { COACH_SOCIALS, socialHref, type CoachProfileView, type CoachSocialKey, type CoachSocials } from "../../../lib/coachProfileView";
 import Picker from "../Picker";
 import { Sep } from "../Sep";
-import { Part, SectionStatus } from "../settings/Rows";
-import { SaveStatus } from "../SaveStatus";
-import { useHoldWhile, useSaveQueue } from "../useSaveQueue";
+import { Part } from "../settings/Rows";
+import { useSaveSlot } from "../settings/SaveHost";
 import { settingsHref } from "../settingsNav";
 import { Dialog } from "../../../components/ui/dialog";
 import { ConfirmDialog } from "../training/TrainingDraft";
 
 // The coach's profile editor, the Profile section of the one Settings page (23 Oct, Alex; root "rd trn rls rst rpf"):
-// Your details | Public profile as the capsule with whose profile (the owner) on its right. Your details saves with the
-// page's one bar (ProfileDetails); Public profile saves itself (29 Nov), its parts on the left (the cover, About, the
-// socials) and the client's own profile screen in a phone on the right, fed from what is typed, so the coach sees
-// exactly what their clients will. Photos upload the moment they are dropped.
+// Your details | Public profile as the capsule with whose profile (the owner) on its right. Both save themselves, as all
+// of Settings does (29 Nov, SaveHost), Profile saying where it stands after its title. Public profile: its parts on the
+// left (the cover, About, the socials) and the client's own profile screen in a phone on the right, fed from what is
+// typed, so the coach sees exactly what their clients will. Photos upload the moment they are dropped.
 
 /** About on the client's profile: a few lines (29 Nov, the mockup's 300). */
 const ABOUT_MAX = 300;
@@ -32,95 +31,54 @@ const badSocialWords = (key: CoachSocialKey, label: string) => (key === "website
 export default function ProfileEditor({ profile, coaches, details, countries, joinCode = "" }: { profile: CoachProfileView; /** The owner's Whose profile picker: every coach; else none. */ coaches: { id: number; email: string }[]; /** Your details: email, phone, address (the other tab). */ details: ProfileDetailsData; countries: { code: string; name: string }[]; /** The code clients join with (18 Nov; lib/joinRequests.ts). */ joinCode?: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<"details" | "public">("details");
-  // Public profile saves itself (29 Nov, Alex: "can we just not also add here the thing that tells us all changes saved,
-  // or saving… like in the phases"): what is typed goes a moment after the typing stops, and on leaving the field, through
-  // one queue; its status after the section's title, as a tab's (✓ All changes saved, Saving…, Not saved | Retry). No
-  // Save button and nothing on the page's bar.
+  // Public profile saves itself as the rest of Settings (SaveHost): About and the socials go a moment after the typing
+  // stops and when a field is left. A social that opens nowhere is kept back (what the server has for it stays) and said.
   const [bio, setBio] = useState(profile.bio);
   const [socials, setSocials] = useState<CoachSocials>(profile.socials ?? {});
-  // What the server has: moved on only once a save is in.
-  const saved = useRef({ bio: profile.bio, socials: { ...(profile.socials ?? {}) } as CoachSocials });
-  const queue = useSaveQueue(() => {});
-  const timer = useRef<number | null>(null);
-  // Typed and not yet sent (the moment after the typing stops): leaving the page asks first, as a save on its way does.
-  const [waiting, setWaiting] = useState(false);
-  useHoldWhile(waiting || queue.saving || queue.failed);
-  // The latest drafts, for the timer, for leaving a field and for each save as it runs.
-  const latest = useRef({ bio, socials });
-  useEffect(() => {
-    latest.current = { bio, socials };
-  }, [bio, socials]);
+  // What the server has, moved on once a save is in (a ref too, for the save as it runs).
+  const [saved, setSaved] = useState({ bio: profile.bio, socials: { ...(profile.socials ?? {}) } as CoachSocials });
+  const savedRef = useRef(saved);
 
   /** The socials as they are worth saving: each one typed that opens somewhere, else what the server has for it. */
-  const worthSaving = (draft: CoachSocials): CoachSocials => {
+  const worthSaving = (draft: CoachSocials, has: CoachSocials): CoachSocials => {
     const out: CoachSocials = {};
     for (const { key } of COACH_SOCIALS) {
       const v = (draft[key] ?? "").trim();
-      const keep = v === "" || socialHref(key, v) ? v : (saved.current.socials[key] ?? "");
+      const keep = v === "" || socialHref(key, v) ? v : (has[key] ?? "");
       if (keep) out[key] = keep;
     }
     return out;
   };
-  // Each save works out what to send as it runs, from the newest drafts against what the server has then, so one
-  // queued behind another (or run again by Retry) never sends something older or misses a change.
-  const job = async () => {
-    const want = { bio: latest.current.bio, socials: worthSaving(latest.current.socials) };
-    const bioChanged = want.bio !== saved.current.bio;
-    const socialsChanged = JSON.stringify(want.socials) !== JSON.stringify(saved.current.socials);
-    if (!bioChanged && !socialsChanged) return true;
-    const fd = new FormData();
-    fd.set("coachId", String(profile.coachId));
-    // Only this tab's own: the server keeps every field the form leaves out, so this never puts an older name back.
-    if (bioChanged) fd.set("bio", want.bio);
-    if (socialsChanged) fd.set("socials", JSON.stringify(want.socials));
-    await saveCoachProfileAction(fd);
-    saved.current = { bio: bioChanged ? want.bio : saved.current.bio, socials: socialsChanged ? want.socials : saved.current.socials };
-    return true;
-  };
-  const flush = () => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = null;
-    setWaiting(false);
-    queue.save(job);
-  };
-  const soon = () => {
-    if (timer.current) window.clearTimeout(timer.current);
-    setWaiting(true);
-    timer.current = window.setTimeout(flush, 800);
-  };
-  const now = () => {
-    if (timer.current) flush();
-  };
-  // Typed and not yet gone when the page is left or put away: it goes on the way out.
-  useEffect(() => {
-    const away = () => {
-      if (timer.current) flush();
-    };
-    window.addEventListener("pagehide", away);
-    return () => {
-      window.removeEventListener("pagehide", away);
-      away();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- on leaving only
-  }, []);
+  const want = { bio, socials: worthSaving(socials, saved.socials) };
+  const firstBad = COACH_SOCIALS.find((sc) => (socials[sc.key] ?? "").trim() !== "" && !socialHref(sc.key, socials[sc.key]));
+  useSaveSlot("profile:public", {
+    // A social typed that opens nowhere is something typed not in yet: the status says so until it is put right.
+    dirty: want.bio !== saved.bio || JSON.stringify(want.socials) !== JSON.stringify(saved.socials) || !!firstBad,
+    sig: JSON.stringify(want),
+    problem: firstBad ? badSocialWords(firstBad.key, firstBad.label) : null,
+    // Run with the newest drafts against what the server has then: only what changed goes, so this never puts back an
+    // older name, title or About (the server keeps what the form leaves out).
+    save: async () => {
+      const has = savedRef.current;
+      const next = { bio, socials: worthSaving(socials, has.socials) };
+      const bioChanged = next.bio !== has.bio;
+      const socialsChanged = JSON.stringify(next.socials) !== JSON.stringify(has.socials);
+      if (!bioChanged && !socialsChanged) return true;
+      const fd = new FormData();
+      fd.set("coachId", String(profile.coachId));
+      if (bioChanged) fd.set("bio", next.bio);
+      if (socialsChanged) fd.set("socials", JSON.stringify(next.socials));
+      await saveCoachProfileAction(fd);
+      savedRef.current = { bio: bioChanged ? next.bio : has.bio, socials: socialsChanged ? next.socials : has.socials };
+      setSaved(savedRef.current);
+      return true;
+    },
+  });
 
   // The client's screen, fed from what is typed, so the coach sees exactly what their clients will.
   const preview: CoachProfileView = { ...profile, published: true, bio, socials };
-  // A social typed that opens nowhere isn't saved, and the status says so rather than all saved (its fact under its row).
-  const holding = COACH_SOCIALS.some((sc) => (socials[sc.key] ?? "").trim() !== "" && !socialHref(sc.key, socials[sc.key]));
   return (
     <>
-      {tab === "public" && (
-        <SectionStatus>
-          {holding && !queue.saving && !queue.failed ? (
-            <span className="trn-allsaved failed" role="status">
-              Not saved
-            </span>
-          ) : (
-            <SaveStatus busy={queue.saving} failed={queue.failed} onRetry={queue.retry} />
-          )}
-        </SectionStatus>
-      )}
       {/* Two parts (26 Sep): the account basics, and the public profile clients read. Two short options: the capsule
           (design rules 5). Both stay drawn, the other one hidden. Whose profile (the owner) on the right of the row. */}
       <div className="rpf-top">
@@ -168,9 +126,7 @@ export default function ProfileEditor({ profile, coaches, details, countries, jo
                     const v = e.target.value;
                     // A longer About from before is never cut: only shortened.
                     setBio(v.length <= ABOUT_MAX || v.length < bio.length ? v : bio);
-                    soon();
                   }}
-                  onBlur={now}
                 />
               </div>
             </Part>
@@ -196,10 +152,8 @@ export default function ProfileEditor({ profile, coaches, details, countries, jo
                       aria-invalid={bad || undefined}
                       onChange={(e) => {
                         setSocials((s) => ({ ...s, [sc.key]: e.target.value }));
-                        soon();
-                      }}
-                      onBlur={now}
-                    />
+                          }}
+                        />
                     {bad && <small className="rpf-soc-bad">{badSocialWords(sc.key, sc.label)}</small>}
                   </label>
                 );
