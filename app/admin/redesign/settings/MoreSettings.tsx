@@ -16,7 +16,7 @@ import "./more.css";
 // docs/boards/settings-harmony-mockup.html). Preferences: Weights and Time zone side by side, a row each with its
 // control on the right; then what reaches the coach's phone and quiet hours side by side, the hours a row of their own
 // under the switch on the shared fold, shown while it is on (Notifications joined Preferences, 23 Nov). Each saves on
-// the page's one bar, as the others do. Your data has nothing to save, only its download: one row, Export the white pill.
+// saving itself, as the others do (SaveHost). Your data has nothing to save, only its download: one row, Export the white pill.
 // No sample text in a field (23 Nov, Alex): the hours are empty until typed, unless quiet hours already run on the
 // server's own 22:00 to 07:00.
 
@@ -42,7 +42,7 @@ export function NotificationsSettings({ initial, timezone }: { initial: CoachNot
   // An empty time is never saved as one: the server keeps its own until two are typed.
   const d = useDraft(start, (v) => saveCoachNotifyAction({ chat: v.chat, video: v.video, quiet: v.quiet, quietFrom: v.quietFrom || undefined, quietTo: v.quietTo || undefined }));
   const timesBad = d.v.quiet && (!HHMM.test(d.v.quietFrom) || !HHMM.test(d.v.quietTo));
-  useSaveSlot("notifications", { dirty: d.dirty, count: d.count, blocked: timesBad, problem: timesBad ? "Quiet hours in Preferences need a start and an end" : null, save: d.commit, cancel: d.discard });
+  useSaveSlot("notifications", { dirty: d.dirty, sig: JSON.stringify(d.v), count: d.count, blocked: timesBad, problem: timesBad ? "Quiet hours in Preferences need a start and an end" : null, save: d.commit, cancel: d.discard });
   const toggle = (key: "chat" | "video", name: string) => (
     <Row name={name}>
       <Switch on={d.v[key]} label={name} onChange={(v) => d.set(key, v)} />
@@ -137,7 +137,7 @@ function offsetOf(zone: string, at: Date = new Date()): string {
 // ---- Preferences
 export function PreferencesSettings({ units, timezone }: { units: "kg" | "lbs"; timezone: string }) {
   const d = useDraft({ units, timezone }, (v) => saveCoachPreferencesAction(v));
-  useSaveSlot("preferences", { dirty: d.dirty, count: d.count, save: d.commit, cancel: d.discard });
+  useSaveSlot("preferences", { dirty: d.dirty, sig: JSON.stringify(d.v), count: d.count, save: d.commit, cancel: d.discard });
   // A short list, west to east: the initials, and the offset grey on the right. The coach's own zone, when it is none of
   // them (set from the computer at sign-up), first, by its city.
   const zones = useMemo(() => {

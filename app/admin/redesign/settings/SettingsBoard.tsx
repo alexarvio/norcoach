@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SETTINGS, resolveSetting, sectionOf } from "../settingsNav";
 import { logoutAction } from "../../../lib/auth-actions";
-import { SaveHost, useUnsaved } from "./SaveHost";
+import { SaveHost, SectionSaveStatus, useUnsaved } from "./SaveHost";
 import { onGoToSetting, sayOpen } from "./settingsScroll";
 import { Toaster } from "../../../components/ui/toast";
 import { SectionShell } from "./Rows";
@@ -11,8 +11,8 @@ import { SectionShell } from "./Rows";
 // The Settings page (27 Oct, Alex: mockup B, "go for b"; before, one page of folding sections): Training's bare
 // header, then the sections as a list on the left, each its name alone (23 Nov, Alex: "take out the information below the titles of the sections"), and the one
 // picked on the right, its title (20px/600) and its parts. One section shows at a time, the others kept mounted and
-// hidden, so what was typed in one stays on the page's one bar (SaveHost) and an ink dot after its name in the list
-// says so. A section is its key: #invoicing on arrival picks it, the rail's Settings rows pick theirs
+// hidden. Settings saves itself (29 Nov, SaveHost): each section says where it stands after its title, and an ink dot after
+// its name in the list says when something in it is not in yet. A section is its key: #invoicing on arrival picks it, the rail's Settings rows pick theirs
 // (settingsScroll.ts), and the address follows the pick. Profile first when none is asked for. An old key merged into
 // another section on 23 Nov (#billing, #notifications, #data; settingsNav's SETTINGS_ALIASES) picks the section that
 // holds it and brings its part (`rst-part-<key>`, Rows.tsx's `Part id`) to the top.
@@ -152,7 +152,7 @@ function Sections({ sections }: { sections: SettingsSection[] }) {
         {sections.map((s) => (
           <section key={s.key} id={`rst-${s.key}`} className="rst-sec" hidden={picked !== s.key} aria-labelledby={`rst-${s.key}-title`}>
             {/* Its actions on the right of its title: the page's (s.actions) and the body's own (SectionActions). */}
-            <SectionShell titleId={`rst-${s.key}-title`} title={labelOf(s)} tag={s.tag} actions={s.actions}>
+            <SectionShell titleId={`rst-${s.key}-title`} title={labelOf(s)} tag={s.tag} status={<SectionSaveStatus section={s.key} />} actions={s.actions}>
               {s.body}
             </SectionShell>
           </section>

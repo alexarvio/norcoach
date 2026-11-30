@@ -16,7 +16,7 @@ import { dialOfCountry } from "../../../lib/phone";
 import { Capsule, Card, Fields, InlineLine, Line, OpenRow, Part, Pill, Row, State, Switch, Two, Word } from "./Rows";
 import Picker from "../Picker";
 import { Sep, SepJoin } from "../Sep";
-import { useSaveSlot, useUnsaved } from "./SaveHost";
+import { useSaveSlot, useSettleSettings } from "./SaveHost";
 import { goToSetting } from "./settingsScroll";
 import { Dialog } from "../../../components/ui/dialog";
 import { ConfirmDialog } from "../training/TrainingDraft";
@@ -28,9 +28,9 @@ import HelpTip from "../HelpTip";
 // (SettingsBoard.tsx). Since 23 Nov (Alex: docs/boards/settings-harmony-mockup.html) Account, Business details,
 // Invoicing & payments and Privacy are drawn in the one row system (Rows.tsx): parts as small caps labels over one
 // white hairline card each, settings as rows, real forms as small caps labels over clean lines, every field empty until
-// typed with no sample in it. Field and Section are the older parts' (Logo, Banner, Brand colour and other files). A form that saves on Save puts its changes on the page's one bar (useSaveSlot, SaveHost.tsx), and
-// keeps them while its section is folded. Each form is keyed on what was saved (the page does it), so a save that
-// comes back unchanged never throws away what is being typed.
+// typed with no sample in it. Field and Section are the older parts' (Logo, Banner, Brand colour and other files). A form saves itself (useSaveSlot, SaveHost.tsx): what
+// is typed goes a moment after the typing stops and when a field is left. A form is never drawn anew by its own save
+// coming back (no key on what was saved), so what is being typed stays; a new country's defaults reach Invoicing the same way.
 
 /** A label over its field. `group` for a field that is not one input (a capsule, a list), so a click on the label
  *  never presses the first of its buttons. */
@@ -67,15 +67,47 @@ export function Section({ title, fact, actions, children }: { title: ReactNode; 
   );
 }
 
-/** A form's working copy, what it started from, and Save / Cancel for the page's bar (which says saved or not, and
- *  draws the page again once everything changed is in). */
-export function useDraft<T extends Record<string, unknown>>(initial: T, save: (v: T) => Promise<unknown>) {
+/** A field as the server keeps it: words trimmed, an IBAN or BIC without spaces in capitals, empty the same as not set.
+ *  Two values the same once kept are no change (so a space being typed at a word's end is never taken away, and a field
+ *  cleared and dropped by the server reads as saved). */
+const kept = (k: PropertyKey, x: unknown): unknown => {
+  if (x == null) return "";
+  if (typeof x !== "string") return x;
+  return k === "iban" || k === "bic" ? x.replace(/\s+/g, "").toUpperCase() : x.trim();
+};
+const sameKept = (k: PropertyKey, a: unknown, b: unknown) => JSON.stringify(kept(k, a)) === JSON.stringify(kept(k, b));
+
+/** A form's working copy, what the server has, and its save, which the page runs by itself (SaveHost: saved or not, and
+ *  draws the page again once everything changed is in). `prepare` shapes what is sent (Invoicing keeps an IBAN not yet
+ *  valid back, sending what the server has for it, so the rest still saves). */
+export function useDraft<T extends Record<string, unknown>>(initial: T, save: (v: T) => Promise<unknown>, prepare?: (v: T, server: T) => T) {
+  const read = JSON.stringify(initial);
   const [v, setV] = useState<T>(initial);
-  const dirty = JSON.stringify(v) !== JSON.stringify(initial);
+  // What the server has, as the form knows it: its last read, or what the form itself sent since (29 Nov: the form is
+  // never drawn anew by a save coming back, SaveHost).
+  const [server, setServer] = useState<{ read: string; value: T }>({ read, value: initial });
+  const keys = (...xs: T[]) => [...new Set(xs.flatMap((x) => Object.keys(x)))] as (keyof T)[];
+  // A new read (the form's own save coming back, another device, a job): each field not changed since takes it, so
+  // what the server keeps (a figure it caps, a default for a new country, the next invoice number) shows, and what is
+  // being typed stays, as typed (a value the server only tidied, trimmed or put in capitals, is left as it is).
+  if (server.read !== read) {
+    const next = { ...v };
+    for (const k of keys(v, server.value, initial))
+      if (sameKept(k, v[k], server.value[k]) && !sameKept(k, v[k], initial[k])) next[k] = initial[k];
+    setV(next);
+    setServer({ read, value: initial });
+  }
+  const differs = (k: keyof T) => !sameKept(k, v[k], server.value[k]);
+  const dirty = keys(v, server.value).some(differs);
   const set = <K extends keyof T>(k: K, val: T[K]) => setV((o) => ({ ...o, [k]: val }));
-  // How many fields differ from what is saved, for the bar's count.
-  const count = Object.keys(v).filter((k) => JSON.stringify(v[k]) !== JSON.stringify(initial[k])).length;
-  return { v, set, dirty, count, commit: async () => void (await save(v)), discard: () => setV(initial) };
+  // How many fields differ from what the server has.
+  const count = keys(v, server.value).filter(differs).length;
+  const commit = async () => {
+    const sent = prepare ? prepare(v, server.value) : v;
+    await save(sent);
+    setServer((s) => ({ ...s, value: sent }));
+  };
+  return { v, set, dirty, count, commit, discard: () => setV(server.value) };
 }
 
 // ---- Account (23 Nov, Alex: docs/boards/settings-harmony-mockup.html; Account & security and Billing, one section):
@@ -585,7 +617,7 @@ function ColourPicker({ value, typed, onTyped, onTake, onDrag }: { value: string
 // ---- Business details (23 Nov, Alex: docs/boards/settings-harmony-mockup.html): who the invoices are from. The country
 // leads, a row saying what it sets, and decides each field's name and which fields show (lib/countries.ts): the
 // registration across one card, the address and the invoice contact side by side. Every field empty until typed, no
-// sample in any. On the page's one bar, as before.
+// sample in any. It saves itself (SaveHost).
 const OTHER = "other";
 const BUSINESS_FIELDS = ["business_name", "legal_name", "company_number", "vat_number", "address", "postcode", "city", "region", "billing_email", "phone", "website"] as const;
 
@@ -595,7 +627,7 @@ const afterPrefix = (v: string, prefix?: string) => (prefix && v.toUpperCase().s
 export function BusinessSettings({ initial }: { initial: CoachBusiness }) {
   const startCode = initial.country_code ?? countryCodeFromName(initial.country);
   const d = useDraft<CoachBusiness>({ ...initial, country_code: startCode }, saveCoachBusinessAction);
-  useSaveSlot("business", { dirty: d.dirty, count: d.count, save: d.commit, cancel: d.discard });
+  useSaveSlot("business", { dirty: d.dirty, sig: JSON.stringify(d.v), count: d.count, save: d.commit, cancel: d.discard });
   const country = countryOf(d.v.country_code);
   // A country typed before the list, kept shown as it was saved (23 Nov, Alex: a coach whose country leaves the list
   // keeps it); one on the list but no longer offered (New Zealand) stays offered to them (businessCountries).
@@ -733,14 +765,17 @@ export function BusinessSettings({ initial }: { initial: CoachBusiness }) {
 
 // ---- Invoicing & payments (23 Nov, Alex: docs/boards/settings-harmony-mockup.html): the prices and the tax beside what
 // goes on each invoice, the two ways to pay side by side, then what invoices do by themselves. A figure is typed on its
-// row; a text (the tax note, the footer, the bank details) is a row with Add or Edit, opened in place, whose Save saves
-// the section at once. Only the currency, the tax rate and whether prices include it come from the country (Business
-// details); every other field is empty until typed, no sample in any. The figures go on the page's one bar.
+// row; a text (the tax note, the footer, the bank details) is a row with Add or Edit, opened in place, saving itself with
+// the rest, Done folding it. Only the currency, the tax rate and whether prices include it come from the country (Business
+// details); every other field is empty until typed, no sample in any. It saves itself (SaveHost).
+
+/** An IBAN typed that isn't one yet (empty is none). */
+const badIban = (iban: string | undefined) => !!iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban.replace(/\s+/g, "").toUpperCase());
 
 /** A whole or decimal figure typed on a row's right (InlineLine), kept as typed while it is being typed (`21.`). */
 function NumLine({ value, onChange, unit, width, label, decimal = false }: { value: number | undefined; onChange: (n: number | undefined) => void; unit?: string; width: number; label: string; decimal?: boolean }) {
   const [text, setText] = useState(value == null ? "" : String(value));
-  // Put back from elsewhere (the bar's Cancel): shown.
+  // Changed from elsewhere (the server keeping another figure, a new country's default): shown.
   const [was, setWas] = useState(value);
   if (value !== was) {
     setWas(value);
@@ -773,20 +808,18 @@ function CardPayment({ state, ready }: { state: PaymentsState; ready: boolean })
   const [busy, start] = useTransition();
   const [error, setError] = useState("");
   const [disconnecting, setDisconnecting] = useState(false);
-  // Stripe takes the page away, and makes the account from what is saved (the country): unsaved changes go first,
-  // said until they are saved or put back.
-  const unsaved = useUnsaved().length > 0;
-  const [saveFirst, setSaveFirst] = useState(false);
-  if (saveFirst && !unsaved) setSaveFirst(false);
-  const go = () => {
-    if (unsaved) return setSaveFirst(true);
+  // Stripe takes the page away, and makes the account from what is saved (the country): what is still going in Business
+  // details or here is sent first and Stripe opens once it is in (29 Nov, Settings saves itself).
+  const settle = useSettleSettings();
+  const go = () =>
     start(async () => {
+      // Stripe makes the account from the stored country, which can't change after: never from a save that didn't go in.
+      if (!(await settle(["business"]))) return setError("Business details not saved yet");
       const r = await connectStripeAction();
       if (r.url) window.location.href = r.url;
       else setError(r.error ?? "Stripe did not answer. Try again.");
     });
-  };
-  const said = saveFirst ? "Save your changes first." : error;
+  const said = error;
   const off = !ready || state.status === "off";
   const linked = !off && (state.status === "active" || state.status === "pending");
   return (
@@ -856,54 +889,32 @@ export function InvoicingSettings({
   /** Stripe set up on the server (lib/stripe.ts stripeConfigured): card payments offered, else "Soon". */
   stripeReady?: boolean;
 }) {
-  const router = useRouter();
   const eff = invoicingFor(business, initial);
   const country = eff.country;
-  const d = useDraft<CoachInvoicing>({ currency: eff.currency, vat_rate: eff.rate, prices_include_vat: eff.pricesIncludeVat, ...initial }, saveCoachInvoicingAction);
+  // An IBAN not yet valid is kept back, the server's own sent in its place, so the rest of the section still saves.
+  const d = useDraft<CoachInvoicing>({ currency: eff.currency, vat_rate: eff.rate, prices_include_vat: eff.pricesIncludeVat, ...initial }, saveCoachInvoicingAction, (v, srv) => (badIban(v.iban) ? { ...v, iban: srv.iban } : v));
   const tax = country.tax;
   // Mid-sentence, the tax of no country yet is a plain word ("Include tax").
   const taxWord = country.code ? tax : "tax";
   // The United States has no tax part (sales tax isn't handled): the currency alone.
   const taxed = country.code !== "US";
-  const ibanBad = !!d.v.iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(d.v.iban.replace(/\s+/g, "").toUpperCase());
+  const ibanBad = badIban(d.v.iban);
   const ibanError = ibanBad ? "Not an IBAN" : undefined;
   const currency = d.v.currency ?? eff.currency;
   const currencies = CURRENCIES.includes(currency) ? CURRENCIES : [currency, ...CURRENCIES];
-  // A bad IBAN holds Save back, and the bar says why (its row may be shut).
-  useSaveSlot("invoicing", { dirty: d.dirty, count: d.count, blocked: ibanBad, problem: ibanBad ? "IBAN in Invoicing & payments isn't valid" : null, save: d.commit, cancel: d.discard });
+  // A bad IBAN is kept back (the rest saves), and the section's status says why (its row may be shut).
+  useSaveSlot("invoicing", { dirty: d.dirty, sig: JSON.stringify(d.v), count: d.count, problem: ibanBad ? "IBAN isn't valid" : null, save: d.commit, cancel: d.discard });
 
   // The next invoice's number, once its prefix or number is set.
   const year = new Date().getFullYear();
   const example = d.v.number_prefix || d.v.next_number != null ? `Next ${(d.v.number_prefix ?? "").replaceAll("{year}", String(year))}${String(d.v.next_number ?? 1).padStart(4, "0")}` : undefined;
   const standard = country.code && country.rate > 0 ? (d.v.vat_rate === country.rate ? `${country.name} standard` : `${country.name} standard ${country.rate}%`) : undefined;
 
-  // A row opened in place edits the form itself; Cancel puts back what it held when opened, Save saves the section now
-  // (what else is changed in it with it), then draws the page again.
-  const [kept, setKept] = useState<Partial<CoachInvoicing>>({});
-  const [rowError, setRowError] = useState("");
-  const keep = (keys: (keyof CoachInvoicing)[]) => (open: boolean) => {
-    if (!open) return;
-    setRowError("");
-    setKept((o) => ({ ...o, ...Object.fromEntries(keys.map((k) => [k, d.v[k]])) }));
-  };
-  const putBack = (keys: (keyof CoachInvoicing)[]) => () => {
-    for (const k of keys) d.set(k, kept[k] as never);
-    setRowError("");
-  };
-  const saveNow = async () => {
-    if (ibanBad) return false;
-    try {
-      await saveCoachInvoicingAction(d.v);
-    } catch {
-      setRowError("Not saved. Try again.");
-      return false;
-    }
-    router.refresh();
-  };
+  // A row opened in place edits the form itself, which saves itself with the page (SaveHost, 29 Nov): Done folds it.
   const textRow = (k: "tax_note" | "footer", name: string, tall = false) => {
     const value = d.v[k] ?? "";
     return (
-      <OpenRow name={name} fact={value || undefined} word={value ? "Edit" : "Add"} onOpenChange={keep([k])} onCancel={putBack([k])} onSave={saveNow} canSave={!ibanBad} error={rowError}>
+      <OpenRow name={name} fact={value || undefined} word={value ? "Edit" : "Add"} autosaved>
         <Fields cols={1}>
           <Line wide tall={tall} label={undefined}>
             {tall ? (
@@ -923,7 +934,6 @@ export function InvoicingSettings({
   );
 
   // Bank transfer: how the country pays by bank (lib/countries.ts), opened under its row.
-  const BANK_KEYS: (keyof CoachInvoicing)[] = ["account_holder", "iban", "bic", "sort_code", "account_number", "routing_number", "bsb", "bank_details"];
   const v = d.v;
   const account =
     country.bank === "uk" ? (v.sort_code && v.account_number ? `${v.sort_code} ${v.account_number}` : v.iban)
@@ -1016,11 +1026,7 @@ export function InvoicingSettings({
                   </Word>
                 )
               }
-              onOpenChange={keep(BANK_KEYS)}
-              onCancel={putBack(BANK_KEYS)}
-              onSave={saveNow}
-              canSave={!ibanBad}
-              error={rowError}
+              autosaved
             >
               <Fields>
                 {field("account_holder", "Account holder", { wide: true })}

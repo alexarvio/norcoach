@@ -47,7 +47,7 @@ import "../profile/profile.css";
 // Nine sections since 23 Nov (Alex: docs/boards/settings-harmony-mockup.html): Profile (the owner opens any coach's
 // with ?coachId=), Account (sign-in and what the coach pays Norcoach), Business details, Branding, Plans, Invoicing &
 // payments, Preferences (units, the time zone, then notifications), Data & privacy (the export, then the legal), and
-// for a coach (not the owner) Support. One bar at the foot saves every section changed (SaveHost). #<key> opens a
+// for a coach (not the owner) Support. Every section saves itself (SaveHost), saying where it stands after its title. #<key> opens a
 // section; the old #billing, #notifications and #data land on the part of the section that holds them now
 // (settingsNav's SETTINGS_ALIASES). The old addresses redirect here (settings/[section], /admin/redesign/profile).
 //   /settings#profile | account | business | branding | plans | invoicing | preferences | privacy | support
@@ -211,7 +211,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     { key: "membership", body: membershipData ? <MembershipSettings data={membershipData} /> : undefined },
     {
       key: "business",
-      body: <BusinessSettings key={JSON.stringify(business)} initial={business} />,
+      body: <BusinessSettings initial={business} />,
     },
     {
       // Branding, a section of its own (22 Nov, Alex: "right now it lives inside of business but i want its own section"):
@@ -234,18 +234,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     // The VAT in each price, grey under it (26 Nov, Alex: docs/boards/plans-redesign-mockup.html, A): the business's rate
     // and whether its prices hold it; none where there is no tax line (the US, no country yet).
     { key: "plans", body: <PlansSettings plans={plans} clients={planPickList(coach.id)} branded={!!brandNow.color} currency={eff.currency} vatFact={planTax ? `Prices ${eff.pricesIncludeVat ? "include" : "exclude"} ${planTax}` : null} vat={planTax ? { rate: eff.rate, included: eff.pricesIncludeVat, label: eff.taxLabel } : null} /> },
-    // Keyed on the business's country too: a new one there brings its own defaults here.
+    // A new business country brings its own defaults here: the fields not changed take them (useDraft's new read).
     // auto: Invoices by email and When a plan is assigned (lib/invoiceAuto.ts); stripeReady: card payments are offered.
-    { key: "invoicing", body: <InvoicingSettings key={JSON.stringify([invoicing, business.country_code ?? null, business.country ?? null])} initial={invoicing} business={business} payments={payments} auto={auto} stripeReady={stripeReady} coachEmail={coach.email ?? undefined} /> },
+    { key: "invoicing", body: <InvoicingSettings initial={invoicing} business={business} payments={payments} auto={auto} stripeReady={stripeReady} coachEmail={coach.email ?? undefined} /> },
     {
       // Units and the time zone, then notifications (23 Nov, Alex: Notifications joined Preferences). Its part
       // `notifications`: #notifications lands on it.
       key: "preferences",
       body: (
         <>
-          <PreferencesSettings key={`${units}|${timezone}`} units={units} timezone={timezone} />
+          <PreferencesSettings units={units} timezone={timezone} />
           <div id="rst-part-notifications" className="rst-stack">
-            <NotificationsSettings key={JSON.stringify(notify)} initial={notify} timezone={timezone} />
+            <NotificationsSettings initial={notify} timezone={timezone} />
           </div>
         </>
       ),

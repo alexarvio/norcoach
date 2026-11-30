@@ -16,15 +16,12 @@ import { Sep } from "../Sep";
 
 /** The room on the right of the section's title, for its body's `SectionActions`. */
 const ActionsRoom = createContext<HTMLElement | null>(null);
-/** The room right after the section's title and tag, for a section that saves itself: its save status (SectionStatus). */
-const StatusRoom = createContext<HTMLElement | null>(null);
 
-/** A section as SettingsBoard draws it: its head (the title, its one tag, its actions on the right, 36px), then its
- *  body, its parts 20px under the head and 24px apart. */
-export function SectionShell({ titleId, title, tag, actions, children }: { titleId: string; title: ReactNode; tag?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+/** A section as SettingsBoard draws it: its head (the title, its one tag, where its saving stands, its actions on the
+ *  right, 36px), then its body, its parts 20px under the head and 24px apart. */
+export function SectionShell({ titleId, title, tag, status, actions, children }: { titleId: string; title: ReactNode; tag?: ReactNode; /** Its save status (SaveHost's SectionSaveStatus), right after the title. */ status?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   // Set as the head is drawn (a ref, so a section mounted on the client finds it too).
   const [room, setRoom] = useState<HTMLElement | null>(null);
-  const [statusRoom, setStatusRoom] = useState<HTMLElement | null>(null);
   return (
     <>
       <div className="rst-sechead">
@@ -33,25 +30,16 @@ export function SectionShell({ titleId, title, tag, actions, children }: { title
           {tag}
         </h2>
         {/* Beside the heading, never in it, so the section's name stays its title (29 Nov). */}
-        <span className="rst-sechead-status" ref={setStatusRoom} />
+        <span className="rst-sechead-status">{status}</span>
         <div className="rst-sechead-actions" ref={setRoom}>
           {actions}
         </div>
       </div>
       <ActionsRoom.Provider value={room}>
-        <StatusRoom.Provider value={statusRoom}>
-          <div className="rst-content">{children}</div>
-        </StatusRoom.Provider>
+        <div className="rst-content">{children}</div>
       </ActionsRoom.Provider>
     </>
   );
-}
-
-/** A section that saves itself (Public profile, 29 Nov) puts its one save status right after its title, as a tab's
- *  (SaveStatus: ✓ All changes saved, Saving…, Not saved | Retry). */
-export function SectionStatus({ children }: { children: ReactNode }) {
-  const room = useContext(StatusRoom);
-  return room ? createPortal(children, room) : null;
 }
 
 /** Puts its children on the right of the section's title (Plans' + Plan), from inside the section's body, so an action
@@ -237,6 +225,7 @@ export function OpenRow({
   canSave = true,
   error,
   hover = false,
+  autosaved = false,
   id,
   children,
 }: {
@@ -246,12 +235,14 @@ export function OpenRow({
   extra?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  onSave: () => Promise<boolean | void> | boolean | void;
+  onSave?: () => Promise<boolean | void> | boolean | void;
   onCancel?: () => void;
   saveWord?: string;
   canSave?: boolean;
   error?: ReactNode;
   hover?: boolean;
+  /** Its fields save themselves with the page (SaveHost, 29 Nov): no Save or Cancel, Done in words folds it. */
+  autosaved?: boolean;
   id?: string;
   children: ReactNode;
 }) {
@@ -266,7 +257,7 @@ export function OpenRow({
     start(async () => {
       let ok = true;
       try {
-        ok = (await onSave()) !== false;
+        ok = (await onSave?.()) !== false;
       } catch {
         ok = false;
       }
@@ -284,7 +275,14 @@ export function OpenRow({
       </Row>
       <RowFold open={open} className="rsr-unfold">
         {children}
-        <Foot onCancel={cancel} onSave={save} saveWord={saveWord} busy={busy} canSave={canSave} error={error} />
+        {autosaved ? (
+          <div className="rsr-foot">
+            {error && <span className="rst-err">{error}</span>}
+            <Word onClick={() => setOpen(false)}>Done</Word>
+          </div>
+        ) : (
+          <Foot onCancel={cancel} onSave={save} saveWord={saveWord} busy={busy} canSave={canSave} error={error} />
+        )}
       </RowFold>
     </>
   );

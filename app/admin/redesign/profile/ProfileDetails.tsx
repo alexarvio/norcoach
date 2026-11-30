@@ -19,7 +19,7 @@ import JoinCode from "./JoinCode";
 // and on the phone), changed right there and saved at once, their name as it is typed, their business and what they
 // coach; their Norcode on its right. The paper rising over its foot holds the form in three parts, About you, Contact and
 // Address, each a small caps label over its fields on clean lines; every field starts empty, no sample text. The fields'
-// changes go on Settings' one bar (useSaveSlot) and wait there while Profile is folded. Only the coach (and the owner)
+// changes save themselves (useSaveSlot, SaveHost), where they stand after Profile's title. Only the coach (and the owner)
 // sees these; the public profile is the other tab.
 
 export type ProfileDetailsData = {
@@ -78,7 +78,10 @@ export default function ProfileDetails({
   const [d, setD] = useState<Fields>(() => fieldsOf(data));
   const [was, setWas] = useState<Fields>(() => fieldsOf(data));
   const [problem, setProblem] = useState<string | null>(null);
-  const changedOf = (keys: (keyof Fields)[]) => keys.filter((k) => d[k] !== was[k]);
+  // The names and what they coach are saved trimmed: a space being typed at their end is no change (29 Nov, saving
+  // itself mid-word never trims under the cursor).
+  const plain = (k: keyof Fields) => (k === "first" || k === "last" || k === "title" ? d[k].trim() : d[k]);
+  const changedOf = (keys: (keyof Fields)[]) => keys.filter((k) => plain(k) !== was[k]);
   const changed = changedOf([...ABOUT, ...CONTACT]).length;
   const dirty = changed > 0;
   const set = (k: keyof Fields) => (v: string) => {
@@ -123,13 +126,12 @@ export default function ProfileDetails({
       if (res.ok) setWas((w) => ({ ...w, phoneCode: d.phoneCode, phone: d.phone, address: d.address, postcode: d.postcode, city: d.city, countryCode: d.countryCode }));
       else ok = false;
     }
-    // Saved words read as saved (trimmed), so the bar doesn't count them again.
-    if (ok) setD((x) => ({ ...x, first: x.first.trim(), last: x.last.trim(), title: x.title.trim() }));
     return ok;
   };
-  // A part of the Profile section: its changes on the page's bar, its dot on Profile's title.
+  // A part of the Profile section: it saves itself (SaveHost), where it stands after Profile's title.
   useSaveSlot("profile:details", {
     dirty,
+    sig: JSON.stringify(d),
     count: changed,
     blocked: nameMissing,
     problem: nameMissing ? "Add your first and last name" : problem,
