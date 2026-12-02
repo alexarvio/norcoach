@@ -204,12 +204,12 @@ export default function InvoicesDraft({ clientId, firstName, clientName, plan }:
 
   const actions = (r: InvoiceRow) => {
     const off = busy === r.id;
-    // Client view (2 Dec, Alex: "see the invoices just like the client can see them"): the page the client lands on from
+    // View (2 Dec, Alex: "see the invoices just like the client can see them"): the page the client lands on from
     // the invoice email, in a new tab; Open is the sheet as it prints, as their app shows it.
     const openIt = (
       <Fragment key="open">
         <button type="button" className="riv-act grey" onClick={() => window.open(`/invoice/${r.id}`, "_blank", "noopener")}>
-          Client view
+          View
         </button>
         <button type="button" className="riv-act grey" onClick={() => window.open(sheetHref(r.id), "_blank", "noopener")}>
           Open
