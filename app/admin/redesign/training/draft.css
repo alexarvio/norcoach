@@ -482,6 +482,16 @@ html:has(.rd-page) { overflow-y: scroll; scrollbar-gutter: stable; }
 .rd-gymname em { font-size: 10px; font-style: normal; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: #e6ecf3; color: #1e3a6e; }
 .rd-weekpick { display: flex; gap: 6px; }
 .rd-colmenu { min-width: 240px; }
+/* Columns' two parts (2 Dec, Alex: the cardio fields are set here, once for the programme): a small caps head each, a
+   field's unit grey on its right, and a line to add one of the coach's own under the cardio's. */
+.rd-colmenu { max-height: min(70vh, 560px); overflow-y: auto; }
+.rd-colmenu-head { padding: 8px 10px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #5b6474; }
+.rd-colmenu-head:not(:first-child) { margin-top: 6px; }
+.rd-colmenu-unit { margin-left: auto; padding-left: 12px; font-size: 12px; font-weight: 500; color: #8b93a1; }
+.rd-colmenu-add { display: flex; align-items: center; gap: 8px; height: 34px; margin: 2px 0 0; padding: 0 10px; border-radius: 7px; color: #5b6474; font-size: 13.5px; font-weight: 600; }
+.rd-colmenu-add input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; font: inherit; color: #141a24; outline: none; }
+.rd-colmenu-add input::placeholder { color: #8b93a1; }
+.rd-colmenu-add.off { opacity: 0.5; }
 /* Exercises | Cardio as every two-way choice is (25 Oct, Alex: "old design"): the white capsule with its hairline, the
    chosen one ink. */
 .rd-coltabs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; height: 36px; margin: 2px 2px 6px; padding: 4px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dce1e8; box-sizing: border-box; }
@@ -496,43 +506,8 @@ html:has(.rd-page) { overflow-y: scroll; scrollbar-gutter: stable; }
 .rd-note-cell em { font-style: normal; color: #c3c9d2; }
 /* A cardio row's own fields (2 Dec, Alex: A of docs/boards/cardio-fields-mockup.html; CardioFields.tsx): each its small
    caps name over its figure on a clean line, wrapping in the band when there are many, + Field after them. */
-.rd-cfields { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 18px; min-width: 0; padding: 6px 0; }
-/* Where + Field's list hangs: an unseen mark where the button was as the list opened, so ticking fields never moves it. */
-.rd-cf-anchor { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; visibility: hidden; }
-.rd-cf { display: flex; flex-direction: column; gap: 1px; min-width: 60px; max-width: 150px; }
-.rd-cf-l { display: flex; align-items: center; gap: 5px; height: 15px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #5b6474; white-space: nowrap; }
-.rd-cf-l > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.rd-cf-x { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; background: #f5f6f8; color: #5b6474; font: inherit; font-size: 8px; letter-spacing: 0; line-height: 1; opacity: 0; cursor: pointer; transition: opacity 0.15s ease; }
-.rd-cf:hover .rd-cf-x, .rd-cf:focus-within .rd-cf-x, .rd-cf-x:focus-visible { opacity: 1; }
-.rd-cf-x:hover { color: #141a24; }
-@media (any-hover: none) { html:not([data-mouse]) .rd-cf-x { opacity: 1; } }
-.rd-cfields .rd-cf .rd-cell { gap: 0; }
-.rd-cfields .rd-cf input.rd-cell-box.rd-cell-box { align-self: stretch; width: 100%; min-width: 56px; height: 26px; margin: 0; padding: 0; border: 0; border-bottom: 1px solid #e1e5eb; border-radius: 0; background: none; box-shadow: none; font-size: 14px; font-weight: 600; field-sizing: content; }
-.rd-cfields .rd-cf input.rd-cell-box.rd-cell-box:hover { border-bottom-color: #c9cfd8; background: none; }
-.rd-cfields .rd-cf input.rd-cell-box.rd-cell-box:focus { border-bottom-color: #141a24; background: none; box-shadow: none; caret-color: #141a24; }
-.rd-cfields .rd-cf .rd-cell-ro.rd-cell-ro { width: auto; margin: 0; padding: 0; border: 0; line-height: 26px; height: 26px; }
 /* + Field: the white hairline pill (2 Dec), ink edge while its list is open. */
-.rd-cf-add { flex: none; align-self: flex-end; display: inline-flex; align-items: center; gap: 5px; height: 28px; margin-bottom: 1px; padding: 0 11px 0 9px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dce1e8; font: inherit; font-size: 12.5px; font-weight: 600; color: #5b6474; white-space: nowrap; cursor: pointer; }
-.rd-cf-add svg { width: 12px; height: 12px; translate: 0 -0.5px; }
-.rd-cf-add:hover { color: #141a24; }
-.rd-cf-add.on { box-shadow: inset 0 0 0 1.5px var(--brand, #141a24); color: #141a24; }
 /* Its list, the ⋯ look (admin rules §6): a plain search line, then the fields, several picked in one go. */
-.rd-cfpop.rd-cfpop { width: 260px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; padding: 5px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgba(20, 30, 50, 0.16); color: #141a24; font-family: var(--font-archivo), system-ui, sans-serif; }
-.rd-cfpop-search { display: flex; align-items: center; gap: 8px; height: 36px; margin-bottom: 4px; padding: 0 10px; border-bottom: 1px solid #eef0f3; color: #8b93a1; cursor: text; }
-.rd-cfpop-search svg { flex: none; width: 15px; height: 15px; }
-.rd-cfpop-search input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; background: none; outline: none; box-shadow: none; font: inherit; font-size: 13.5px; font-weight: 500; color: #141a24; }
-.rd-cfpop-scroll { display: flex; flex-direction: column; max-height: calc(6 * 34px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d5dae2 transparent; }
-.rd-cfpop-item { flex: none; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: #141a24; text-align: left; cursor: pointer; }
-.rd-cfpop-item.on, .rd-cfpop-item:hover { background: #fafbfd; }
-.rd-cfpop-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rd-cfpop-item small { flex: none; font-size: 12px; font-weight: 500; color: #8b93a1; }
-.rd-cfpop-tick { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; color: #141a24; }
-.rd-cfpop-tick svg { width: 14px; height: 14px; }
-.rd-cfpop-item.off { color: #98a2b3; cursor: default; }
-.rd-cfpop-item.off:hover, .rd-cfpop-item.off.on { background: none; }
-.rd-cfpop-item.create { margin-top: 4px; border-top: 1px solid #eef0f3; border-radius: 0 0 7px 7px; }
-.rd-cfpop-item.create.solo { margin-top: 0; border-top: 0; border-radius: 7px; }
-.rd-cfpop-item.create svg { flex: none; width: 14px; height: 14px; }
 /* The ⋯ / bin cell: an ordinary grid cell, centred on its row like every other. */
 .rd-row-more { position: static; display: flex; align-items: center; justify-content: center; align-self: stretch; transform: none; }
 .rd-addrow { padding: 8px; }

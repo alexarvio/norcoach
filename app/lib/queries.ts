@@ -20,7 +20,7 @@ import { getCatalogFood, searchCatalog, type CatalogFood } from "./foods/catalog
 import type { OffProduct } from "./foods/openfoodfacts";
 import type { LinkView, MessageLink } from "./messageLinks";
 import { coachIdOfClient } from "./tenancy";
-import { cardioFieldsOf, cleanCardioFields, isLegacyCardioKey, isSafeCardioKey, LEGACY_CARDIO_KEYS, MAX_CARDIO_FIGURE, withCardioUnit, type CardioFieldDef } from "./cardioFields";
+import { cardioFieldsOf, cleanCardioFields, cleanProgramColumns, type ProgramColumns, isLegacyCardioKey, isSafeCardioKey, LEGACY_CARDIO_KEYS, MAX_CARDIO_FIGURE, withCardioUnit, type CardioFieldDef } from "./cardioFields";
 import { addInvoiceEvent, chargeTodosOf } from "./invoiceEvents";
 import { isStockCover, liveCover, PHASE_COVERS } from "./phaseCovers";
 import { coachCardOfClient, dropUnusedCoachCards, isCoachCardPicture } from "./coachCards";
@@ -883,6 +883,8 @@ export type TrainingProgram = {
   scheduled_at: string | null;
   phase_removed?: boolean;
   workout_questions?: WorkoutQuestion[];
+  /** The Training tab's Columns (2 Dec, Alex; db.ts). */
+  table_columns?: ProgramColumns;
 };
 
 export function listPrograms(clientId: number): TrainingProgram[] {
@@ -11884,6 +11886,17 @@ function questionsForDay(day: ProgramDay): WorkoutQuestion[] {
 export { questionsForDay };
 
 /** A programme's workout questionnaire, in order (the Training tab). */
+/** A programme's Columns on the Training tab (2 Dec, Alex): the exercise columns turned on or off and the cardio fields. */
+export function saveProgramColumns(programId: number, columns: unknown): ProgramColumns | null {
+  const program = getData().training_programs.find((p) => p.id === programId);
+  if (!program) return null;
+  const clean = cleanProgramColumns(columns);
+  if (clean.exercise || clean.cardio) program.table_columns = clean;
+  else delete program.table_columns;
+  persist();
+  return clean;
+}
+
 export function saveProgramWorkoutQuestions(programId: number, questions: WorkoutQuestion[]) {
   const program = getData().training_programs.find((p) => p.id === programId);
   if (!program) return;

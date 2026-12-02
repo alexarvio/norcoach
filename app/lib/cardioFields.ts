@@ -143,3 +143,29 @@ export function startingCardioFields(name: string, earlier: readonly { name: str
   const hit = n ? earlier.find((r) => r.name.trim().toLowerCase() === n) : undefined;
   return (hit ? cardioFieldsOf(hit) : NEW_CARDIO_FIELDS).map((f) => ({ ...f }));
 }
+
+/** The exercise columns the Training tab's Columns menu turns on and off. */
+export const EXERCISE_COLUMN_KEYS = ["sets", "weight", "reps", "rpe", "tempo", "rest"] as const;
+export type ExerciseColumnKey = (typeof EXERCISE_COLUMN_KEYS)[number];
+
+/** A programme's Columns (2 Dec, Alex: the cardio fields are set in Columns, once for the programme, not on each row):
+    the exercise columns the coach turned on or off (one not set follows the default and what is in use), and the cardio
+    fields every cardio of the programme asks, in order (absent: the four, as before). */
+export type ProgramColumns = { exercise?: Partial<Record<ExerciseColumnKey, boolean>>; cardio?: CardioFieldDef[] };
+
+/** Columns as they are saved: known exercise keys only, the cardio list cleaned (cleanCardioFields). */
+export function cleanProgramColumns(raw: unknown): ProgramColumns {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const out: ProgramColumns = {};
+  if (r.exercise && typeof r.exercise === "object") {
+    const ex: Partial<Record<ExerciseColumnKey, boolean>> = {};
+    for (const k of EXERCISE_COLUMN_KEYS) {
+      const v = (r.exercise as Record<string, unknown>)[k];
+      if (typeof v === "boolean") ex[k] = v;
+    }
+    out.exercise = ex;
+  }
+  const cardio = cleanCardioFields(r.cardio);
+  if (cardio && cardio.length) out.cardio = cardio;
+  return out;
+}

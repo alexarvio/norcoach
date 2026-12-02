@@ -1,4 +1,4 @@
-import type { CardioFieldDef } from "./cardioFields";
+import type { CardioFieldDef, ProgramColumns } from "./cardioFields";
 import type { MessageLink } from "./messageLinks";
 import fs from "fs";
 import type { GoalTracking } from "./goalView";
@@ -177,6 +177,9 @@ type TrainingProgram = {
   // What the client is asked as they end a workout in this programme (the
   // Training tab, 30 Sep). Absent: the client's own list, else the default two.
   workout_questions?: WorkoutQuestion[];
+  // The Training tab's Columns for this programme (2 Dec, Alex: "that should be built into columns in the cardio
+  // section"): which exercise columns show, and the cardio fields every cardio of it asks, in order. Absent: as before.
+  table_columns?: ProgramColumns;
   // The programme this one was copied from, as a phase is copied on the Plan (29 Nov, Alex: "Start at latest"): to the
   // weight rule the copy goes on from it (lib/targetRule.ts ruleProgram), so what was lifted there raises the copy.
   copied_from?: number;

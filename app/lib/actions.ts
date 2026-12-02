@@ -327,6 +327,7 @@ import {
   startSession,
   endSession,
   saveProgramWorkoutQuestions,
+  saveProgramColumns,
   discardSession,
   reopenSession,
   createFreeSession,
@@ -4227,6 +4228,14 @@ function sendSessionNote(owner: number, dayId: number, note: string, before: str
 }
 
 /** A training phase's workout questionnaire, in order (the Training tab). */
+/** The Training tab's Columns for a programme (2 Dec, Alex): saved at once, as the after-workout check. */
+export async function saveProgramColumnsAction(programId: number, columns: unknown) {
+  const program = getData().training_programs.find((p) => p.id === Number(programId));
+  if (!program || !(await coachForClient(program.client_id))) return;
+  saveProgramColumns(program.id, columns);
+  revalidatePath("/admin");
+}
+
 export async function saveProgramWorkoutQuestionsAction(programId: number, questions: { id: string; label: string; kind?: "scale" | "number" | "text"; unit?: string }[]) {
   const program = getData().training_programs.find((p) => p.id === Number(programId));
   if (!program || !(await coachForClient(program.client_id))) return;

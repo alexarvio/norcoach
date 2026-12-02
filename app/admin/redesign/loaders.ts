@@ -680,6 +680,8 @@ function trainingParts(coachId: number, clientId: number, params: { program?: st
       goals: phase?.objectives ?? [],
       // What the client is asked as they end a workout in this programme.
       workoutQuestions: sub("questions", () => getWorkoutQuestions(clientId, program.id)),
+      // The Columns menu as the coach left it for this programme (2 Dec, Alex): exercise columns and the cardio fields.
+      columns: program.table_columns ?? null,
       coachNote: phase?.client_note ?? "",
       startDate: phase?.start_week ?? null,
       endDate: phase?.end_week ?? null,
