@@ -15,6 +15,7 @@ import { CopyIcon, PlusIcon } from "../components/icons";
 import AddSessionSheet from "./AddSessionSheet";
 import RingEdge from "../components/RingEdge";
 import DoneCheck from "../components/DoneCheck";
+import { LEGACY_CARDIO_FIELDS } from "../lib/cardioFields";
 import { useFocusRef, useNavigateTab, useOpenMessages, useTrainingFocus, type TrainingFocus } from "./CheckInContext";
 import { clock, durationMinutes, elapsedMs, fresh, trainedDay, loggedSets, plannedSets, sessionStatus, shortDate, useTicker, type LibraryPick, type SessionCardio, type SessionDay, type SessionExercise } from "./workoutShared";
 
@@ -336,7 +337,7 @@ export default function TrainingDayList({
     if (pick.group === "cardio") {
       const cid = await answered(addFreeCardioAction(dayId, pick.name, onceKey));
       if (cid == null) return null;
-      setFreeCardio((a) => [...a, { dayId, c: { id: cid, name: pick.name, time: "", pace: "", incline: "", distance: "", notes: "", done: false, swap: null, alternatives: [] } }]);
+      setFreeCardio((a) => [...a, { dayId, c: { id: cid, name: pick.name, time: "", pace: "", incline: "", distance: "", fields: LEGACY_CARDIO_FIELDS.map((f) => ({ ...f })), values: {}, notes: "", done: false, swap: null, alternatives: [] } }]);
       return cid;
     }
     const id = await answered(addFreeExerciseAction(dayId, pick.exerciseId != null ? { exerciseId: pick.exerciseId } : { name: pick.name }, onceKey));

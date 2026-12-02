@@ -3,6 +3,10 @@ import type { SetLogRow, SetRows } from "../../../lib/sets/rows";
 import { MAX_SESSIONS_PER_WEEK, assignmentsForDayIn, cardioForDayIn, getAssignmentsForDay, getWeek, homeGymId, listCardioForDay, listClientGyms, trainingIndex, weekIn } from "../../../lib/queries";
 import { assistedRow, coachKg, copiedWeights, freshLane, laneOfGym, lanesOf, ruleProgram, setLane, underSwap, type Source } from "../../../lib/targetRule";
 import { changeCount, changedWeeks, type ApplyFig, type ApplyItem, type ApplyPreview, type ApplySession, type ApplyWeek } from "./applyShape";
+import { cardioFieldsOf, cardioFigure, cardioTargetFigures, type CardioFieldDef } from "../../../lib/cardioFields";
+
+/** A list of fields as one string, to tell two lists apart (key, label and unit, in order). */
+const cardioFieldsKey = (defs: CardioFieldDef[]) => JSON.stringify(defs.map((f) => [f.key, f.label.trim(), f.unit.trim()]));
 
 // What Apply to the rest (copyProgramWeek, one target week at a time) and a session's Apply to remaining weeks
 // (copyProgramDayToLaterWeeks → copyProgramDay) would change in the later weeks (23 Oct, Alex: "naming nicely and
@@ -175,10 +179,15 @@ function compare(sr: SetRows, clientId: number, gone: Set<number>) {
   };
   const cardioFigs = (from: Cardio, to: Cardio): ApplyFig[] => {
     const out: ApplyFig[] = [];
-    push(out, "Time", txt(from.time), txt(to.time));
-    push(out, "Pace", txt(from.pace), txt(to.pace));
-    push(out, "Incline", txt(from.incline), txt(to.incline));
-    push(out, "Distance", txt(from.distance), txt(to.distance));
+    // What it asks (2 Dec, Alex: each cardio its own fields; app/lib/cardioFields.ts): a field put on or taken off is a
+    // change of the row, then every field's figure on either side, in the order it lands (a row from before asks the four).
+    const fromDefs = cardioFieldsOf(from);
+    const toDefs = cardioFieldsOf(to);
+    const fieldWords = (defs: CardioFieldDef[]) => defs.map((f) => f.label).join(", ") || null;
+    if (cardioFieldsKey(fromDefs) !== cardioFieldsKey(toDefs)) out.push({ label: "Fields", from: fieldWords(fromDefs), to: fieldWords(toDefs) });
+    for (const f of [...toDefs, ...fromDefs.filter((d) => !toDefs.some((t) => t.key === d.key))]) {
+      push(out, f.label, txt(cardioFigure(from, f.key)), txt(cardioFigure(to, f.key)));
+    }
     push(out, "Note", txt(from.notes), txt(to.notes), { words: true });
     const alt = (c: Cardio) => (c.alternatives ?? []).map((x) => [txt(x.name), txt(x.note)]);
     if (JSON.stringify(alt(from)) !== JSON.stringify(alt(to))) {
@@ -200,6 +209,11 @@ function compare(sr: SetRows, clientId: number, gone: Set<number>) {
   };
   const cardioBriefOf = (c: Cardio): ApplyFig[] => {
     const out: ApplyFig[] = [];
+    // A row with its own fields: every figure filled in, in its order (a rower's Damper too); a row from before as ever.
+    if (c.fields) {
+      for (const [label, value] of cardioTargetFigures(c)) push(out, label, null, value);
+      return out;
+    }
     push(out, "Time", null, txt(c.time));
     push(out, "Pace", null, txt(c.pace));
     return out;

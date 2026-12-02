@@ -131,7 +131,14 @@ function Mark({ kind }: { kind: "added" | "changed" | "removed" | "order" | "goe
 }
 
 /** An added row's own figures as they read on Training: `3 × 10–12`, `40 kg`, `Rest 90s`, a cardio's time and pace. */
-function Brief({ figs, unit }: { figs: ApplyFig[]; unit: string }) {
+function Brief({ figs, unit, cardio }: { figs: ApplyFig[]; unit: string; cardio?: boolean }) {
+  // A cardio's figures as it asks them, in its order (2 Dec, Alex: a rower's Damper and Intervals too): a figure with its
+  // unit as typed (`20 min`), one with none named by its field (`Damper 5`); a row from before brings Time and Pace alone.
+  if (cardio) {
+    const plain = new Set(["Time", "Pace", "Incline", "Distance"]);
+    const parts = figs.map((f) => (f.to == null ? null : !plain.has(f.label) && /^\d+(?:[.,]\d+)?$/.test(f.to) ? `${f.label} ${f.to}` : f.to));
+    return <SepJoin parts={parts} />;
+  }
   const get = (l: string) => figs.find((f) => f.label === l && !f.gym)?.to ?? null;
   const sets = get("Sets");
   const reps = get("Reps");
@@ -173,7 +180,7 @@ function SessionChanges({ s, unit, weeks }: { s: ApplySession; unit: string; wee
           </span>
           <span className={`apb-figs${it.change === "changed" ? "" : " plain"}`}>
             {it.change === "added" ? (
-              <Brief figs={it.figs} unit={unit} />
+              <Brief figs={it.figs} unit={unit} cardio={it.cardio} />
             ) : it.change === "removed" ? (
               "Removed"
             ) : (

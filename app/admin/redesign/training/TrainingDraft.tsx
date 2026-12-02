@@ -50,6 +50,8 @@ import { SaveStatus } from "../SaveStatus";
 import { useHoldRefresh } from "../holdRefresh";
 import { weekDue, type DotTrail } from "../dots";
 import { PopupTitle } from "../PopupWho";
+import { CARDIO_FIELD_PRESETS, LEGACY_CARDIO_KEYS, cardioFigure, isLegacyCardioKey, isSafeCardioKey, startingCardioFields, withCardioUnit, type CardioFieldDef } from "../../../lib/cardioFields";
+import CardioFields from "./CardioFields";
 
 // The calmer builder, as a draft on real data. Nothing here saves: every
 // action ends in a toast. What it settles, against the current builder:
@@ -135,7 +137,7 @@ export type DraftRow = {
   missed?: { sessions: number; fromKg: number; best: { kg: number; reps: number } | null; to: { kg: number; back: boolean } | null; weeks: number[] } | null;
 };
 /** swap: what the client did instead; alternatives: what the coach offers (names, with a note). */
-export type DraftCardio = { id: number; name: string; time: string; pace: string; incline: string; distance: string; notes: string; done: boolean; swap?: string | null; alternatives?: { name: string; note: string }[] };
+export type DraftCardio = { id: number; name: string; time: string; pace: string; incline: string; distance: string; /** What it asks, in its order (2 Dec, Alex): a row from before, the four. */ fields: CardioFieldDef[]; /** The figures of fields past the four, by key. */ values: Record<string, string>; notes: string; done: boolean; swap?: string | null; alternatives?: { name: string; note: string }[] };
 export type DraftSession = { /** Duplicates of it the client trained this week (9 Nov, Alex). */ copies?: number[]; /** A duplicate or a rogue session, drawn under the week's. */ extra?: "copy" | "rogue"; id: number; number: number; name: string; setsPlanned: number; setsLogged: number; gym: string | null; /** The gym it was trained at, for its face on the row (6 Nov, Alex). */ gymId?: number | null; skip: string | null; duration: number | null; ended: string | null; note: string | null; /** What the client answered on ending the session (the workout questionnaire): 1 to 10, a number, or words. */ answers?: { label: string; kind: "scale" | "number" | "text"; value: number | null; text: string | null; unit: string }[]; rows: DraftRow[]; cardio: DraftCardio[]; /** The later weeks (screen index) with this session's slot and nothing logged in it: what "Also delete it from" reaches. */ laterWeeks?: number[] };
 /** A workout the client ended, with what they answered on ending it (the answers feed). */
 export type DraftAnswered = { dayId: number; weekIdx: number; weekLabel: string; name: string; ended: string; duration: number | null; gym: string | null; note: string | null; answers: { label: string; kind: "scale" | "number" | "text"; value: number | null; text: string | null; unit: string }[] };
@@ -188,6 +190,8 @@ export type DraftProgram = {
   gyms: Gym[];
   /** Every gym, the ones trained at once too (6 Nov, Alex): the faces on the session rows and the gyms pop-up. */
   allGyms?: Gym[];
+  /** What each of the coach's cardio asks, by its name in lower case (2 Dec, coachCardioFieldSets): a new row starts with it. */
+  cardioFieldSets?: Record<string, CardioFieldDef[]>;
   /** The client's note to the coach on this programme. */
   /** The client's note on it; seen: the coach has opened this version. */
   note: { text: string; when: string; seen: boolean } | null;
@@ -236,19 +240,52 @@ const weeksWords = (indexes: number[]) => {
 };
 
 type AddedExercise = { kind: "exercise"; exerciseId: number | null; /** The exercise's variation picked with it; its name is already in `name`. */ variationId?: number | null; name: string; sets: number | string; reps: string; kg: number | null; rpe?: string; tempo?: string; rest?: string; note?: string };
-type AddedCardio = { kind: "cardio"; name: string; time: string; pace: string; incline: string; distance: string; note: string };
+/** A cardio being added: its own fields (2 Dec, Alex: what the coach's latest cardio of the name asks, else Time and
+ *  Distance) and their figures by key, as typed. */
+type AddedCardio = { kind: "cardio"; name: string; note: string; fields: CardioFieldDef[]; figures: Record<string, string> };
 type Added = { key: number } & (AddedExercise | AddedCardio);
-/** A cardio figure as it is saved: a bare number gets its unit ("15" → "15 min"); anything else is kept as typed. */
-const cardioUnit = (v: string, u: string) => (/^\s*[\d.,]+\s*$/.test(v) ? `${v.trim()}${u}` : v.trim());
-const CARDIO_UNITS = { time: " min", pace: " km/h", incline: "%", distance: " km" } as const;
-/** A cardio's typed figures with their units, for the server. */
-const cardioOut = <T extends Partial<Record<keyof typeof CARDIO_UNITS, string>>>(c: T): T => {
-  const out = { ...c };
-  for (const k of Object.keys(CARDIO_UNITS) as (keyof typeof CARDIO_UNITS)[]) if (out[k] !== undefined) out[k] = cardioUnit(out[k]!, CARDIO_UNITS[k]) as T[typeof k];
+type Edits = { name?: string; note?: string; sets?: string; reps?: string; kg?: number | null; gymKg?: Record<string, number | null>; rpe?: string; tempo?: string; rest?: string };
+/** A cardio row's queued change: its name, note, its whole new list of fields (2 Dec) and figures by field key, as typed. */
+type CardioEdit = { name?: string; notes?: string; fields?: CardioFieldDef[]; figures?: Record<string, string> };
+/** Two queued changes on one cardio as one (the newer wins; figures key by key; a list never shared). */
+const mergeCardioEdit = (a: CardioEdit | undefined, b: CardioEdit | undefined): CardioEdit => {
+  const out: CardioEdit = { ...(a ?? {}), ...(b ?? {}) };
+  const fields = b?.fields ?? a?.fields;
+  if (fields) out.fields = fields.map((f) => ({ ...f }));
+  if (a?.figures || b?.figures) out.figures = { ...(a?.figures ?? {}), ...(b?.figures ?? {}) };
+  // A field taken off takes its typed figure with it.
+  if (b?.fields && out.figures) out.figures = Object.fromEntries(Object.entries(out.figures).filter(([k]) => b.fields!.some((f) => f.key === k)));
   return out;
 };
-type Edits = { name?: string; note?: string; sets?: string; reps?: string; kg?: number | null; gymKg?: Record<string, number | null>; rpe?: string; tempo?: string; rest?: string };
-type CardioEdit = Partial<Pick<DraftCardio, "name" | "time" | "pace" | "incline" | "distance" | "notes">>;
+/** A figure set on a row as it shows: one of the four in its column, any other in values. */
+const putCardioFigure = (c: DraftCardio, key: string, v: string) => {
+  if (isLegacyCardioKey(key)) c[key] = v;
+  else if (isSafeCardioKey(key)) c.values = { ...c.values, [key]: v };
+};
+/** A cardio row as it shows with its queued change on it: a field taken off takes its figure with it. */
+const cardioView = (c: DraftCardio, e: CardioEdit | undefined): DraftCardio => {
+  if (!e) return c;
+  const out: DraftCardio = { ...c, values: { ...c.values }, fields: (e.fields ?? c.fields).map((f) => ({ ...f })) };
+  if (e.name !== undefined) out.name = e.name;
+  if (e.notes !== undefined) out.notes = e.notes;
+  if (e.fields) {
+    const keys = new Set(e.fields.map((f) => f.key));
+    for (const k of LEGACY_CARDIO_KEYS) if (!keys.has(k)) out[k] = "";
+    for (const k of Object.keys(out.values)) if (!keys.has(k)) delete out.values[k];
+  }
+  for (const [k, v] of Object.entries(e.figures ?? {})) putCardioFigure(out, k, v);
+  return out;
+};
+/** A cardio's filled-in figures as facts, in its order (2 Dec): a figure with its unit as it reads (`20 min`), one
+ *  without a unit named (`Damper 6`). */
+const cardioFacts = (c: DraftCardio) =>
+  c.fields
+    .map((f) => [f, cardioFigure(c, f.key).trim()] as const)
+    .filter(([, v]) => !!v)
+    .map(([f, v]) => (f.unit ? v : `${f.label} ${v}`));
+/** Typed figures for the server: a bare number gets its field's unit ("15" → "15 min", "8" → "8%"); anything else as typed. */
+const cardioFiguresOut = (figures: Record<string, string> | undefined, fields: CardioFieldDef[]) =>
+  Object.fromEntries(Object.entries(figures ?? {}).map(([k, v]) => [k, withCardioUnit(v, fields.find((f) => f.key === k)?.unit ?? CARDIO_FIELD_PRESETS.find((f) => f.key === k)?.unit ?? "")]));
 type Pending = { added: Added[]; removed: number[]; cardioRemoved: number[]; edits: Record<number, Edits>; cardioEdits: Record<number, CardioEdit>; order: number[] | null; renamed: string | null; alsoRemaining: boolean };
 const emptyPending = (): Pending => ({ added: [], removed: [], cardioRemoved: [], edits: {}, cardioEdits: {}, order: null, renamed: null, alsoRemaining: false });
 const pendingCount = (p: Pending) => p.added.length + p.removed.length + p.cardioRemoved.length + Object.keys(p.edits).length + Object.keys(p.cardioEdits).length + (p.order ? 1 : 0) + (p.renamed != null ? 1 : 0);
@@ -296,12 +333,10 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
   const [lbs, setLbs] = useState(lbsFirst);
   const unit = lbs ? "lbs" : "kg";
   // The product's six columns, six at a time; what the client did and the
-  // two trends are always there. Cardio has its own four.
+  // two trends are always there. A cardio row has its own fields (2 Dec), so Columns is the exercises' alone.
   const [picked, setCols] = useState({ sets: true, reps: true, weight: true, rpe: true, tempo: false, rest: false });
   // The columns the coach has turned on or off themselves: their choice wins over "in use".
   const [touched, setTouched] = useState<Partial<Record<keyof typeof picked, boolean>>>({});
-  const [ccols, setCcols] = useState({ time: true, pace: true, incline: true, distance: true });
-  const [colTab, setColTab] = useState<"exercises" | "cardio">("exercises");
   const [sessions, setSessions] = useState<DraftSession[]>(program.sessions);
   const [, startTransition] = useTransition();
   // Every save goes to the server, then the page re-reads; what is on screen
@@ -395,18 +430,22 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
   // the row's padding): every row takes at least this, so on a narrow window
   // they scroll sideways together inside the card and stay lined up.
   const tableMinW = 20 + nameMin + exWidths.reduce((t, w) => t + w, 0) + noteMin + didMin + 80 + 80 + MORE_W + (exWidths.length + 7) * GAP + 14;
-  // The band the exercise figures take up, gaps included: cardio's figures
-  // share it, so the name, "did" and ⋯ columns line up across both tables.
+  // The band the exercise figures take up, gaps included: a cardio row's own fields share it (2 Dec, Alex: A of
+  // docs/boards/cardio-fields-mockup.html), wrapping inside it when there are many, so the name, note, "did" and ⋯
+  // columns line up across both tables. Never narrower than four fields and + Field.
   const bandW = exWidths.reduce((t, w) => t + w, 0) + Math.max(0, exWidths.length - 1) * GAP;
-  // Cardio's four figures (time, pace, incline, distance) sit in the exercise figure columns, one under each,
-  // and its note under the exercises' Note (21 Oct, Alex). A column unticked in Columns keeps its place, empty.
-  // With fewer than four exercise columns on, the four share a band of their own.
-  const cardioAligned = exWidths.length >= 4;
-  const cardioBandW = cardioAligned ? bandW : Math.max(bandW, 4 * 72 + 3 * GAP);
+  const cardioBandW = Math.max(bandW, 4 * 72 + 3 * 18 + 80);
   const cardioStyle = {
     grid: { gridTemplateColumns: `20px minmax(${nameMin}px, 1.5fr) ${cardioBandW}px minmax(${noteMin}px, 1fr) minmax(${didMin}px, 1.3fr) 80px 80px ${MORE_W}px`, columnGap: GAP } as const,
-    band: { gridTemplateColumns: cardioAligned ? exWidths.map((w) => `${w}px`).join(" ") : "repeat(4, minmax(0, 1fr))", columnGap: GAP } as const,
   };
+  // The fields the coach has made their own on any cardio (2 Dec): offered in every row's + Field list.
+  const ownCardioFields = useMemo(() => {
+    const out: CardioFieldDef[] = [];
+    for (const list of Object.values(program.cardioFieldSets ?? {})) for (const f of list) if (!CARDIO_FIELD_PRESETS.some((p) => p.key === f.key) && !out.some((o) => o.key === f.key)) out.push({ ...f });
+    return out;
+  }, [program.cardioFieldSets]);
+  /** What a new cardio row of this name starts with: what the coach's latest cardio of that name asks, else Time and Distance. */
+  const startingFields = (name: string) => startingCardioFields(name, Object.entries(program.cardioFieldSets ?? {}).map(([n, fields]) => ({ name: n, fields })));
   // The loaded week's duplicates (a week added on this screen has none).
   // Kept per week as the server sends them, so a week come back to on this screen still has its own.
   const extrasSeen = useRef<Record<string, { copies: DraftSession[]; rogues: DraftSession[] }>>({});
@@ -469,10 +508,20 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
       custom: {},
       gyms: gymsOut,
       cardio: {
-        fields: Object.fromEntries(Object.entries(p.cardioEdits).map(([id, e]) => [id, cardioOut(e)])),
+        // A row's change (2 Dec): its name and note, its whole new list of fields when it changed, its figures by
+        // field key with their units (the row's own list as it is now, for a row whose list didn't change).
+        fields: Object.fromEntries(
+          Object.entries(p.cardioEdits).map(([id, e]) => {
+            const list = e.fields ?? sessions.find((x) => x.id === s.id)?.cardio.find((c) => c.id === Number(id))?.fields ?? [];
+            const figures = cardioFiguresOut(e.figures, list);
+            return [id, { ...(e.name !== undefined ? { name: e.name } : {}), ...(e.notes !== undefined ? { notes: e.notes } : {}), ...(e.fields ? { fieldDefs: e.fields.map((f) => ({ ...f })) } : {}), ...(Object.keys(figures).length ? { figures } : {}) }];
+          }),
+        ),
         removed: p.cardioRemoved,
         // Typed without a name (the activity), it goes out as plain "Cardio".
-        added: p.added.filter((a): a is Added & AddedCardio => a.kind === "cardio").map((a) => cardioOut({ name: a.name.trim() || "Cardio", time: a.time, pace: a.pace, incline: a.incline, distance: a.distance, notes: a.note.trim() })),
+        added: p.added
+          .filter((a): a is Added & AddedCardio => a.kind === "cardio")
+          .map((a) => ({ name: a.name.trim() || "Cardio", notes: a.note.trim(), fieldDefs: a.fields.map((f) => ({ ...f })), figures: cardioFiguresOut(a.figures, a.fields) })),
         order: null,
       },
       removed: p.removed,
@@ -514,13 +563,19 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
           .map((a, i) => ({ id: -(Date.now() + i + 1), exerciseId: a.exerciseId ?? 0, name: a.name, sets: Math.max(1, parseInt(String(a.sets), 10) || 3), reps: a.reps, kg: a.kg, gymKg: gyms.map((g) => ({ gym: g.name, kg: a.kg })), rpe: Number(a.rpe) || null, tempo: a.tempo?.trim() || null, rest: restSeconds(a.rest ?? ""), note: a.note?.trim() || null, logged: [], video: null, demo: null, demoHidden: false, history: [], swap: null, swapInfo: null, exerciseChat: [], alternatives: [], librarySubstitutes: [], libraryOff: false, libraryHidden: [], variationLast: [], d7: null, d30: null, d7Since: null, d30Since: null }));
         const addedCardio: DraftCardio[] = p.added
           .filter((a): a is Added & AddedCardio => a.kind === "cardio")
-          .map((a, i) => ({ id: -(Date.now() + 500 + i), name: a.name, time: a.time, pace: a.pace, incline: a.incline, distance: a.distance, notes: a.note, done: false }));
+          .map((a, i) => {
+            const fields = a.fields.map((f) => ({ ...f }));
+            const shown = cardioFiguresOut(a.figures, fields);
+            const c: DraftCardio = { id: -(Date.now() + 500 + i), name: a.name, time: "", pace: "", incline: "", distance: "", fields, values: {}, notes: a.note, done: false };
+            for (const f of fields) if (shown[f.key]) putCardioFigure(c, f.key, shown[f.key]);
+            return c;
+          });
         const all = [...rows, ...addedRows];
         return {
           ...s,
           name: p.renamed ?? s.name,
           rows: all,
-          cardio: [...s.cardio.filter((c) => !p.cardioRemoved.includes(c.id)).map((c) => ({ ...c, ...(p.cardioEdits[c.id] ?? {}) })), ...addedCardio],
+          cardio: [...s.cardio.filter((c) => !p.cardioRemoved.includes(c.id)).map((c) => cardioView(c, p.cardioEdits[c.id])), ...addedCardio],
           setsPlanned: all.reduce((t, r) => t + Math.max(1, r.sets - (r.removed ?? 0)), 0),
         };
       })
@@ -551,7 +606,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
     removed: [...new Set([...old.removed, ...now.removed])],
     cardioRemoved: [...new Set([...old.cardioRemoved, ...now.cardioRemoved])],
     edits: Object.fromEntries([...new Set([...Object.keys(old.edits), ...Object.keys(now.edits)])].map((k) => [k, { ...(old.edits[Number(k)] ?? {}), ...(now.edits[Number(k)] ?? {}) }])),
-    cardioEdits: Object.fromEntries([...new Set([...Object.keys(old.cardioEdits), ...Object.keys(now.cardioEdits)])].map((k) => [k, { ...(old.cardioEdits[Number(k)] ?? {}), ...(now.cardioEdits[Number(k)] ?? {}) }])),
+    cardioEdits: Object.fromEntries([...new Set([...Object.keys(old.cardioEdits), ...Object.keys(now.cardioEdits)])].map((k) => [k, mergeCardioEdit(old.cardioEdits[Number(k)], now.cardioEdits[Number(k)])])),
     order: now.order ?? old.order,
     renamed: now.renamed ?? old.renamed,
     alsoRemaining: false,
@@ -641,6 +696,9 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
       });
   };
   const blocked = (sessionId: number) => {
+    // A cardio's + Field list open in this session (2 Dec): its picks save together once it closes, so the row under
+    // it (a new one gets its real id from the save) never goes from under the open list.
+    if (document.querySelector(`.rd-cfpop[data-session="${sessionId}"]`)) return true;
     const el = document.activeElement as HTMLElement | null;
     if (!el || !el.closest(`#session-${sessionId}`)) return false;
     // A cardio being typed in its form, or any box in the session being typed in (not the exercise search).
@@ -968,7 +1026,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
     // Only what isn't obvious (11 Nov, Alex: A of docs/boards/popup-anatomy-mockup.html): the client's logged sets.
     text: r.logged.length ? `The ${r.logged.length} ${r.logged.length === 1 ? "set" : "sets"} ${firstName} logged on it ${r.logged.length === 1 ? "is" : "are"} deleted with it.` : null,
   });
-  const removeCardioCopy = (c: DraftCardio) => ({ title: `Remove ${c.name}?`, thing: { name: c.name, facts: [c.time, c.pace, c.distance] }, text: c.done ? `What ${firstName} logged on it is deleted with it.` : null });
+  const removeCardioCopy = (c: DraftCardio) => ({ title: `Remove ${c.name}?`, thing: { name: c.name, facts: cardioFacts(c) }, text: c.done ? `What ${firstName} logged on it is deleted with it.` : null });
   const sessionById = (id: number) => sessions.find((s) => s.id === id) ?? null;
 
   // Drag to reorder: exercises inside a session (queued on its bar), and
@@ -1725,10 +1783,13 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                   })}
 
                   {(s.cardio.some((c) => !p.cardioRemoved.includes(c.id)) || p.added.some((r) => r.kind === "cardio")) && (() => {
-                    // A cardio row is a row like an exercise's (21 Oct, Alex): its figures typed in place on clean lines under
-                    // the exercise columns, its note under Note. No form, no boxes, no sample figures.
-                    const editCardio = (id: number, v: CardioEdit) => patch(s.id, (q) => ({ ...q, cardioEdits: { ...q.cardioEdits, [id]: { ...(q.cardioEdits[id] ?? {}), ...v } } }));
+                    // A cardio row is a row like an exercise's (21 Oct, Alex): its own fields typed in place on clean lines
+                    // (2 Dec, Alex: A of docs/boards/cardio-fields-mockup.html), each under its small caps name, + Field
+                    // after them, its note under Note. No form, no boxes, no sample figures.
+                    const editCardio = (id: number, v: CardioEdit) => patch(s.id, (q) => ({ ...q, cardioEdits: { ...q.cardioEdits, [id]: mergeCardioEdit(q.cardioEdits[id], v) } }));
                     const editNew = (key: number, v: Partial<AddedCardio>) => patch(s.id, (q) => ({ ...q, added: q.added.map((x) => (x.key === key && x.kind === "cardio" ? { ...x, ...v } : x)) }));
+                    // A field taken off a new row takes its figure with it.
+                    const newFields = (r: AddedCardio, next: CardioFieldDef[]) => ({ fields: next.map((f) => ({ ...f })), figures: Object.fromEntries(Object.entries(r.figures).filter(([k]) => next.some((f) => f.key === k))) });
                     // Enter puts the row down (it saves once the typing stops); Esc on one just added takes it off again.
                     const keys = (key?: number) => (ev: React.KeyboardEvent) => {
                       if (ev.key === "Enter") {
@@ -1740,24 +1801,13 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                         setAdding(null);
                       }
                     };
-                    const figures = (v: { time: string; pace: string; incline: string; distance: string }, set: (k: "time" | "pace" | "incline" | "distance", val: string) => void, name: string) => (
-                      <span className="rd-cband" style={cardioStyle.band}>
-                        {(["time", "pace", "incline", "distance"] as const).map((k) =>
-                          ccols[k] ? <Cell key={k} value={v[k]} onChange={(val) => set(k, val)} label={`${k.charAt(0).toUpperCase() + k.slice(1)} of ${name}`} fixed={weekLocked} /> : <span key={k} />
-                        )}
-                      </span>
-                    );
                     return (
                     <div className="rd-cardio">
+                      {/* Each row names its own fields, so nothing heads the fields' band. */}
                       <div className="rd-cols" aria-hidden="true" style={cardioStyle.grid}>
                         <span />
                         <span>Cardio</span>
-                        <span className="rd-cband" style={cardioStyle.band}>
-                          <span>{ccols.time ? "Time" : ""}</span>
-                          <span>{ccols.pace ? "Pace" : ""}</span>
-                          <span>{ccols.incline ? "Incline" : ""}</span>
-                          <span>{ccols.distance ? "Distance" : ""}</span>
-                        </span>
+                        <span />
                         <span>Note</span>
                         <span>{firstName} did</span>
                         <span />
@@ -1766,9 +1816,11 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                       </div>
                       {s.cardio
                         .filter((c0) => !p.cardioRemoved.includes(c0.id))
-                        .map((c0) => ({ ...c0, ...(p.cardioEdits[c0.id] ?? {}) }))
+                        .map((c0) => cardioView(c0, p.cardioEdits[c0.id]))
                         .map((c) => (
-                          <div key={c.id} className={`rd-row cardio${p.cardioEdits[c.id] ? " edited" : ""}`}>
+                          // A row still landing (its real id not read yet) is faded and locked, as an exercise's: a
+                          // field or figure set on it would go under an id the server never had.
+                          <div key={c.id} className={`rd-row cardio${p.cardioEdits[c.id] ? " edited" : ""}${c.id < 0 ? " trn-landing" : ""}`}>
                             <div className="rd-row-main static" style={cardioStyle.grid} onKeyDown={keys()}>
                               <span />
                               <span className="rd-ex">
@@ -1782,7 +1834,16 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                                   )}
                                 </span>
                               </span>
-                              {figures(c, (k, val) => editCardio(c.id, { [k]: val }), c.name)}
+                              <CardioFields
+                                name={c.name}
+                                session={s.id}
+                                fields={c.fields}
+                                figure={(k) => cardioFigure(c, k)}
+                                onFigure={(k, val) => editCardio(c.id, { figures: { [k]: val } })}
+                                onFields={(next) => editCardio(c.id, { fields: next })}
+                                own={ownCardioFields}
+                                locked={weekLocked}
+                              />
                               <span className="rd-cell rd-notecol">
                                 {weekLocked ? <Fixed value={c.notes} /> : <input className="rd-cell-box" value={c.notes} onChange={(ev) => editCardio(c.id, { notes: ev.target.value })} placeholder="Add a note" aria-label={`Note on ${c.name}`} maxLength={300} />}
                               </span>
@@ -1869,7 +1930,15 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                                 <span className="rd-ex-name">{r.name}</span>
                                 <small>New</small>
                               </span>
-                              {figures(r, (k, val) => editNew(r.key, { [k]: val }), r.name)}
+                              <CardioFields
+                                name={r.name}
+                                session={s.id}
+                                fields={r.fields}
+                                figure={(k) => r.figures[k] ?? ""}
+                                onFigure={(k, val) => patch(s.id, (q) => ({ ...q, added: q.added.map((x) => (x.key === r.key && x.kind === "cardio" ? { ...x, figures: { ...x.figures, [k]: val } } : x)) }))}
+                                onFields={(next) => editNew(r.key, newFields(r, next))}
+                                own={ownCardioFields}
+                              />
                               <span className="rd-cell rd-notecol">
                                 <input className="rd-cell-box" value={r.note} onChange={(ev) => editNew(r.key, { note: ev.target.value })} placeholder="Add a note" aria-label={`Note on ${r.name}`} maxLength={300} />
                               </span>
@@ -1899,7 +1968,8 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                           // The activity picked, the cardio is a row in the table at once, its time ready to type in.
                           const key = Date.now() + Math.random();
                           setAdding({ session: s.id, kind: "cardio", key });
-                          patch(s.id, (q) => ({ ...q, added: [...q.added, { key, kind: "cardio", name, time: "", pace: "", incline: "", distance: "", note: cue }] }));
+                          // It starts with what the coach's latest cardio of that name asks, else Time and Distance (2 Dec).
+                          patch(s.id, (q) => ({ ...q, added: [...q.added, { key, kind: "cardio", name, note: cue, fields: startingFields(name), figures: {} }] }));
                           setTimeout(() => document.querySelector<HTMLInputElement>(`[data-cardio-key="${key}"] input`)?.focus(), 0);
                         }}
                         onClose={() => setAdding(null)}
@@ -2179,56 +2249,30 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
               <ColumnsIcon /> Columns
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="pb-menu rd-colmenu">
-                  {/* Exercises | Cardio across the top; one side's columns at a time. */}
-                  <div className="rd-coltabs" role="tablist" onKeyDown={(e) => e.stopPropagation()}>
-                    {(["exercises", "cardio"] as const).map((k) => (
-                      <button key={k} type="button" role="tab" aria-selected={colTab === k} className={colTab === k ? "on" : ""} onClick={() => setColTab(k)}>
-                        {k === "exercises" ? "Exercises" : "Cardio"}
-                      </button>
-                    ))}
-                  </div>
-                  {colTab === "exercises" ? (
-                    <>
-                      {(
-                        [
-                          ["sets", "Sets"],
-                          ["weight", "Weight"],
-                          ["reps", "Reps"],
-                          ["rpe", "RPE"],
-                          ["tempo", "Tempo"],
-                          ["rest", "Rest"],
-                        ] as const
-                      ).map(([k, label]) => (
-                        <DropdownMenuCheckboxItem
-                          key={k}
-                          checked={cols[k]}
-                          disabled={!cols[k] && onCount >= MAX_COLS}
-                          onCheckedChange={(v) => {
-                            setCols((c) => ({ ...c, [k]: !!v }));
-                            setTouched((t) => ({ ...t, [k]: true }));
-                          }}
-                          onSelect={(e) => e.preventDefault()}
-                        >
-                          {label}
-                        </DropdownMenuCheckboxItem>
-                      ))}
-                    </>
-                  ) : (
-                    <>
-                      {(
-                        [
-                          ["time", "Time"],
-                          ["pace", "Pace"],
-                          ["incline", "Incline"],
-                          ["distance", "Distance"],
-                        ] as const
-                      ).map(([k, label]) => (
-                        <DropdownMenuCheckboxItem key={k} checked={ccols[k]} onCheckedChange={(v) => setCcols((c) => ({ ...c, [k]: !!v }))} onSelect={(e) => e.preventDefault()}>
-                          {label}
-                        </DropdownMenuCheckboxItem>
-                      ))}
-                    </>
-                  )}
+                  {/* The exercises' columns alone: a cardio row has its own fields, set on the row (2 Dec, Alex). */}
+                  {(
+                    [
+                      ["sets", "Sets"],
+                      ["weight", "Weight"],
+                      ["reps", "Reps"],
+                      ["rpe", "RPE"],
+                      ["tempo", "Tempo"],
+                      ["rest", "Rest"],
+                    ] as const
+                  ).map(([k, label]) => (
+                    <DropdownMenuCheckboxItem
+                      key={k}
+                      checked={cols[k]}
+                      disabled={!cols[k] && onCount >= MAX_COLS}
+                      onCheckedChange={(v) => {
+                        setCols((c) => ({ ...c, [k]: !!v }));
+                        setTouched((t) => ({ ...t, [k]: true }));
+                      }}
+                      onSelect={(e) => e.preventDefault()}
+                    >
+                      {label}
+                    </DropdownMenuCheckboxItem>
+                  ))}
             </DropdownMenuContent>
           </DropdownMenu>
           {/* KG / LBS beside the sessions it changes (20 Oct, Alex: it was in the programme's header); the shared
@@ -2365,10 +2409,10 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
 
         {dlg?.kind === "editCardio" && sessionById(dlg.sessionId)?.cardio.find((c) => c.id === dlg.cardioId) && (
           <EditCardioDialog
-            cardio={{ ...sessionById(dlg.sessionId)!.cardio.find((c) => c.id === dlg.cardioId)!, ...(pend(dlg.sessionId).cardioEdits[dlg.cardioId] ?? {}) }}
+            cardio={cardioView(sessionById(dlg.sessionId)!.cardio.find((c) => c.id === dlg.cardioId)!, pend(dlg.sessionId).cardioEdits[dlg.cardioId])}
             onSave={(v) => {
               const { sessionId, cardioId } = dlg;
-              patch(sessionId, (q) => ({ ...q, cardioEdits: { ...q.cardioEdits, [cardioId]: { ...(q.cardioEdits[cardioId] ?? {}), ...v } } }));
+              patch(sessionId, (q) => ({ ...q, cardioEdits: { ...q.cardioEdits, [cardioId]: mergeCardioEdit(q.cardioEdits[cardioId], v) } }));
               close();
             }}
           />

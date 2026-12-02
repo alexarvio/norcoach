@@ -31,6 +31,7 @@ const isUpload = (url: string) => url.startsWith("/uploads/") || /\.(mp4|mov|m4v
 export default function SwapExerciseDialog({
   exercise,
   targets,
+  cardioLine,
   suggestions,
   current,
   coach,
@@ -40,7 +41,11 @@ export default function SwapExerciseDialog({
   onClose,
 }: {
   exercise: { name: string; group: string };
-  targets: { sets: number; reps: string; rpe: number | null; time: string | null };
+  /** An exercise's targets (a cardio gives `cardioLine` instead). */
+  targets?: { sets: number; reps: string; rpe: number | null; time: string | null };
+  /** A cardio's own filled figures as its target line's parts (2 Dec: `cardioLineParts`), so a cardio that doesn't ask
+      Time never reads `1 × —`. */
+  cardioLine?: string[];
   /** In the coach's order; none, and the field is the only choice. */
   suggestions: SwapSuggestion[];
   /** The swap in place, when the pop-up is opened again. */
@@ -143,10 +148,12 @@ export default function SwapExerciseDialog({
   }, [showList]);
 
   const targetLine = useMemo(() => {
+    if (cardioLine) return cardioLine;
+    if (!targets) return [];
     const parts = [`${targets.sets} × ${targets.time ? targets.time : targets.reps || "—"}`];
     if (targets.rpe != null && !targets.time) parts.push(`RPE ${targets.rpe}`);
     return parts;
-  }, [targets]);
+  }, [targets, cardioLine]);
 
   return createPortal(
     <div className={`sw-overlay${closing ? " closing" : ""}`} role="presentation" onClick={close}>
@@ -169,10 +176,12 @@ export default function SwapExerciseDialog({
             </button>
           </header>
 
-          <div className="sw-targets">
-            <span className="sw-targets-label">Targets carry over</span>
-            <span className="sw-targets-val"><Bars parts={targetLine} /></span>
-          </div>
+          {targetLine.length > 0 && (
+            <div className="sw-targets">
+              <span className="sw-targets-label">Targets carry over</span>
+              <span className="sw-targets-val"><Bars parts={targetLine} /></span>
+            </div>
+          )}
 
           {list.length > 0 && (
             <div className="sw-block">

@@ -110,8 +110,10 @@ import {
   getPlanPhases,
   getWeightGoalViews,
   missedTargets,
+  coachCardioFieldSets,
   type MissedTarget,
 } from "../../lib/queries";
+import { cardioFieldsOf } from "../../lib/cardioFields";
 import { isAssisted } from "../../lib/progressRules";
 import { phaseCovers, phaseLastDay, phaseWeekIndex, phaseWeeks } from "../../lib/phases";
 import type { CardioMove, DraftProgram, Library, TrainingWeek } from "./training/TrainingDraft";
@@ -358,7 +360,18 @@ function trainingParts(coachId: number, clientId: number, params: { program?: st
         // Its cardio too, now that a week's copy carries it (20 Oct, Alex).
         [...cardioOf(d.id)]
           .sort((a, b) => a.order_index - b.order_index)
-          .map((c) => [shownText(c.name), shownText(c.time), shownText(c.distance), shownText(c.pace), shownText(c.incline), shownText(c.notes), (c.alternatives ?? []).map((x) => [shownText(x.name), shownText(x.note)])]),
+          .map((c) => [
+            shownText(c.name),
+            shownText(c.time),
+            shownText(c.distance),
+            shownText(c.pace),
+            shownText(c.incline),
+            shownText(c.notes),
+            (c.alternatives ?? []).map((x) => [shownText(x.name), shownText(x.note)]),
+            // Its own fields and their figures past the four (2 Dec): a copy carries them too.
+            cardioFieldsOf(c).map((f) => [f.key, f.label, f.unit]),
+            Object.entries(c.values ?? {}).filter(([, v]) => !!v).sort(([a], [b]) => a.localeCompare(b)),
+          ]),
       ]),
     );
     return {
@@ -577,7 +590,8 @@ function trainingParts(coachId: number, clientId: number, params: { program?: st
         missed: missedFor(a.id),
       };
     });
-    const cardio = cardioOf(d.id).map((c) => ({ id: c.id, name: c.name, time: c.time, pace: c.pace, incline: c.incline, distance: c.distance ?? "", notes: c.notes, done: ticked(c.id), swap: c.swap?.name ?? null, alternatives: (c.alternatives ?? []).map((a) => ({ name: a.name, note: a.note ?? "" })) }));
+    // Each row's own fields (2 Dec, Alex: app/lib/cardioFields.ts): a row from before, the four; any other field's figure in values.
+    const cardio = cardioOf(d.id).map((c) => ({ id: c.id, name: c.name, time: c.time, pace: c.pace, incline: c.incline, distance: c.distance ?? "", fields: cardioFieldsOf(c).map((f) => ({ ...f })), values: { ...(c.values ?? {}) }, notes: c.notes, done: ticked(c.id), swap: c.swap?.name ?? null, alternatives: (c.alternatives ?? []).map((a) => ({ name: a.name, note: a.note ?? "" })) }));
     const setsPlanned = rows.reduce((t, r) => t + setsDue({ sets: r.sets, sets_removed: r.removed }), 0);
     // A swapped exercise's sets still count as done for the session.
     const setsLogged = rows.reduce((t, r) => t + r.logged.length + (r.swapInfo?.sets.length ?? 0), 0);
@@ -681,6 +695,8 @@ function trainingParts(coachId: number, clientId: number, params: { program?: st
       bodyKg,
       gyms,
       allGyms,
+      // What each of the coach's cardio asks, by name (2 Dec): a new row of that name starts with it.
+      cardioFieldSets: sub("cardioFields", () => coachCardioFieldSets(clientId)),
       note: noteMeta ? { seen: noteMeta.seen, text: noteMeta.text, when: dayMonth(noteMeta.updatedAt) } : null,
     };
   };

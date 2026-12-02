@@ -20,6 +20,7 @@ import { getCatalogFood, searchCatalog, type CatalogFood } from "./foods/catalog
 import type { OffProduct } from "./foods/openfoodfacts";
 import type { LinkView, MessageLink } from "./messageLinks";
 import { coachIdOfClient } from "./tenancy";
+import { cardioFieldsOf, cleanCardioFields, isLegacyCardioKey, isSafeCardioKey, LEGACY_CARDIO_KEYS, MAX_CARDIO_FIGURE, withCardioUnit, type CardioFieldDef } from "./cardioFields";
 import { addInvoiceEvent, chargeTodosOf } from "./invoiceEvents";
 import { isStockCover, liveCover, PHASE_COVERS } from "./phaseCovers";
 import { coachCardOfClient, dropUnusedCoachCards, isCoachCardPicture } from "./coachCards";
@@ -1917,7 +1918,7 @@ export function copyProgramWeek(sr: SetRows, clientId: number, fromWeek: number,
     // checked above) and the source's prescription comes, without the client's swap.
     data.cardio_entries = (data.cardio_entries ?? []).filter((c) => c.program_day_id !== dest.id);
     for (const c of data.cardio_entries.filter((c) => c.program_day_id === src.id).sort((a, b) => a.order_index - b.order_index)) {
-      data.cardio_entries.push({ ...c, swap: undefined, id: allocId("cardio_entries"), program_day_id: dest.id });
+      data.cardio_entries.push({ ...c, ...cardioFieldsCopy(c), swap: undefined, id: allocId("cardio_entries"), program_day_id: dest.id });
     }
   }
   persist();
@@ -10295,7 +10296,7 @@ function copyProgramInto(fromId: number, toId: number) {
         }
       }
       for (const c of data.cardio_entries.filter((c) => c.program_day_id === day.id).sort((a, b) => a.order_index - b.order_index)) {
-        data.cardio_entries.push({ ...c, alternatives: c.alternatives ? c.alternatives.map((a) => ({ ...a })) : undefined, swap: undefined, id: allocId("cardio_entries"), program_day_id: copy.id });
+        data.cardio_entries.push({ ...c, ...cardioFieldsCopy(c), alternatives: c.alternatives ? c.alternatives.map((a) => ({ ...a })) : undefined, swap: undefined, id: allocId("cardio_entries"), program_day_id: copy.id });
       }
     }
   }
@@ -11701,7 +11702,7 @@ export function duplicateSession(sourceId: number, week: number, name?: string):
   const day: ProgramDay = { id: allocId("program_days"), client_id: source.client_id, week_number: week, day_of_week: nextFreeSlot(source.client_id, week), label: source.label || name?.trim().slice(0, 80) || `Session ${source.day_of_week}`, status: "published", free: true, copy_of: source.id };
   data.program_days.push(day);
   for (const wa of rows) data.workout_assignments.push({ ...copiedWeights(wa), sets_removed: undefined, warmup_sets: undefined, swap: undefined, swap_set_ids: undefined, id: allocId("workout_assignments"), program_day_id: day.id });
-  for (const c of cardio) data.cardio_entries.push({ ...c, swap: undefined, id: allocId("cardio_entries"), program_day_id: day.id });
+  for (const c of cardio) data.cardio_entries.push({ ...c, ...cardioFieldsCopy(c), swap: undefined, id: allocId("cardio_entries"), program_day_id: day.id });
   persist();
   return day.id;
 }
@@ -11763,16 +11764,20 @@ export function addFreeCardio(programDayId: number, name: string): CardioEntry |
 }
 
 /** A free session's cardio, as done: the numbers are the client's own, there being no plan. */
-export function setFreeCardio(cardioId: number, v: { time?: string; pace?: string; incline?: string; distance?: string }) {
+export function setFreeCardio(cardioId: number, v: Record<string, string | undefined>) {
   const data = getData();
   const row = (data.cardio_entries ?? []).find((c) => c.id === cardioId);
   const day = row ? data.program_days.find((pd) => pd.id === row.program_day_id) : undefined;
-  if (!row || !day?.free) return;
+  if (!row || !day?.free || !v || typeof v !== "object") return;
   const clip = (s: string | undefined) => String(s ?? "").trim().slice(0, 20);
-  if (v.time !== undefined) row.time = clip(v.time);
-  if (v.pace !== undefined) row.pace = clip(v.pace);
-  if (v.incline !== undefined) row.incline = clip(v.incline);
-  if (v.distance !== undefined) row.distance = clip(v.distance);
+  // Any field the row asks (2 Dec: a duplicate's rower asks Damper): the four to their columns, any other to `values`.
+  const asked = new Set(cardioFieldsOf(row).map((f) => f.key));
+  for (const [key, raw] of Object.entries(v)) {
+    if (raw === undefined || !asked.has(key)) continue;
+    const value = clip(raw);
+    if (isLegacyCardioKey(key)) row[key] = value;
+    else putCardioValue(row, key, value);
+  }
   persist();
 }
 
@@ -12592,7 +12597,7 @@ export function copyProgramDay(fromDayId: number, toDayId: number) {
   dropTicksOfEntries("w.remove.copyOver", dest.client_id, replacedCardio);
   data.cardio_entries = data.cardio_entries.filter((c) => c.program_day_id !== dest.id);
   for (const c of data.cardio_entries.filter((c) => c.program_day_id === src.id)) {
-    data.cardio_entries.push({ ...c, id: allocId("cardio_entries"), program_day_id: dest.id });
+    data.cardio_entries.push({ ...c, ...cardioFieldsCopy(c), id: allocId("cardio_entries"), program_day_id: dest.id });
   }
   persist();
 }
@@ -12754,16 +12759,136 @@ export function applyDayOrderToLaterWeeks(programDayId: number): number {
 export type DayFieldKey = "sets" | "reps" | "targetWeight" | "rpe" | "tempo" | "rest" | "distance" | "time" | "notes";
 export type DayFieldValues = Partial<Record<DayFieldKey, string>>;
 
+/** The old payload's keys for a cardio row (still taken): its name, the four first figures and its note. */
 export type CardioFieldKey = "name" | "time" | "pace" | "incline" | "distance" | "notes";
 export type CardioFieldValues = Partial<Record<CardioFieldKey, string>>;
+
+/**
+ * One cardio row's change in a day's payload (2 Dec, Alex: each cardio asks its own fields; app/lib/cardioFields.ts).
+ * - `fieldDefs`: the row's whole new list of fields, in order (cleaned with cleanCardioFields on the server). A field
+ *   no longer in it loses its figure (one of the four columns emptied, any other taken out of `values`). Left out, the
+ *   row keeps the list it has.
+ * - `figures`: figures by field key, any key the row asks (after `fieldDefs` is applied): `time`, `pace`, `incline`,
+ *   `distance` go to their columns, any other (`damper`, `own-…`) to `values`. Trimmed and cut to MAX_CARDIO_FIGURE;
+ *   on a row with its own list a bare number takes the field's unit (withCardioUnit). "" empties it. A key the row
+ *   doesn't ask is dropped.
+ * - `name`, `notes`: as before.
+ * - The old shape still works: `time`, `pace`, `incline`, `distance` as top-level keys are figures too (`figures` wins
+ *   on the same key).
+ * An added row is the same shape with a `name`; without `fieldDefs` (the old shape) it has no list of its own and asks
+ * the four, as every row did before.
+ */
+export type CardioRowChange = CardioFieldValues & {
+  fieldDefs?: CardioFieldDef[];
+  figures?: Record<string, string>;
+};
 export type CardioChanges = {
-  /** entry id -> changed fields. */
-  fields: Record<string, CardioFieldValues>;
+  /** entry id -> its change. */
+  fields: Record<string, CardioRowChange>;
   removed: number[];
-  added: Record<CardioFieldKey, string>[];
+  added: CardioRowChange[];
   /** Full order of the surviving cardio ids, or null if untouched. */
   order?: number[] | null;
 };
+
+/** A row's figures in a change, old shape and new together (`figures` wins), strings only. */
+function cardioChangeFigures(raw: CardioRowChange): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of LEGACY_CARDIO_KEYS) if (typeof raw[k] === "string") out[k] = raw[k]!;
+  if (raw.figures && typeof raw.figures === "object")
+    for (const [k, v] of Object.entries(raw.figures)) if (typeof v === "string" && k) out[k] = v;
+  return out;
+}
+
+/** A row's list of fields set by the coach: deep copied, the figures of fields it no longer asks gone, and stamped now
+    (`fields_at`), so a new row of that name starts from it (coachCardioRows). */
+function setCardioFieldList(row: CardioEntry, defs: CardioFieldDef[], at = new Date().toISOString()) {
+  const keys = new Set(defs.map((f) => f.key));
+  for (const k of LEGACY_CARDIO_KEYS) if (!keys.has(k) && row[k]) row[k] = "";
+  if (row.values) {
+    const kept = Object.fromEntries(Object.entries(row.values).filter(([k]) => keys.has(k)));
+    if (Object.keys(kept).length) row.values = kept;
+    else delete row.values;
+  }
+  row.fields = defs.map((f) => ({ ...f }));
+  row.fields_at = at;
+}
+
+/** A figure kept under `values` by its key, or taken out when emptied (never a key an object already has). */
+function putCardioValue(row: CardioEntry, key: string, value: string) {
+  if (!isSafeCardioKey(key)) return;
+  if (value) row.values = { ...(row.values ?? {}), [key]: value };
+  else if (row.values && Object.prototype.hasOwnProperty.call(row.values, key)) {
+    const rest = Object.fromEntries(Object.entries(row.values).filter(([k]) => k !== key));
+    if (Object.keys(rest).length) row.values = rest;
+    else delete row.values;
+  }
+}
+
+/** Figures written on a row: only fields it asks, trimmed and cut, a bare number its unit on a row with its own list. */
+function writeCardioFigures(row: CardioEntry, figures: Record<string, string>) {
+  const asked = cardioFieldsOf(row);
+  for (const [key, rawValue] of Object.entries(figures)) {
+    const def = asked.find((f) => f.key === key);
+    if (!def) continue;
+    let value = rawValue.trim().slice(0, MAX_CARDIO_FIGURE);
+    if (row.fields) value = withCardioUnit(value, def.unit).slice(0, MAX_CARDIO_FIGURE);
+    if (isLegacyCardioKey(key)) row[key] = value;
+    else putCardioValue(row, key, value);
+  }
+}
+
+/** A cardio row's change applied (name, note, its list of fields, then its figures). */
+function applyCardioRowChange(row: CardioEntry, raw: CardioRowChange, at?: string) {
+  if (typeof raw.name === "string") row.name = raw.name.trim();
+  if (typeof raw.notes === "string") row.notes = raw.notes.trim();
+  if (raw.fieldDefs !== undefined) {
+    const defs = cleanCardioFields(raw.fieldDefs);
+    if (defs) setCardioFieldList(row, defs, at);
+  }
+  writeCardioFigures(row, cardioChangeFigures(raw));
+}
+
+/** A copy of a cardio row's own fields and figures, never shared with the row it came from. Spread after the row
+    (`{ ...c, ...cardioFieldsCopy(c) }`): its `fields_at` is left behind, a copy not being the coach setting the list. */
+export function cardioFieldsCopy(c: Pick<CardioEntry, "fields" | "values">): Pick<CardioEntry, "fields" | "values" | "fields_at"> {
+  // Only what the row has, so a row from before stays one (no `fields` key on it at all).
+  return {
+    ...(c.fields ? { fields: c.fields.map((f) => ({ ...f })) } : {}),
+    ...(c.values ? { values: { ...c.values } } : {}),
+    fields_at: undefined,
+  };
+}
+
+/** The cardio rows a client's coach has set, every client of theirs: the lists the coach set latest first (`fields_at`),
+    then the rest newest first (by id); a rogue session's are the client's own and left out. */
+function coachCardioRows(clientId: number): CardioEntry[] {
+  const data = getData();
+  const coachId = coachIdOfClient(clientId);
+  const clientIds = new Set(coachId == null ? [clientId] : data.clients.filter((c) => c.coach_id === coachId).map((c) => c.id));
+  const dayIds = new Set(data.program_days.filter((d) => clientIds.has(d.client_id) && !d.free).map((d) => d.id));
+  return (data.cardio_entries ?? [])
+    .filter((c) => dayIds.has(c.program_day_id))
+    .sort((a, b) => (b.fields_at ?? "").localeCompare(a.fields_at ?? "") || b.id - a.id);
+}
+
+/** What each cardio of the coach asks, by its name in lower case: the list they set last for it (`fields_at`), else
+    its newest row's (a row from before fields, the four). The coach's Training tab starts a new row of that name with it (startingCardioFields). */
+export function coachCardioFieldSets(clientId: number): Record<string, CardioFieldDef[]> {
+  const out: Record<string, CardioFieldDef[]> = {};
+  for (const r of coachCardioRows(clientId)) {
+    const k = r.name.trim().toLowerCase();
+    if (k && !(k in out)) out[k] = cardioFieldsOf(r).map((f) => ({ ...f }));
+  }
+  return out;
+}
+
+/** The fields a row added through a day's payload asks: its own list when sent (the coach's Training tab always sends
+    one, startingCardioFields), else none: a row added the old way (the old admin's builder, its four top-level figures)
+    stays a row from before, the four, so its later Pace or Incline edits land as they always did. */
+function addedCardioFields(raw: CardioRowChange): CardioFieldDef[] | null {
+  return raw.fieldDefs !== undefined ? cleanCardioFields(raw.fieldDefs) : null;
+}
 
 export function getClientIdForCardio(entryId: number): number | null {
   const data = getData();
@@ -12876,6 +13001,10 @@ export function applyDayChanges(sr: SetRows, changes: DayChanges): { skipped: st
   const removedExerciseIds = removed
     .map((id) => data.workout_assignments.find((wa) => wa.id === id)?.exercise_id)
     .filter((x): x is number => typeof x === "number");
+
+  // The fields each added cardio asks, worked out once so every week's copy asks the same (none: the old shape, the four).
+  const addedCardioDefs = changes.cardio.added.map((add) => addedCardioFields(add ?? {}));
+  const cardioFieldsAt = new Date().toISOString();
 
   const applyTo = (day: ProgramDay, mirror: boolean) => {
     // Swaps, reps and weights typed in place: the weight rule reads the client's exercises again (runProgressPass).
@@ -13029,25 +13158,31 @@ export function applyDayChanges(sr: SetRows, changes: DayChanges): { skipped: st
     if (dropCardio.length) data.cardio_entries = data.cardio_entries.filter((c) => !dropCardio.includes(c.id));
     for (const [idStr, raw] of Object.entries(changes.cardio.fields)) {
       const target = cardioTarget(Number(idStr));
-      if (!target || target.program_day_id !== day.id) continue;
-      for (const k of ["name", "time", "pace", "incline", "distance", "notes"] as const) if (raw[k] != null) target[k] = raw[k]!.trim();
+      if (!target || target.program_day_id !== day.id || !raw || typeof raw !== "object") continue;
+      // Its name, note, list of fields and figures (2 Dec: the fields its own; a later week's twin takes the same list).
+      applyCardioRowChange(target, raw, cardioFieldsAt);
     }
-    for (const add of changes.cardio.added) {
-      const name = (add.name ?? "").trim();
-      if (!name) continue;
-      if (mirror && cardioRows().some((c) => c.name.trim().toLowerCase() === name.toLowerCase())) continue;
-      data.cardio_entries.push({
+    changes.cardio.added.forEach((add, i) => {
+      const name = (add?.name ?? "").trim();
+      if (!name) return;
+      if (mirror && cardioRows().some((c) => c.name.trim().toLowerCase() === name.toLowerCase())) return;
+      const row: CardioEntry = {
         id: allocId("cardio_entries"),
         program_day_id: day.id,
         name,
-        time: (add.time ?? "").trim(),
-        pace: (add.pace ?? "").trim(),
-        incline: (add.incline ?? "").trim(),
-        distance: (add.distance ?? "").trim(),
-        notes: (add.notes ?? "").trim(),
+        time: "",
+        pace: "",
+        incline: "",
+        distance: "",
+        notes: typeof add.notes === "string" ? add.notes.trim() : "",
         order_index: cardioRows().length,
-      });
-    }
+      };
+      // Every week's new row its own copy of the one list, set by the coach now; sent without one, a row from before.
+      const defs = addedCardioDefs[i];
+      if (defs) setCardioFieldList(row, defs, cardioFieldsAt);
+      writeCardioFigures(row, cardioChangeFigures(add));
+      data.cardio_entries.push(row);
+    });
     // The order the rows were dragged into; anything not in it (a row added
     // just now) follows. A later week follows the source day's sequence by
     // name, as its exercises follow by exercise.

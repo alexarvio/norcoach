@@ -4297,7 +4297,7 @@ export async function addFreeCardioAction(programDayId: number, name: string, on
 }
 
 /** What the client did on a free session's cardio: time, distance, pace, incline. */
-export async function setFreeCardioAction(cardioId: number, v: { time?: string; pace?: string; incline?: string; distance?: string }) {
+export async function setFreeCardioAction(cardioId: number, v: Record<string, string | undefined>) {
   const owner = getClientIdForCardio(Number(cardioId));
   if (owner == null || !(await canAccessClient(owner))) return;
   setFreeCardio(Number(cardioId), v);
@@ -4654,7 +4654,8 @@ export async function saveWorkoutAction(clientId: number, entries: unknown): Pro
         return went ? "done" : "stale";
       }
       case "cardioFigure": {
-        const field = e.field === "time" || e.field === "pace" || e.field === "incline" || e.field === "distance" ? e.field : null;
+        // Any field the cardio asks (2 Dec, its own list: cardioFieldsOf); setFreeCardio takes only those.
+        const field = typeof e.field === "string" && e.field.trim() ? e.field.trim().slice(0, 40) : null;
         if (cardio && field) setFreeCardio(cardio.id, { [field]: str(e.value, 40) });
         return "done";
       }

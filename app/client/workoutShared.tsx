@@ -10,6 +10,7 @@ import { Bar, Bars } from "./Bars";
 import { fmtWeight, planToDisplay, unitLabel } from "../lib/units";
 import { dayWords } from "../lib/clientDates";
 import type { PbBar } from "../lib/repTarget";
+import { LEGACY_CARDIO_KEYS, cardioFigure, cardioLineParts, cardioTargetFigures, type CardioFieldDef } from "../lib/cardioFields";
 
 // What the client's Training tab, a session's overview and the workout all
 // share: the shapes the server page hands over, the unit rules, and the
@@ -19,7 +20,9 @@ import type { PbBar } from "../lib/repTarget";
 
 export type SessionSet = { id: number; setNumber: number; weight: number | null; reps: number | null; rpe: number | null };
 /** swap: what the client did instead (the bike was taken); alternatives: what the coach offers. */
-export type SessionCardio = { id: number; name: string; time: string; pace: string; incline: string; distance: string; notes: string; done: boolean; swap: string | null; alternatives: { name: string; note: string | null }[] };
+/** fields: what it asks, in its order (2 Dec, app/lib/cardioFields.ts; a row from before the four), the four's figures in
+    their own columns as before and any other field's in `values` by its key. */
+export type SessionCardio = { id: number; name: string; time: string; pace: string; incline: string; distance: string; fields: CardioFieldDef[]; values: Record<string, string>; notes: string; done: boolean; swap: string | null; alternatives: { name: string; note: string | null }[] };
 export type LastSet = { setNumber: number; weight: number | null; reps: number | null; rpe: number | null };
 export type HistoryEntry = { date: string; gym: string | null; sets: LastSet[] };
 
@@ -290,7 +293,7 @@ export function CoachNote({ assignmentId, note }: { assignmentId: number | null;
 // (the coach's alternatives, or typed), which ticks it off too (28 Sep).
 export function CardioCard({ cardio, index, session, readOnly = false, coachName = "Coach", sessionLabel = null, position = null, free = false, nextName = null, request = null, onNext }: { /** The ⋯ menu asking for the substitute (9 Nov, Alex: Mark as done alone on the page). */ request?: { n: number } | null; cardio: SessionCardio; index: number; /** The session it is in, as the screen knows it: its saves are kept on the phone until sent (7 Nov, workoutOutbox.ts). */ session: { dayId: number; startedAt: string | null }; readOnly?: boolean; coachName?: string; /** The workout's eyebrow (19 Oct): the session, and which cardio of how many. */ sessionLabel?: React.ReactNode; position?: { n: number; total: number } | null; /** A free session's cardio (19 Oct): no targets; the client fills in what they did. */ free?: boolean; /** What comes after it, for the line on the way there. */ nextName?: string | null; /** On to what's next, as an exercise moves on once its last set is in (23 Oct, Alex: Done on a cardio stayed put). */ onNext?: (line?: string) => void }) {
   // Done, the swap and the figures as the outbox has them: shown at once, sent behind (7 Nov), so nothing waits on the signal.
-  const save = (c: { kind: "cardioDone"; done: boolean } | { kind: "cardioSwap"; name: string | null } | { kind: "cardioFigure"; field: "time" | "pace" | "incline" | "distance"; value: string }) =>
+  const save = (c: { kind: "cardioDone"; done: boolean } | { kind: "cardioSwap"; name: string | null } | { kind: "cardioFigure"; field: string; value: string }) =>
     enqueueWorkout({ ...c, cardioId: cardio.id, dayId: session.dayId, startedAt: session.startedAt });
   // Marked done: 1.4s, as an exercise's last set, then on to the next; taking it back in that time stays here.
   const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -316,10 +319,11 @@ export function CardioCard({ cardio, index, session, readOnly = false, coachName
       }, 1400);
     }
   };
-  // What was done, typed in (a free session): kept here, saved as each box is left.
-  const [did, setDid] = useState({ time: cardio.time, distance: cardio.distance, pace: cardio.pace, incline: cardio.incline });
-  const saveDid = (k: keyof typeof did) => {
-    if (did[k] !== cardio[k]) save({ kind: "cardioFigure", field: k, value: did[k] });
+  // What was done, typed in (a free session): kept here, a box a field the row asks, saved as each box is left.
+  const [did, setDid] = useState(() => cardioInputFigures(cardio));
+  const saveDid = (k: string) => {
+    const v = did[k] ?? "";
+    if (v !== cardioFigure(cardio, k)) save({ kind: "cardioFigure", field: k, value: v });
   };
   const [swapOpen, setSwapOpen] = useState(false);
   const [seenRequest, setSeenRequest] = useState(request?.n ?? 0);
@@ -352,16 +356,9 @@ export function CardioCard({ cardio, index, session, readOnly = false, coachName
       )}
       {free && (
         <div className="wo-cardio-did">
-          {(
-            [
-              ["time", "Minutes"],
-              ["distance", "Km"],
-              ["pace", "Km/h"],
-              ["incline", "Incline %"],
-            ] as const
-          ).map(([k, label]) => (
+          {cardioInputs(cardio).map(({ key: k, label, inputMode }) => (
             <label key={k} className="wo-cardio-field">
-              <input value={did[k]} onChange={(e) => setDid((d) => ({ ...d, [k]: e.target.value }))} onBlur={() => saveDid(k)} inputMode="decimal" placeholder="–" aria-label={label} disabled={readOnly} />
+              <input value={did[k] ?? ""} onChange={(e) => setDid((d) => ({ ...d, [k]: e.target.value }))} onBlur={() => saveDid(k)} inputMode={inputMode} placeholder="–" aria-label={label} disabled={readOnly} />
               <span>{label}</span>
             </label>
           ))}
@@ -384,7 +381,7 @@ export function CardioCard({ cardio, index, session, readOnly = false, coachName
       {swapOpen && (
         <SwapExerciseDialog
           exercise={{ name: cardio.name, group: "cardio" }}
-          targets={{ sets: 1, reps: "", rpe: null, time: cardio.time || null }}
+          cardioLine={cardioLineParts(cardio)}
           suggestions={cardio.alternatives.map((a, i) => ({ id: i, name: a.name, note: a.note, video: null }))}
           current={cardio.swap ? { libraryExerciseId: (() => { const i = cardio.alternatives.findIndex((a) => a.name === cardio.swap); return i >= 0 ? i : null; })(), name: cardio.swap } : null}
           coach={{ firstName: coachName, photo: null }}
@@ -488,12 +485,34 @@ export function targetColumns(t: { sets?: number | null; reps?: string | null; w
     ] as ([string, string] | null)[]
   ).filter((c): c is [string, string] => !!c);
 }
-export const cardioColumns = (c: SessionCardio) => targetColumns({ time: c.time, pace: c.pace, incline: c.incline, distance: c.distance });
+/** A cardio's targets as the band's columns (2 Dec, app/lib/cardioFields.ts): each field it asks, in its order, by its
+    label, only those filled in. A row from before asks Time, Pace, Incline, Distance, the columns it always had. */
+export const cardioColumns = (c: SessionCardio): [string, string][] => cardioTargetFigures(c);
+
+/** A row asking just the four, as every row from before: drawn as it always was. */
+export const asksTheFour = (c: SessionCardio) => c.fields.length === LEGACY_CARDIO_KEYS.length && c.fields.every((f, i) => f.key === LEGACY_CARDIO_KEYS[i]);
+
+/** What the client types on a rogue session's cardio: a box a field. The four keep the words and the order they had
+    (Minutes, Km, Km/h, Incline %); a row of its own fields its labels, with the unit after where it has one. */
+export function cardioInputs(c: SessionCardio): { key: string; label: string; inputMode: "decimal" | "text" }[] {
+  if (asksTheFour(c))
+    return [
+      { key: "time", label: "Minutes", inputMode: "decimal" },
+      { key: "distance", label: "Km", inputMode: "decimal" },
+      { key: "pace", label: "Km/h", inputMode: "decimal" },
+      { key: "incline", label: "Incline %", inputMode: "decimal" },
+    ];
+  // A field with a unit is a number; one without may be words (`8 × 500 m`), so the full keyboard.
+  return c.fields.map((f) => ({ key: f.key, label: f.unit ? `${f.label} ${f.unit}` : f.label, inputMode: f.unit ? "decimal" : "text" }));
+}
+/** Those boxes' figures as the row has them. */
+export const cardioInputFigures = (c: SessionCardio): Record<string, string> => Object.fromEntries(cardioInputs(c).map((i) => [i.key, cardioFigure(c, i.key)]));
 
 // The figures sized to the room they have (12 Nov, review of the band): the largest size up to 24px at which every
 // figure and its word fit their column, never cut and never hidden. The columns share the width evenly while that keeps
 // the figures at 16px or more; past that each column is as wide as it needs (`minmax(min-content, 1fr)`), down to
-// 14px, and only when even that won't go on one line do they take two rows (20px at most). A figure keeps 6px free on
+// 14px, and only when even that won't go on one line do they take two rows (20px at most), then three and on, as
+// many as it takes (2 Dec: a cardio's own fields, up to eight). A figure keeps 6px free on
 // its right (`.lw-target-v`), so two never run together (`3-1-1-0 2 min`). Measured from the figures as drawn, so a
 // coach's own words for a pace or a tempo fit as well as `10–12`.
 const FIG_MAX = 24;
@@ -519,7 +538,12 @@ export function fitTargetGrid(grid: HTMLElement): TargetFit | null {
     return { em: v ? Math.max(0, v.getBoundingClientRect().width / scale - pad) / at : 0, word: h ? h.getBoundingClientRect().width / scale : 0 };
   });
   const widest = Math.max(...items.map((i) => i.em)) || 1;
-  const rows = items.length > 1 ? [items.length, Math.ceil(items.length / 2)] : [1];
+  // One row, then two, then as many as it takes (2 Dec: a cardio may ask eight fields), each row `ceil(n / rows)` wide.
+  const rows: number[] = [];
+  for (let r = 1; r <= items.length; r++) {
+    const per = Math.ceil(items.length / r);
+    if (!rows.includes(per)) rows.push(per);
+  }
   for (const per of rows) {
     const room = width - (per - 1) * gap - 0.5;
     const needs = (size: number) => {
@@ -531,13 +555,14 @@ export function fitTargetGrid(grid: HTMLElement): TargetFit | null {
       }
       return sum;
     };
-    // Two rows are a taller band already, so their figures stop at 20px.
+    // Two rows or more are a taller band already, so their figures stop at 20px.
     const top = per === items.length ? FIG_MAX : FIG_TWO_ROWS;
     let size = Math.min(top, Math.max(FIG_EVEN, Math.floor(room / per / widest)));
     while (size >= FIG_MIN && needs(size) > room) size--;
     if (size >= FIG_MIN) return { size, per };
   }
-  return { size: FIG_MIN, per: Math.ceil(items.length / 2) };
+  // Not even a figure a row fits at 14px: a figure a row, as small as it goes.
+  return { size: FIG_MIN, per: 1 };
 }
 function useTargetFit(sig: string) {
   const grid = useRef<HTMLDivElement>(null);

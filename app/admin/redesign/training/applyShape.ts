@@ -48,7 +48,9 @@ export const changedWeeks = (p: ApplyPreview, lbs: boolean) => p.weeks.filter((w
 /**
  * How many changes an apply would carry forward, in the coach's unit (16 Nov, Alex: "wouldn't it make more sense to have
  * that count say the number of changes that will be applied"): each once, however many weeks it reaches. A change is an
- * exercise or cardio row added, removed, or with any of its figures or its note changed; a session added or renamed; a
+ * exercise or cardio row added, removed, or with any of its figures or its note changed (a cardio's own fields too, 2 Dec:
+ * a field put on or taken off is its `Fields` figure, a damper or interval its own figure, so each counts as that row's
+ * change); a session added or renamed; a
  * new order. Read off the confirm's own list, so what it leaves out (a weight the progression raised, a logged session
  * kept) is never counted. Only the weeks Apply can reach (`reach`, the later weeks that aren't over) count.
  */

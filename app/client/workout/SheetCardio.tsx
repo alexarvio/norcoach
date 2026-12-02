@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import { enqueueWorkout } from "../../components/workoutOutbox";
-import { cardioColumns, type SessionCardio } from "../workoutShared";
+import { cardioInputFigures, cardioInputs, type SessionCardio } from "../workoutShared";
+import { cardioFigure } from "../../lib/cardioFields";
 import ExerciseCoachNote from "../ExerciseCoachNote";
 import { MenuIcon } from "../WorkoutScreen";
 import { useOpenMessages } from "../CheckInContext";
 import SwapExerciseDialog from "./SwapExerciseDialog";
 import DoneCheck from "../../components/DoneCheck";
-import { BlockMenu, BlockRing, BlockTitle, ChatGlyph, FoldedLine, MoreGlyph, SwapRow, TargetLine, ToolButton, WsFold, targetParts, useBlockFold, useBlockMenu } from "./sheetParts";
+import { BlockMenu, BlockRing, BlockTitle, ChatGlyph, FoldedLine, MoreGlyph, SwapRow, TargetLine, ToolButton, WsFold, cardioParts, useBlockFold, useBlockMenu } from "./sheetParts";
 
 // One cardio on the workout sheet (15 Nov, Alex: docs/boards/workout-sheet-a-mockup.html): the block's head, the swap,
 // the target line, the coach's note, and Mark as done. As the pager's CardioCard (workoutShared.tsx) with the same saves
@@ -37,11 +38,14 @@ export default function SheetCardio({
   inView: boolean;
   blockRef: (el: HTMLElement | null) => void;
 }) {
-  const save = (c: { kind: "cardioDone"; done: boolean } | { kind: "cardioSwap"; name: string | null } | { kind: "cardioFigure"; field: "time" | "pace" | "incline" | "distance"; value: string }) =>
+  const save = (c: { kind: "cardioDone"; done: boolean } | { kind: "cardioSwap"; name: string | null } | { kind: "cardioFigure"; field: string; value: string }) =>
     enqueueWorkout({ ...c, cardioId: cardio.id, dayId: session.dayId, startedAt: session.startedAt });
-  const [did, setDid] = useState({ time: cardio.time, distance: cardio.distance, pace: cardio.pace, incline: cardio.incline });
-  const saveDid = (k: keyof typeof did) => {
-    if (did[k] !== cardio[k]) save({ kind: "cardioFigure", field: k, value: did[k] });
+  // What was done (a rogue session): a box a field the row asks, saved as each is left, under the field's key.
+  const inputs = cardioInputs(cardio);
+  const [did, setDid] = useState(() => cardioInputFigures(cardio));
+  const saveDid = (k: string) => {
+    const v = did[k] ?? "";
+    if (v !== cardioFigure(cardio, k)) save({ kind: "cardioFigure", field: k, value: v });
   };
   const [swapOpen, setSwapOpen] = useState(false);
   const menu = useBlockMenu();
@@ -56,10 +60,11 @@ export default function SheetCardio({
   // The fold (15 Nov, Alex): a second after Mark as done, to one line, as an exercise after its last tick.
   const fold = useBlockFold(done, () => own.current);
 
-  const parts = targetParts(cardioColumns(cardio));
+  const parts = cardioParts(cardio);
   const target = free ? null : cardio.swap ? <TargetLine guide parts={[...parts.slice(0, 1), `for ${cardio.name}`]} /> : <TargetLine parts={parts} />;
-  // The folded line's facts: what was filled in (a rogue session), else the planned figures it was done to; a swap none.
-  const foldFacts = free ? [did.time, did.distance].map((v) => v.trim()).filter(Boolean) : cardio.swap ? [] : parts.slice(0, 2);
+  // The folded line's facts: what was filled in (a rogue session; its first two boxes, Minutes and Km for the four), else
+  // the planned figures it was done to; a swap none.
+  const foldFacts = free ? inputs.slice(0, 2).map((i) => (did[i.key] ?? "").trim()).filter(Boolean) : cardio.swap ? [] : parts.slice(0, 2);
   // Swapped, the coach's note on the cardio it replaced goes, their note on the substitute shows (workoutShared.tsx :358).
   const note = (cardio.swap ? cardio.alternatives.find((a) => a.name === cardio.swap)?.note?.trim() : cardio.notes) || null;
 
@@ -104,17 +109,10 @@ export default function SheetCardio({
         {target}
         {free && (
           <div className="ws-cardio-did">
-            {(
-              [
-                ["time", "Minutes"],
-                ["distance", "Km"],
-                ["pace", "Km/h"],
-                ["incline", "Incline %"],
-              ] as const
-            ).map(([k, label]) => (
+            {inputs.map(({ key: k, label, inputMode }) => (
               <label key={k} className="ws-cardio-field">
                 <span>{label}</span>
-                <input value={did[k]} onChange={(e) => setDid((d) => ({ ...d, [k]: e.target.value }))} onBlur={() => saveDid(k)} inputMode="decimal" placeholder="–" aria-label={label} autoComplete="off" />
+                <input value={did[k] ?? ""} onChange={(e) => setDid((d) => ({ ...d, [k]: e.target.value }))} onBlur={() => saveDid(k)} inputMode={inputMode} placeholder="–" aria-label={label} autoComplete="off" />
               </label>
             ))}
           </div>
@@ -146,7 +144,7 @@ export default function SheetCardio({
       {swapOpen && (
         <SwapExerciseDialog
           exercise={{ name: cardio.name, group: "cardio" }}
-          targets={{ sets: 1, reps: "", rpe: null, time: cardio.time || null }}
+          cardioLine={parts}
           suggestions={cardio.alternatives.map((a, i) => ({ id: i, name: a.name, note: a.note, video: null }))}
           current={
             cardio.swap

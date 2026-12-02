@@ -1,3 +1,4 @@
+import type { CardioFieldDef } from "./cardioFields";
 import type { MessageLink } from "./messageLinks";
 import fs from "fs";
 import type { GoalTracking } from "./goalView";
@@ -474,6 +475,13 @@ export type CardioEntry = {
   swap?: { name: string; at: string };
   /** What the coach offers instead, each with an optional note. Names, as cardio is typed, not picked from the library. */
   alternatives?: { name: string; note: string | null }[];
+  /** What it asks, in order (2 Dec, Alex: a rower asks Damper, not Incline; app/lib/cardioFields.ts): absent on a row from
+      before, which asks the four above. The four keep their figures in their columns; any other field's is in `values`. */
+  fields?: CardioFieldDef[];
+  values?: Record<string, string>;
+  /** When the coach last set `fields` (ISO), so a new row of the same name starts from the list they set last. Never
+      copied with a row (a week copied is not the coach setting it). */
+  fields_at?: string;
 };
 
 /** The client ticked a cardio entry off. One row per entry; removing the

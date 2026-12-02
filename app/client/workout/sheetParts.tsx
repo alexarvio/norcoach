@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { useDismiss } from "../useDismiss";
 import { Bars } from "../Bars";
 import RingEdge from "../../components/RingEdge";
+import { cardioLineParts } from "../../lib/cardioFields";
+import type { SessionCardio } from "../workoutShared";
 
 // The small parts every block of the workout sheet shares (15 Nov, Alex: docs/boards/workout-sheet-a-mockup.html):
 // the screen the menus drop into, a block's round tools and its ⋯ menu, the target line and the swap's row.
@@ -251,6 +253,10 @@ export function targetParts(cols: [string, string][]): string[] {
   }
   return out;
 }
+
+/** A cardio's target line (2 Dec, Alex: A of docs/boards/cardio-fields-mockup.html): `cardioLineParts`, its figures in
+    the band's own words (cardioFigureWords), so the band and the line never read a different unit. */
+export const cardioParts = (c: SessionCardio): string[] => cardioLineParts(c);
 
 export function TargetLine({ parts, guide = false }: { parts: string[]; guide?: boolean }) {
   if (!parts.length) return null;

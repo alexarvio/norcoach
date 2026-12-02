@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { saveWorkoutAction, type WorkoutSaveResult } from "../lib/actions";
 import { newOnceKey } from "../lib/onceKey";
+import { isLegacyCardioKey, isSafeCardioKey } from "../lib/cardioFields";
 import { fresh, type SessionDay } from "../client/workoutShared";
 
 // Nothing logged in the gym is lost (7 Nov, Alex: "Build offline saving"; the website says "What they log is kept on the
@@ -18,7 +19,9 @@ import { fresh, type SessionDay } from "../client/workoutShared";
 // need signal. A coach's phone preview neither shows nor sends any of it; a coach in the client's own app sends as the
 // old actions let them (no notes, no chat note on the end). Two tabs on one client share the phone's copy (below).
 
-export type CardioField = "time" | "pace" | "incline" | "distance";
+/** A field's key on the cardio's row (2 Dec, app/lib/cardioFields.ts): one of the four with their own columns, or any
+    other the row asks (`damper`, `own-…`), kept in its `values`. */
+export type CardioField = string;
 
 type EntryBase = {
   /** Its address in the server's answer. */
@@ -638,7 +641,17 @@ export function applyWorkoutOutbox(days: SessionDay[], list: readonly WorkoutEnt
         const ci = d.cardio.findIndex((c) => c.id === e.cardioId);
         if (ci < 0) break;
         const c = d.cardio[ci];
-        const y = e.kind === "cardioDone" ? { ...c, done: e.done } : e.kind === "cardioSwap" ? { ...c, swap: e.name, done: e.name ? true : c.done } : { ...c, [e.field]: e.value };
+        // A figure of the four goes in its column, any other field's in `values` by its key.
+        const y =
+          e.kind === "cardioDone"
+            ? { ...c, done: e.done }
+            : e.kind === "cardioSwap"
+              ? { ...c, swap: e.name, done: e.name ? true : c.done }
+              : isLegacyCardioKey(e.field)
+                ? { ...c, [e.field]: e.value }
+                : isSafeCardioKey(e.field)
+                  ? { ...c, values: { ...c.values, [e.field]: e.value } }
+                  : c;
         next = { ...d, cardio: d.cardio.map((z, j) => (j === ci ? y : z)) };
         break;
       }

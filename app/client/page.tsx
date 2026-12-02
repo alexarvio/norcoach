@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "../lib/auth";
 import { touchPresence } from "../lib/presence";
 import { getData } from "../lib/db";
+import { cardioFieldsOf } from "../lib/cardioFields";
 import { fetchThread, type ChatThread } from "../lib/chat/rows";
 import { fetchClientNotes, type ClientNotes } from "../lib/notes/rows";
 import { fetchClientPageFood, noFoodRows, type FoodRows } from "../lib/food/rows";
@@ -874,7 +875,8 @@ function TrainingTab({
                 sessionNote: day.session_note ?? "",
                 questions: questionsForDay(day),
                 answers: Object.fromEntries(sessionAnswers(day).flatMap((a): [string, number | string][] => (a.text != null ? [[a.id, a.text]] : a.value != null ? [[a.id, a.value]] : []))),
-                cardio: listCardioForDay(day.id).map((c) => ({ id: c.id, name: c.name, time: c.time, pace: c.pace, incline: c.incline, distance: c.distance ?? "", notes: c.notes, done: isCardioDone(sr, c.id), swap: c.swap?.name ?? null, alternatives: c.alternatives ?? [] })),
+                // What it asks, in its order (2 Dec; a row from before the four), its other fields' figures copied.
+                cardio: listCardioForDay(day.id).map((c) => ({ id: c.id, name: c.name, time: c.time, pace: c.pace, incline: c.incline, distance: c.distance ?? "", fields: cardioFieldsOf(c).map((f) => ({ ...f })), values: { ...(c.values ?? {}) }, notes: c.notes, done: isCardioDone(sr, c.id), swap: c.swap?.name ?? null, alternatives: c.alternatives ?? [] })),
                 exercises: assignments.map((a) => ({
                   id: a.id,
                   name: a.exercise_name ?? "Exercise",
