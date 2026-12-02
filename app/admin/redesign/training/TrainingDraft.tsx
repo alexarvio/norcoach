@@ -2311,7 +2311,8 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                   </div>
                   <div className={`rd-colmenu-body ${colTab}`}>
                   {colTab === "exercise" ? (
-                  (
+                  <div className="rd-colmenu-grid" style={{ gridTemplateRows: "repeat(3, auto)" }}>
+                  {(
                     [
                       ["sets", "Sets"],
                       ["weight", "Weight"],
@@ -2334,7 +2335,8 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                     >
                       {label}
                     </DropdownMenuCheckboxItem>
-                  ))
+                  ))}
+                  </div>
                   ) : (
                   <CardioColumns
                     cols={ccols}

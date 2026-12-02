@@ -29,7 +29,7 @@ export default function CardioColumns({ cols, own, onChange }: { cols: CardioFie
   };
   return (
     <>
-      <div className="rd-colmenu-grid">
+      <div className="rd-colmenu-grid" style={{ gridTemplateRows: `repeat(${Math.ceil(offered.length / 2)}, auto)` }}>
       {offered.map((f) => (
         <DropdownMenuCheckboxItem
           key={f.key}

@@ -485,11 +485,14 @@ html:has(.rd-page) { overflow-y: scroll; scrollbar-gutter: stable; }
 /* Columns' two parts (2 Dec, Alex: the cardio fields are set here, once for the programme): a small caps head each, a
    field's unit grey on its right, and a line to add one of the coach's own under the cardio's. */
 .rd-colmenu { max-height: min(70vh, 560px); overflow-y: auto; width: 320px; }
-/* Exercises | Cardio one at a time (2 Dec, Alex: "so it's not this super long list"); the cardio's fields two across,
-   and both parts one height, so switching never moves the menu's edge. */
-.rd-colmenu-body { min-height: 274px; }
-.rd-colmenu-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2px; }
+/* Exercises | Cardio one at a time (2 Dec, Alex: "so it's not this super long list"), each part's fields two across,
+   down the left column first ("if there are 6 items, do 3 on the left side, 3 on the right side"; the rows are set
+   where it is drawn), the menu as short as its part. */
+.rd-colmenu-grid { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; column-gap: 2px; }
 .rd-colmenu-grid > * { min-width: 0; }
+/* The words on the capsule's middle (2 Dec, Alex: "are they centered completely inside the pill?"): the line box put
+   their capitals and small letters 0.4px high, so they come down half a pixel. */
+.rd-colmenu .rd-coltabs button { padding-top: 1px; }
 .rd-colmenu-unit { margin-left: auto; padding-left: 12px; font-size: 12px; font-weight: 500; color: #8b93a1; }
 .rd-colmenu-add { display: flex; align-items: center; gap: 8px; height: 34px; margin: 2px 0 0; padding: 0 10px; border-radius: 7px; color: #5b6474; font-size: 13.5px; font-weight: 600; }
 .rd-colmenu-add input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; font: inherit; color: #141a24; outline: none; }
