@@ -1,16 +1,19 @@
-/* One invoice as it prints (25 Sep), for the coach (admin/redesign/invoices/[id])
-   and the client (client/invoices/[id]). Prefix ivp-. On screen an A4 sheet on
-   the page's grey; printed, only the sheet. */
-.ivp { min-height: 100vh; padding: 20px 16px 60px; background: #eef1f5; font-family: var(--font-archivo), system-ui, sans-serif; color: #141a24; }
+/* One invoice as it prints, for the coach (admin/redesign/invoices/[id]) and the client (client/invoices/[id]). Prefix
+   ivp-. On screen an A4 sheet on the page's colour; printed, only the sheet. Since 2 Dec (Alex: A of
+   docs/boards/invoice-sheet-mockup.html) the sheet is our invoice page (app/invoice/[id]/invoice-page.css) on A4: the
+   coach's head, the paper rising over its foot, Archivo at 500 and 600, facts parted by the drawn bar, no navy. */
+.ivp { min-height: 100vh; padding: 20px 16px 60px; background: #f5f6f8; font-family: var(--font-archivo), Archivo, system-ui, sans-serif; font-weight: 500; color: #141a24; }
 .ivp-bar { display: flex; align-items: center; gap: 12px; max-width: 794px; margin: 0 auto 12px; }
 .ivp-state { flex: 1; font-size: 12.5px; font-weight: 600; color: #5b6474; }
-.ivp-btn { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border: 1px solid #dfe3e8; border-radius: 10px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: #1e3a6e; text-decoration: none; cursor: pointer; }
-.ivp-btn.primary { background: #1e3a6e; border-color: #1e3a6e; color: #fff; }
-.ivp-missing { max-width: 794px; margin: 0 auto 12px; padding: 10px 14px; border: 1px solid #f3d6c9; border-radius: 10px; background: #fdf3ee; font-size: 13px; color: #b8471f; box-sizing: border-box; }
-.ivp-missing a { color: #b8471f; font-weight: 700; }
+/* The bar's buttons (2 Dec): a back link in words, the white hairline pill, the ink (brand) one to print. */
+.ivp-btn { display: inline-flex; align-items: center; height: 36px; padding: 0 18px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dce1e8; font: inherit; font-size: 13.5px; font-weight: 600; color: #141a24; text-decoration: none; cursor: pointer; }
+.ivp-btn.primary { background: var(--brand, #141a24); box-shadow: none; color: var(--brand-ink, #fff); }
+.ivp-btn.back { margin-left: -8px; padding: 0 8px; background: none; box-shadow: none; }
+.ivp-missing { max-width: 794px; margin: 0 auto 12px; font-size: 13px; color: #b8471f; box-sizing: border-box; }
+.ivp-missing a { color: #b8471f; font-weight: 600; }
 /* The coach's page (16 Nov, Alex: the audit; admin design rules §1, §2): the admin's page colour, a ghost back link, the
-   state as the shared state pill (Not sent grey, Sent ink), Print the ink pill, 500 and 600 only, never navy; what
-   Settings lacks a short rust fact with its fix as the white hairline pill. The client's page keeps its own. */
+   state as the shared state pill (Not sent grey, Sent ink), Print the ink pill; what Settings lacks a short rust fact
+   with its fix as the white hairline pill. */
 .ivp.ivp-admin { background: #f4f7fc; }
 .ivp-admin .ivp-back { display: inline-flex; align-items: center; height: 34px; margin-left: -6px; padding: 0 8px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #141a24; text-decoration: none; }
 .ivp-admin .ivp-back:hover, .ivp-admin .ivp-back:focus-visible { outline: none; background: #f5f6f8; }
@@ -19,58 +22,86 @@
 /* Paid green, Overdue and Charge failed rust (26 Nov, Alex): the one state pill (docs/DESIGN-RULES-ADMIN.md §8). */
 .ivp-admin .ivp-statepill.good { box-shadow: inset 0 0 0 1px rgba(47, 122, 63, 0.35); color: #2f7a3f; }
 .ivp-admin .ivp-statepill.warn { box-shadow: inset 0 0 0 1px rgba(184, 71, 31, 0.35); color: #b8471f; }
-.ivp-admin .ivp-btn { height: 36px; padding: 0 18px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dce1e8; font-size: 13.5px; font-weight: 600; color: #141a24; }
-.ivp-admin .ivp-btn.primary { background: #141a24; box-shadow: none; color: #fff; }
-.ivp-admin .ivp-missing { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 13px; font-weight: 500; color: #b8471f; }
+.ivp-admin .ivp-missing { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .ivp-admin .ivp-missing a.ivp-fix { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dce1e8; font-weight: 600; color: #141a24; text-decoration: none; }
 
-.ivp-sheet { box-sizing: border-box; width: 100%; max-width: 794px; min-height: 1123px; margin: 0 auto; padding: 64px 64px 48px; background: #fff; box-shadow: 0 16px 40px -20px rgba(8, 31, 92, 0.3); display: flex; flex-direction: column; font-size: 13px; line-height: 1.5; color: #313851; }
-.ivp-head { display: flex; justify-content: space-between; gap: 32px; }
-.ivp-from { display: flex; flex-direction: column; }
-.ivp-seller { margin-bottom: 4px; font-size: 18px; font-weight: 800; color: #1e3a6e; }
-.ivp-title { text-align: right; }
-.ivp-title h1 { margin: 0 0 10px; font-size: 30px; font-weight: 800; letter-spacing: -0.01em; color: #141a24; }
-.ivp-title dl, .ivp-totals { display: grid; grid-template-columns: auto auto; gap: 3px 18px; margin: 0; justify-content: end; }
-.ivp-title dt, .ivp-totals dt { color: #8b93a1; font-weight: 600; }
-.ivp-title dd, .ivp-totals dd { margin: 0; text-align: right; font-weight: 700; color: #141a24; font-variant-numeric: tabular-nums; }
-.ivp-to { display: flex; flex-direction: column; margin: 40px 0 28px; }
-.ivp-to small, .ivp-pay small { margin-bottom: 4px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #8b93a1; }
-.ivp-to b { font-size: 15px; color: #141a24; }
-.ivp-lines { width: 100%; border-collapse: collapse; }
-.ivp-lines th { padding: 8px 0; border-bottom: 2px solid #1e3a6e; font-size: 10.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #1e3a6e; text-align: left; }
-.ivp-lines td { padding: 10px 0; border-bottom: 1px solid #eceff3; vertical-align: top; }
-.ivp-lines .n { text-align: right; padding-left: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ivp-totals { margin-top: 16px; }
-.ivp-totals .grand { padding-top: 6px; border-top: 1px solid #dfe3e8; font-size: 16px; font-weight: 800; color: #141a24; }
-.ivp-small { margin: 8px 0 0; font-size: 12px; color: #8b93a1; text-align: right; }
-.ivp-note { margin: 28px 0 0; white-space: pre-wrap; }
-.ivp-pay { display: flex; flex-direction: column; margin-top: 32px; padding: 14px 16px; border-radius: 10px; background: #f4f7fc; }
-.ivp-pay p { margin: 0; }
-.ivp-pay .ivp-small { text-align: left; }
-.ivp-foot { margin-top: auto; padding-top: 32px; font-size: 11.5px; color: #8b93a1; text-align: center; }
-.ivp-foot p { margin: 0 0 4px; white-space: pre-wrap; }
+/* ---- The sheet: an A4 page, 794 × 1123 at 96dpi. */
+.ivp-sheet { --ink: #141a24; --body: #3a4250; --faint: #8b93a1; box-sizing: border-box; width: 100%; max-width: 794px; min-height: 1123px; margin: 0 auto; background: #fff; box-shadow: 0 24px 50px -24px rgba(16, 24, 40, 0.3); display: flex; flex-direction: column; overflow: hidden; font-size: 14px; line-height: 20px; color: var(--body); }
+.ivp-sheet *, .ivp-sheet *::before, .ivp-sheet *::after { box-sizing: border-box; }
+.ivp-small { display: block; font-size: 10.5px; line-height: 14px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #98a2b3; }
+
+/* The coach's head, kept in its colour when printed. */
+.ivp-dark { position: relative; overflow: hidden; padding: 48px 64px 86px; background: var(--brand, #1c1c1e); color: var(--brand-ink, #fff); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ivp-dark::before { content: ""; position: absolute; right: -110px; top: -40px; width: 330px; height: 330px; background: var(--brand-ink, #fff); opacity: 0.13; pointer-events: none; -webkit-mask: var(--bg-mark, url("/brand/mark.svg")) center / contain no-repeat; mask: var(--bg-mark, url("/brand/mark.svg")) center / contain no-repeat; }
+.ivp-sheet:not([style*="--bg-mark"]) .ivp-dark::before { opacity: 0.07; }
+.ivp-label { position: relative; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.62; font-variant-numeric: tabular-nums; }
+.ivp-business { position: relative; margin-top: 12px; font-size: 30px; line-height: 36px; font-weight: 600; }
+.ivp-coach { position: relative; margin-top: 4px; font-size: 15px; opacity: 0.62; }
+
+.ivp-paper { position: relative; flex: 1; display: flex; flex-direction: column; margin-top: -28px; padding: 40px 64px 0; border-radius: 28px 28px 0 0; background: #fff; }
+.ivp-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.ivp-amount { display: flex; align-items: center; gap: 14px; margin-top: 6px; font-size: 46px; line-height: 52px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ivp-amount.paid { color: #2f7a3f; }
+.ivp-amount.paid .done-check { color: #2f7a3f; }
+.ivp-amount.refunded { color: var(--faint); }
+.ivp-dates { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; line-height: 22px; color: var(--faint); font-variant-numeric: tabular-nums; text-align: right; }
+.ivp-dates b { font-weight: 600; color: var(--ink); }
+.ivp-dates .ivp-late, .ivp-dates .ivp-late b { color: #b8471f; }
+
+.ivp-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 40px; }
+.ivp-party { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.ivp-party .ivp-small { margin-bottom: 8px; }
+.ivp-party b { margin-bottom: 2px; font-size: 15px; font-weight: 600; color: var(--ink); }
+
+.ivp-lines { margin-top: 40px; }
+.ivp-line { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 12px 0; font-size: 15px; }
+.ivp-line > span { min-width: 0; }
+.ivp-line small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ivp-line > b { flex: none; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ivp-sums { margin-top: 8px; padding-top: 8px; }
+.ivp-sum { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; font-size: 13.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ivp-sum b { font-weight: 500; color: var(--body); }
+.ivp-sum.total { padding-top: 10px; font-size: 17px; color: var(--ink); }
+.ivp-sum.total b { font-weight: 600; color: var(--ink); }
+.ivp-taxnote { margin: 6px 0 0; font-size: 12.5px; color: var(--faint); text-align: right; }
+.ivp-note { margin: 28px 0 0; font-size: 14px; color: var(--body); white-space: pre-wrap; }
+
+/* The bank transfer, or once paid the payment: a soft grey well, a row a fact. */
+.ivp-well { margin-top: 36px; padding: 20px 24px 14px; border-radius: 18px; background: #f5f6f8; -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; }
+.ivp-wellhead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ivp-row { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; font-size: 14px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ivp-row b { font-weight: 600; color: var(--ink); text-align: right; overflow-wrap: anywhere; }
+.ivp-words { margin: 6px 0 4px; font-size: 14px; color: var(--body); white-space: pre-line; }
+
+.ivp-foot { margin-top: auto; padding: 40px 0 34px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.ivp-foot p { margin: 0; }
+.ivp-footer { font-size: 12.5px; color: var(--faint); white-space: pre-wrap; }
+.ivp-regs { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.ivp-powered { display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #98a2b3; }
+.ivp-powered .nc-logo { font-size: 10px; color: #98a2b3; }
 
 @media (max-width: 700px) {
-  .ivp-sheet { min-height: 0; padding: 28px 20px; }
-  .ivp-head { flex-direction: column; }
-  .ivp-title { text-align: left; }
-  .ivp-title dl { justify-content: start; }
+  .ivp-sheet { min-height: 0; border-radius: 20px; }
+  .ivp-dark { padding: 26px 22px 54px; }
+  .ivp-business { font-size: 22px; line-height: 28px; }
+  .ivp-paper { padding: 26px 22px 0; }
+  .ivp-top { flex-direction: column; align-items: flex-start; }
+  .ivp-amount { font-size: 38px; line-height: 44px; }
+  .ivp-dates { align-items: flex-start; text-align: left; }
+  .ivp-parties { grid-template-columns: 1fr; gap: 24px; margin-top: 28px; }
+  .ivp-lines { margin-top: 28px; }
+  .ivp-well { padding: 18px 18px 12px; }
 }
 @page { size: A4; margin: 0; }
 @media print {
-  .ivp { padding: 0; background: #fff; }
-  .ivp-bar, .ivp-missing { display: none; }
-  .ivp-sheet { max-width: none; min-height: 297mm; box-shadow: none; }
-  /* The admin's look is two classes deep: printed, it is the client's white sheet alone. */
-  .ivp.ivp-admin { background: #fff; }
-  .ivp-admin .ivp-missing { display: none; }
+  .ivp, .ivp.ivp-admin { padding: 0; background: #fff; }
+  .ivp-bar, .ivp-missing, .ivp-paybar, .ivp-thanks { display: none !important; }
+  .ivp-sheet { max-width: none; min-height: 297mm; box-shadow: none; border-radius: 0; }
 }
-.ivp-pay .ivp-bank { margin-top: 4px; font-variant-numeric: tabular-nums; }
-.ivp-pre { white-space: pre-wrap; }
 
-/* Paying online (client only): a bar over the sheet with the total and Pay. */
-.ivp-paybar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 794px; margin: 0 auto 12px; padding: 12px 14px 12px 18px; border: 1px solid #dfe3e8; border-radius: 14px; background: #fff; box-sizing: border-box; font-size: 13.5px; color: #5b6474; }
-.ivp-paybar b { font-size: 17px; font-weight: 800; color: #141a24; font-variant-numeric: tabular-nums; }
+/* Paying online (client only): a bar over the sheet with the total and Pay, the brand pill. */
+.ivp-paybar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 794px; margin: 0 auto 12px; padding: 12px 14px 12px 18px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px #e1e5eb; box-sizing: border-box; font-size: 13.5px; color: #8b93a1; }
+.ivp-paybar b { font-size: 17px; font-weight: 600; color: #141a24; font-variant-numeric: tabular-nums; }
 .ivp-pay-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .ivp-pay-btn { height: 40px; padding: 0 20px; font-size: 14px; }
 .ivp-pay-btn:disabled { opacity: 0.6; cursor: default; }
@@ -84,5 +115,5 @@
 .ivp-auto input:checked::after { opacity: 1; }
 .ivp-auto small { display: block; margin-top: 2px; font-size: 12px; color: #8b93a1; }
 @media (prefers-reduced-motion: reduce) { .ivp-auto input { transition: none; } }
-.ivp-thanks { max-width: 794px; margin: 0 auto 12px; padding: 10px 14px; border: 1px solid #9fd3bb; border-radius: 10px; background: #dff3ea; font-size: 13px; font-weight: 600; color: #1b7a4b; box-sizing: border-box; }
-@media print { .ivp-paybar, .ivp-thanks { display: none; } }
+/* After paying (the way back from Stripe): words alone, green once paid. */
+.ivp-thanks { max-width: 794px; margin: 0 auto 12px; font-size: 13.5px; font-weight: 600; color: #2f7a3f; box-sizing: border-box; }
