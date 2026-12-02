@@ -15,7 +15,6 @@ import SwipeToEnd from "./SwipeToEnd";
 import FreeAddPage from "./FreeAddPage";
 import ExerciseMarks from "./ExerciseMarks";
 import { SwapLibrary } from "./workout/SwapExerciseDialog";
-import { Bars } from "./Bars";
 import RingEdge from "../components/RingEdge";
 import type { LibraryPick, WeightUnit } from "./workoutShared";
 import {
@@ -37,21 +36,20 @@ import {
 // with one exercise per page (then the cardio, then the wrap-up), and a dock
 // with the rest timer. The clock is the server's started_at against now, so
 // it survives a reload, the app going to the background and a trip back to
-// the overview. Opened again from a finished session (editing), the sets
-// change as they would live and the wrap up has Save changes in place of
-// the swipe; the session keeps its date and time.
+// the overview.
 
 const PAGE_KEY = "ironline.client.workout-page";
 type Page = { kind: "exercise"; index: number } | { kind: "cardio"; index: number } | { kind: "add" } | { kind: "wrap" };
 const NO_LIBRARY: LibraryPick[] = [];
 
 // This start's page alone (16 Nov, Alex): a session discarded and started again opens on its first page.
-function readPage(dayId: number, startedAt: string | null, editing: boolean): number | null {
+function readPage(dayId: number, startedAt: string | null): number | null {
   try {
     const raw = window.sessionStorage.getItem(PAGE_KEY);
     if (!raw) return null;
+    // `editing` is from the old Edit workout: a page kept while editing is never read.
     const v = JSON.parse(raw) as { dayId: number; startedAt?: string | null; index: number; editing?: boolean };
-    return v.dayId === dayId && (v.startedAt ?? null) === startedAt && !!v.editing === editing ? v.index : null;
+    return v.dayId === dayId && (v.startedAt ?? null) === startedAt && !v.editing ? v.index : null;
   } catch {
     return null;
   }
@@ -59,7 +57,6 @@ function readPage(dayId: number, startedAt: string | null, editing: boolean): nu
 
 export default function WorkoutScreen({
   day,
-  editing = false,
   gymId,
   onPickGym,
   coachName,
@@ -71,7 +68,6 @@ export default function WorkoutScreen({
   onBack,
   onEnded,
   onDiscarded,
-  onEdited,
   library,
   onAddExercise,
 }: {
@@ -82,8 +78,6 @@ export default function WorkoutScreen({
   library?: LibraryPick[];
   onAddExercise?: (pick: { exerciseId: number | null; name: string; group: string }) => Promise<number | null>;
   day: SessionDay;
-  /** A finished session opened again to correct it. */
-  editing?: boolean;
   gymId: number | null;
   onPickGym: (gym: GymOption) => void;
   coachName: string;
@@ -96,14 +90,12 @@ export default function WorkoutScreen({
   /** The session was ended: back to the tab with the saved toast. */
   onEnded: () => void;
   onDiscarded: () => void;
-  /** Editing: the changes were saved. */
-  onEdited?: () => void;
 }) {
   const pages: Page[] = [
     ...day.exercises.map((_, index) => ({ kind: "exercise", index }) as Page),
     ...day.cardio.map((_, index) => ({ kind: "cardio", index }) as Page),
     // A free session (19 Oct): its "Add an exercise" page after what it has so far.
-    ...(day.free && !editing && onAddExercise ? [{ kind: "add" } as Page] : []),
+    ...(day.free && onAddExercise ? [{ kind: "add" } as Page] : []),
     { kind: "wrap" },
   ];
   const firstPage = () => {
@@ -150,13 +142,13 @@ export default function WorkoutScreen({
   useEffect(() => {
     // A link to an exercise wins over the page last looked at (24 Oct, Alex: a link lands on its thing).
     const linked = focusExercise != null ? day.exercises.findIndex((e) => e.id === focusExercise) : -1;
-    const t = setTimeout(() => jumpTo(linked >= 0 ? linked : readPage(day.key, day.startedAt ?? null, editing) ?? (editing ? 0 : firstPage()), true), 0);
+    const t = setTimeout(() => jumpTo(linked >= 0 ? linked : readPage(day.key, day.startedAt ?? null) ?? firstPage(), true), 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on opening
   }, []);
-  // The pill's Finish (19 Nov, Alex: C): after the opening's jump, onto the wrap-up; never ending it, never when editing.
+  // The pill's Finish (19 Nov, Alex: C): after the opening's jump, onto the wrap-up; never ending it.
   useEffect(() => {
-    if (!openFinish || editing || day.endedAt) return;
+    if (!openFinish || day.endedAt) return;
     const t = setTimeout(() => {
       jumpTo(pages.length - 1, true);
       onFinishOpened?.();
@@ -172,14 +164,14 @@ export default function WorkoutScreen({
   };
   useEffect(() => {
     try {
-      window.sessionStorage.setItem(PAGE_KEY, JSON.stringify({ dayId: day.key, startedAt: day.startedAt ?? null, index: page, editing }));
+      window.sessionStorage.setItem(PAGE_KEY, JSON.stringify({ dayId: day.key, startedAt: day.startedAt ?? null, index: page }));
     } catch {}
-  }, [day.key, day.startedAt, page, editing]);
+  }, [day.key, day.startedAt, page]);
 
   // The clock.
   const ended = day.endedAt != null;
-  // The wrap up's answers and note lock once it is ended, unless editing.
-  const locked = ended && !editing;
+  // The wrap up's answers and note lock once it is ended.
+  const locked = ended;
 
   // Dock: the rest timer, restarted on a ticked set when the client wants that.
   const current = pages[Math.min(page, pages.length - 1)];
@@ -219,6 +211,10 @@ export default function WorkoutScreen({
   // The exercise on screen, for the menu's note / warm-up / swap and the chat.
   const currentEx = current.kind === "exercise" ? day.exercises[current.index] : null;
   const currentCardio = current.kind === "cardio" ? day.cardio[current.index] : null;
+  // Continued from finished (2 Dec, Alex: Continue workout): it was a whole workout once, so it is never discarded, and
+  // its ⋯ shows only while something else is in it.
+  const continued = (day.pausedMs ?? 0) > 0;
+  const hasMenu = !continued || day.gyms.length > 0 || !!currentEx || (!!currentCardio && !day.free);
   const [request, setRequest] = useState<(ExerciseRequest & { page: number }) | null>(null);
   const ask = (kind: ExerciseRequest["kind"]) => {
     setMenuOpen(false);
@@ -265,14 +261,6 @@ export default function WorkoutScreen({
     dropKeptNote();
     setTimeout(onEnded, 900);
   };
-  // Editing: the note and answers saved, ended_at given back as it was.
-  const saveEdit = () => {
-    if (ending) return;
-    setEnding(true);
-    enqueueWorkout({ kind: "end", note, answers: answerList(), endAt: day.endedAt ?? new Date().toISOString(), edit: true, ...session });
-    dropKeptNote();
-    onEdited?.();
-  };
   const discard = () => {
     setMenuOpen(false);
     if (!window.confirm(`Discard ${day.title}? Logged sets will be deleted.`)) return;
@@ -297,16 +285,14 @@ export default function WorkoutScreen({
           <ChatIcon />
         </button>
       )}
-      {/* Editing, nothing to put in it on a cardio or the wrap up without gyms. */}
-      {/* No ⋯ over an empty menu (19 Oct, Alex: a blank white box): editing has no Discard, a free session no Change gym, the wrap up no exercise. */}
-      {!(editing && !ex && day.gyms.length === 0) && (
-      <button type="button" className={cls} onClick={toggleMenu} aria-label="More" aria-expanded={menuOpen}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none" />
-          <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none" />
-          <circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none" />
-        </svg>
-      </button>
+      {hasMenu && (
+        <button type="button" className={cls} onClick={toggleMenu} aria-label="More" aria-expanded={menuOpen}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none" />
+            <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none" />
+            <circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
       )}
     </>
   );
@@ -359,7 +345,7 @@ export default function WorkoutScreen({
     <div ref={screenRef} className="app-layer app-layer-push wo-screen" role="dialog" aria-label={`${day.title} workout`}>
       <header className="wo-head">
         <div className="wo-head-row">
-          <button data-back type="button" className="wo-head-btn" onClick={() => (ended || editing || window.confirm("Leave workout? Your sets are saved.") ? onBack() : undefined)} aria-label="Back">
+          <button data-back type="button" className="wo-head-btn" onClick={() => (ended || window.confirm("Leave workout? Your sets are saved.") ? onBack() : undefined)} aria-label="Back">
             <ChevronLeftIcon />
           </button>
           {/* The gym and the live clock in one ink capsule (15 Oct), the only dark thing up here; a tap switches gym. Its
@@ -371,14 +357,14 @@ export default function WorkoutScreen({
             onClick={(e) => day.gyms.length > 0 && (gymId == null ? setGymOpen(true) : toggleGymDrop(e))}
             aria-expanded={gymDrop ? true : undefined}
             disabled={day.gyms.length === 0}
-            aria-label={`${gymName ?? (editing ? `Editing ${day.title}` : day.title)}${day.gyms.length > 0 ? ". Switch gym" : ""}`}
+            aria-label={`${gymName ?? day.title}${day.gyms.length > 0 ? ". Switch gym" : ""}`}
           >
             {gym && (
               <span className="wo-pill-face" style={{ background: gymColor(gym.color).hex }} aria-hidden="true">
                 <BadgeFace name={gym.name} logo={gym.logo} />
               </span>
             )}
-            <span className="wo-pill-gym">{gymName ?? (editing ? <Bars parts={["Editing", day.title]} /> : day.gyms.length > 0 ? "Pick a gym" : day.title)}</span>
+            <span className="wo-pill-gym">{gymName ?? (day.gyms.length > 0 ? "Pick a gym" : day.title)}</span>
             {day.gyms.length > 0 && (
               <svg className="wo-pill-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                 <path vectorEffect="non-scaling-stroke" d="m6 9 6 6 6-6" />
@@ -386,7 +372,7 @@ export default function WorkoutScreen({
             )}
             <span className="wo-pill-clock">
               <i className="wo-pill-dot" aria-hidden="true" />
-              <ElapsedClock startedAt={day.startedAt} endedAt={day.endedAt} />
+              <ElapsedClock startedAt={day.startedAt} endedAt={day.endedAt} pausedMs={day.pausedMs} />
             </span>
           </button>
           {/* On an exercise the chat and ⋯ sit by its name (ExercisePage's
@@ -489,16 +475,14 @@ export default function WorkoutScreen({
                   {currentCardio.swap ? "Change today's substitute" : "Substitute today"}
                 </button>
               )}
-              {/* Editing a finished session: no Discard, it is kept. */}
-              {!editing && (
-                <>
-                  {/* The line only between something and Discard (19 Oct): alone, Discard has none over it. */}
-                  {(day.gyms.length > 0 || currentEx || (currentCardio && !day.free)) && <div className="wo-menu-divider" />}
-                  <button type="button" role="menuitem" className="wo-menu-row ico danger" onClick={discard}>
-                    <MenuIcon kind="discard" />
-                    Discard session
-                  </button>
-                </>
+              {/* The line only between something and Discard (19 Oct): alone, Discard has none over it. */}
+              {/* A session continued (2 Dec, Alex) was finished once: no Discard, which would throw that workout away. */}
+              {!continued && (day.gyms.length > 0 || currentEx || (currentCardio && !day.free)) && <div className="wo-menu-divider" />}
+              {!continued && (
+                <button type="button" role="menuitem" className="wo-menu-row ico danger" onClick={discard}>
+                  <MenuIcon kind="discard" />
+                  Discard session
+                </button>
               )}
             </div>
           </>
@@ -514,7 +498,7 @@ export default function WorkoutScreen({
                 index={p.index + 1}
                 total={day.exercises.length}
                 session={session}
-                sessionLabel={editing ? <Bars parts={["Editing", day.title]} /> : day.title}
+                sessionLabel={day.title}
                 gymId={gymId}
                 coachName={coachName}
                 coachPhoto={coachPhoto}
@@ -549,9 +533,9 @@ export default function WorkoutScreen({
                   index={day.exercises.length + p.index + 1}
                   session={session}
                   coachName={coachName}
-                  sessionLabel={editing ? <Bars parts={["Editing", day.title]} /> : day.title}
+                  sessionLabel={day.title}
                   position={{ n: p.index + 1, total: day.cardio.length }}
-                  free={!!day.free && !editing}
+                  free={!!day.free}
                   // On to what's next once it's done, as an exercise does (23 Oct, Alex).
                   nextName={goesToName(i)}
                   request={request?.page === i ? request : null}
@@ -654,14 +638,10 @@ export default function WorkoutScreen({
         </div>
       )}
       {/* The bottom bar (13 Oct): the rest timer alone. Exercises move on by themselves, and a swipe goes either way.
-          On the wrap up (19 Oct, Alex) there is nothing to rest for: the swipe to end takes its place, or Save when editing. */}
+          On the wrap up (19 Oct, Alex) there is nothing to rest for: the swipe to end takes its place. */}
       <div className={`wo-dock${current.kind === "wrap" ? " end" : ""}`}>
         {current.kind !== "wrap" ? (
           <RestTimerDock />
-        ) : editing ? (
-          <button type="button" className="wo-save-edit" onClick={saveEdit} disabled={ending}>
-            {ending ? "Saving…" : "Save changes"}
-          </button>
         ) : (
           <SwipeToEnd onEnd={end} done={ended} />
         )}

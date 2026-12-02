@@ -4236,7 +4236,7 @@ export async function saveProgramWorkoutQuestionsAction(programId: number, quest
 }
 
 /** A finished session back in progress (13 Nov, Alex). Needs signal, as a rogue session does. */
-export async function reopenSessionAction(programDayId: number): Promise<{ ok: true } | { ok: false; other?: string }> {
+export async function reopenSessionAction(programDayId: number): Promise<{ ok: true; pausedMs: number } | { ok: false; other?: string }> {
   const owner = clientIdForProgramDay(Number(programDayId));
   if (owner == null || !(await canAccessClient(owner))) return { ok: false };
   const r = reopenSession(Number(programDayId));
@@ -4680,7 +4680,9 @@ export async function saveWorkoutAction(clientId: number, entries: unknown): Pro
         const answers = (Array.isArray(e.answers) ? e.answers : [])
           .slice(0, 50)
           .map((a: { id?: unknown; value?: unknown }) => ({ id: str(a?.id, 40), value: typeof a?.value === "number" || typeof a?.value === "string" ? (a.value as number | string) : null }));
-        // An edit keeps the end the session has; a live end is when it was swiped, on the phone.
+        // An edit keeps the end the session has; a live end is when it was swiped, on the phone. An edit from a phone
+        // before Continue workout (2 Dec), arriving once the session was continued, never ends it again at its old end.
+        if (e.edit === true && !day.session_ended_at) return "done";
         const at = e.edit === true && day.session_ended_at ? day.session_ended_at : clamped(e.endAt).toISOString();
         const note = endSessionFor(await fetchDaySets("action.training", [day.id]), owner, day.id, { note: str(e.note, 2000), at, answers }, fromClient);
         if (note) notes.push(note);

@@ -11,7 +11,6 @@ import { gymColor } from "../lib/gymColors";
 import { RestTimerDock } from "./RestTimer";
 import SheetAdd from "./workout/SheetAdd";
 import { SwapLibrary } from "./workout/SwapExerciseDialog";
-import { Bars } from "./Bars";
 import { MenuIcon } from "./WorkoutScreen";
 import { landOnSoon } from "../lib/landOn";
 import { ElapsedClock, isDone, loggedCount, shownName, type LibraryPick, type SessionDay, type SessionExercise } from "./workoutShared";
@@ -33,26 +32,26 @@ const NO_LIBRARY: LibraryPick[] = [];
 
 // The place is this start's alone (16 Nov, Alex: a session discarded halfway and started again opened on exercise 4):
 // a new start, a new startedAt, always opens at the top.
-function readScroll(dayId: number, startedAt: string | null, editing: boolean): number | null {
+function readScroll(dayId: number, startedAt: string | null): number | null {
   try {
     const raw = window.sessionStorage.getItem(SCROLL_KEY);
     if (!raw) return null;
+    // `editing` is from the old Edit workout: a place kept while editing is never read.
     const v = JSON.parse(raw) as { dayId: number; startedAt?: string | null; top: number; editing?: boolean };
-    return v.dayId === dayId && (v.startedAt ?? null) === startedAt && !!v.editing === editing && typeof v.top === "number" ? v.top : null;
+    return v.dayId === dayId && (v.startedAt ?? null) === startedAt && !v.editing && typeof v.top === "number" ? v.top : null;
   } catch {
     return null;
   }
 }
-function writeScroll(dayId: number, startedAt: string | null, editing: boolean, top: number) {
+function writeScroll(dayId: number, startedAt: string | null, top: number) {
   try {
-    window.sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ dayId, startedAt, editing, top: Math.round(top) }));
+    window.sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ dayId, startedAt, top: Math.round(top) }));
   } catch {}
 }
 const stillMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export default function WorkoutSheet({
   day,
-  editing = false,
   gymId,
   onPickGym,
   coachName,
@@ -63,14 +62,12 @@ export default function WorkoutSheet({
   onBack,
   onEnded,
   onDiscarded,
-  onEdited,
   library,
   onAddExercise,
 }: {
   library?: LibraryPick[];
   onAddExercise?: (pick: { exerciseId: number | null; name: string; group: string }) => Promise<number | null>;
   day: SessionDay;
-  editing?: boolean;
   gymId: number | null;
   onPickGym: (gym: GymOption) => void;
   coachName: string;
@@ -84,20 +81,19 @@ export default function WorkoutSheet({
   onBack: () => void;
   onEnded: () => void;
   onDiscarded: () => void;
-  onEdited?: () => void;
 }) {
   const session = { dayId: day.key, startedAt: day.startedAt };
   const free = !!day.free;
   const ended = day.endedAt != null;
-  const locked = ended && !editing;
+  const locked = ended;
   const openMessages = useOpenMessages();
   const gym = day.gyms.find((g) => g.id === gymId) ?? null;
   const gymName = gym?.name ?? null;
-  const fin = useSessionEnd(day, { onEnded, onDiscarded, onEdited });
+  const fin = useSessionEnd(day, { onEnded, onDiscarded });
   const [finishOpen, setFinishOpen] = useState(false);
-  // The pill's Finish (19 Nov, Alex: C): the wrap-up as the dock's Finish opens it; never ending it, never when editing.
+  // The pill's Finish (19 Nov, Alex: C): the wrap-up as the dock's Finish opens it; never ending it.
   useEffect(() => {
-    if (!openFinish || editing || ended) return;
+    if (!openFinish || ended) return;
     const t = setTimeout(() => {
       setFinishOpen(true);
       onFinishOpened?.();
@@ -173,7 +169,7 @@ export default function WorkoutSheet({
       frame.current = 0;
       const box = scrollRef.current;
       if (!box) return;
-      writeScroll(day.key, day.startedAt ?? null, editing, box.scrollTop);
+      writeScroll(day.key, day.startedAt ?? null, box.scrollTop);
       const keys = order ? order.split(",") : [];
       if (keys.length && box.scrollTop > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 2) {
         latest.current = keys[keys.length - 1];
@@ -206,7 +202,7 @@ export default function WorkoutSheet({
         box.removeEventListener("scrollend", onEnd);
       };
     }
-    const kept = readScroll(day.key, day.startedAt ?? null, editing);
+    const kept = readScroll(day.key, day.startedAt ?? null);
     const t = window.setTimeout(() => {
       settleAfter(150);
       if (kept != null) {
@@ -214,7 +210,7 @@ export default function WorkoutSheet({
         return;
       }
       const started = day.exercises.some((e) => e.logs.length > 0) || day.cardio.some((c) => c.done);
-      if (!started || editing) return;
+      if (!started) return;
       const first = blocks.find((b) => !b.done);
       const el = first ? els.current.get(first.key) : null;
       if (el) box.scrollTop = Math.max(0, el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 8);
@@ -240,6 +236,8 @@ export default function WorkoutSheet({
   const [menuOpen, setMenuOpen] = useState(false);
   // Discard asks in the menu itself (docs/DESIGN-RULES.md §6, never the browser's alert), as Reopen does.
   const [discardAsk, setDiscardAsk] = useState(false);
+  // Continued from finished (2 Dec, Alex: Continue workout): it was a whole workout once, so it is never discarded.
+  const continued = (day.pausedMs ?? 0) > 0;
   useDismiss(menuOpen, () => {
     setMenuOpen(false);
     setDiscardAsk(false);
@@ -269,8 +267,6 @@ export default function WorkoutSheet({
     closeMenu();
     fin.discard();
   };
-  const hasMenu = day.gyms.length > 0 || !editing;
-  const sessionLabel = editing ? <Bars parts={["Editing", day.title]} /> : day.title;
 
   return (
     <SwapLibrary.Provider value={library ?? NO_LIBRARY}>
@@ -289,14 +285,14 @@ export default function WorkoutSheet({
                 onClick={(e) => day.gyms.length > 0 && (gymId == null ? setGymOpen(true) : toggleGymDrop(e))}
                 aria-expanded={gymDrop ? true : undefined}
                 disabled={day.gyms.length === 0}
-                aria-label={`${gymName ?? (editing ? `Editing ${day.title}` : day.title)}${day.gyms.length > 0 ? ". Switch gym" : ""}`}
+                aria-label={`${gymName ?? day.title}${day.gyms.length > 0 ? ". Switch gym" : ""}`}
               >
                 {gym && (
                   <span className="wo-pill-face" style={{ background: gymColor(gym.color).hex }} aria-hidden="true">
                     <BadgeFace name={gym.name} logo={gym.logo} />
                   </span>
                 )}
-                <span className="wo-pill-gym">{gymName ?? (editing ? sessionLabel : day.gyms.length > 0 ? "Pick a gym" : day.title)}</span>
+                <span className="wo-pill-gym">{gymName ?? (day.gyms.length > 0 ? "Pick a gym" : day.title)}</span>
                 {day.gyms.length > 0 && (
                   <svg className="wo-pill-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                     <path vectorEffect="non-scaling-stroke" d="m6 9 6 6 6-6" />
@@ -304,7 +300,7 @@ export default function WorkoutSheet({
                 )}
                 <span className="wo-pill-clock">
                   <i className="wo-pill-dot" aria-hidden="true" />
-                  <ElapsedClock startedAt={day.startedAt} endedAt={day.endedAt} />
+                  <ElapsedClock startedAt={day.startedAt} endedAt={day.endedAt} pausedMs={day.pausedMs} />
                 </span>
               </button>
               <div className="wo-head-right">
@@ -313,7 +309,7 @@ export default function WorkoutSheet({
                     <ChatIcon />
                   </button>
                 )}
-                {hasMenu && (
+                {(!continued || day.gyms.length > 0) && (
                   <button type="button" className="wo-head-btn" onClick={toggleMenu} aria-label="More" aria-expanded={menuOpen}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none" />
@@ -407,14 +403,13 @@ export default function WorkoutSheet({
                       Change gym
                     </button>
                   )}
-                  {!editing && (
-                    <>
-                      {day.gyms.length > 0 && <div className="wo-menu-divider" />}
-                      <button type="button" role="menuitem" className="wo-menu-row ico danger" onClick={() => setDiscardAsk(true)}>
-                        <MenuIcon kind="discard" />
-                        Discard session
-                      </button>
-                    </>
+                  {/* A session continued (2 Dec, Alex) was finished once: no Discard, which would throw that workout away. */}
+                  {!continued && day.gyms.length > 0 && <div className="wo-menu-divider" />}
+                  {!continued && (
+                    <button type="button" role="menuitem" className="wo-menu-row ico danger" onClick={() => setDiscardAsk(true)}>
+                      <MenuIcon kind="discard" />
+                      Discard session
+                    </button>
                   )}
                   </>
                   )}
@@ -450,14 +445,14 @@ export default function WorkoutSheet({
                 dayTitle={day.title}
                 session={session}
                 coachName={coachName}
-                free={free && !editing}
+                free={free}
                 inView={inView === `c${c.id}`}
                 blockRef={refFor(`c${c.id}`)}
               />
             ))}
             {/* A rogue session: the next block's place, a dashed ring and Add an exercise, typed in place (16 Nov, Alex: A
                 of docs/boards/rogue-add-mockup.html); the new block comes in above it, nothing scrolls. */}
-            {free && !editing && onAddExercise && (
+            {free && onAddExercise && (
               <div className="ws-add">
                 <SheetAdd
                   library={library ?? []}
@@ -472,18 +467,17 @@ export default function WorkoutSheet({
             )}
           </div>
 
-          {/* The dock: the rest timer and Finish (Save changes when editing), no line over it. */}
+          {/* The dock: the rest timer and Finish, no line over it. */}
           <div className="wo-dock ws-dock">
             <RestTimerDock />
             <button type="button" className="ws-finish-pill" onClick={() => setFinishOpen(true)}>
-              {editing ? "Save changes" : "Finish"}
+              Finish
             </button>
           </div>
 
           {finishOpen && (
             <FinishSheet
               day={day}
-              editing={editing}
               locked={locked}
               ended={ended}
               coachName={coachName}
@@ -491,9 +485,7 @@ export default function WorkoutSheet({
               setNote={fin.setNote}
               answers={fin.answers}
               setAnswers={fin.setAnswers}
-              ending={fin.ending}
               onEnd={fin.end}
-              onSaveEdit={fin.saveEdit}
               onClose={() => setFinishOpen(false)}
             />
           )}

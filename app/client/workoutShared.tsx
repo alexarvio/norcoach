@@ -88,6 +88,8 @@ export type SessionDay = {
   skipReason: string;
   startedAt: string | null;
   endedAt: string | null;
+  /** Continue workout (2 Dec, Alex): the time it sat ended before being continued, in ms; its clock leaves it out. */
+  pausedMs?: number;
   sessionNote: string;
   /** What the coach asks before ending (the workout questionnaire): 1 to 10, a number, or words. */
   questions: { id: string; label: string; kind?: "scale" | "number" | "text"; unit?: string }[];
@@ -114,6 +116,7 @@ export const fresh = (d: SessionDay): SessionDay => ({
   ...d,
   startedAt: null,
   endedAt: null,
+  pausedMs: 0,
   sessionNote: "",
   answers: {},
   exercises: d.exercises.map((e) => ({ ...e, sets: e.coachSets ?? e.sets, logs: [], warmups: [], swap: null })),
@@ -234,8 +237,11 @@ export function clock(ms: number) {
   const sec = s % 60;
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
 }
-export const durationMinutes = (day: { startedAt: string | null; endedAt: string | null }) =>
-  day.startedAt && day.endedAt ? Math.max(0, Math.round((Date.parse(day.endedAt) - Date.parse(day.startedAt)) / 60000)) : null;
+/** The day a finished session was trained: its end, or for one continued (2 Dec, Alex) its start, as the server dates it. */
+export const trainedDay = (day: { startedAt: string | null; endedAt: string | null; pausedMs?: number }) =>
+  (day.pausedMs ?? 0) > 0 && day.startedAt ? day.startedAt : day.endedAt ?? day.startedAt ?? "";
+export const durationMinutes = (day: { startedAt: string | null; endedAt: string | null; pausedMs?: number }) =>
+  day.startedAt && day.endedAt ? Math.round(elapsedMs(day.startedAt, day.endedAt, null, day.pausedMs) / 60000) : null;
 export const shortDate = (iso: string) => dayWords(iso, { weekday: "short" });
 
 /** A once-a-second tick while `active`; recomputed when the app comes back
@@ -258,15 +264,18 @@ export function useTicker(active: boolean) {
 }
 /** The session's clock, ticking on its own (23 Nov, Alex: the app lagged mid-workout): a ticker at the workout's root drew
  *  every exercise again once a second; here only these few figures are drawn again. */
-export function ElapsedClock({ startedAt, endedAt }: { startedAt: string | null; endedAt: string | null }) {
+export function ElapsedClock({ startedAt, endedAt, pausedMs = 0 }: { startedAt: string | null; endedAt: string | null; pausedMs?: number }) {
   const now = useTicker(endedAt == null);
-  return <>{clock(elapsedMs(startedAt, endedAt, now))}</>;
+  return <>{clock(elapsedMs(startedAt, endedAt, now, pausedMs))}</>;
 }
-export const elapsedMs = (startedAt: string | null, endedAt: string | null, now: number | null) => {
+/** The time trained (2 Dec, Alex: Continue workout picks the clock up where it stopped): the end, or now while it goes,
+ *  less the start, less the time it sat ended before being continued. As the server's sessionActiveMs. */
+export const elapsedMs = (startedAt: string | null, endedAt: string | null, now: number | null, pausedMs = 0) => {
   if (!startedAt) return 0;
   const start = Date.parse(startedAt);
-  const end = endedAt ? Date.parse(endedAt) : now ?? start;
-  return Math.max(0, end - start);
+  const paused = Math.max(0, pausedMs);
+  const end = endedAt ? Date.parse(endedAt) : now ?? start + paused;
+  return Math.max(0, end - start - paused);
 };
 
 // ---- Pieces shared by the overview and the workout.

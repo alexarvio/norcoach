@@ -6,7 +6,7 @@ import { useKeptDraft } from "../../components/chatOutbox";
 import type { SessionDay } from "../workoutShared";
 import { DRAFT_PREFIX } from "./useExerciseSets";
 
-// Ending, discarding and saving an edit, with the note to the coach and the answers, for the workout sheet. Copied from
+// Ending and discarding, with the note to the coach and the answers, for the workout sheet. Copied from
 // WorkoutScreen.tsx (:223-273) until the pager goes; the same outbox calls (`end`, `discard`), the same kept note.
 
 /** The sheet's typed figures for the session, gone with it. */
@@ -22,7 +22,7 @@ function dropDrafts(dayId: number) {
   } catch {}
 }
 
-export function useSessionEnd(day: SessionDay, cb: { onEnded: () => void; onDiscarded: () => void; onEdited?: () => void }) {
+export function useSessionEnd(day: SessionDay, cb: { onEnded: () => void; onDiscarded: () => void }) {
   const session = { dayId: day.key, startedAt: day.startedAt };
   // The note to the coach is kept on the phone as it is typed (7 Nov), so a closed app or a reload never loses it.
   const noteKey = `session-note.${day.key}`;
@@ -55,14 +55,6 @@ export function useSessionEnd(day: SessionDay, cb: { onEnded: () => void; onDisc
     dropKeptNote();
     setTimeout(cb.onEnded, 900);
   };
-  const saveEdit = () => {
-    if (ending) return;
-    setEnding(true);
-    dropDrafts(day.key);
-    enqueueWorkout({ kind: "end", note, answers: answerList(), endAt: day.endedAt ?? new Date().toISOString(), edit: true, ...session });
-    dropKeptNote();
-    cb.onEdited?.();
-  };
   /** Asked first by the screen, in its menu (never the browser's alert). */
   const discard = () => {
     enqueueWorkout({ kind: "discard", ...session });
@@ -71,5 +63,5 @@ export function useSessionEnd(day: SessionDay, cb: { onEnded: () => void; onDisc
     cb.onDiscarded();
     return true;
   };
-  return { note, setNote, answers, setAnswers, ending, end, saveEdit, discard };
+  return { note, setNote, answers, setAnswers, ending, end, discard };
 }

@@ -122,6 +122,10 @@ type ProgramDay = {
   // session's duration for the row and the coach.
   session_started_at?: string;
   session_ended_at?: string;
+  /** Continue workout (2 Dec, Alex): how long it sat ended before being continued, every time, in ms, so its clock picks
+      up where it stopped (active time = end − start − this), and the latest moment it was continued. */
+  session_paused_ms?: number;
+  session_resumed_at?: string;
   /** The gym picked for it (6 Nov, Alex), before a set says so: a gym trained at once is never the next session's. */
   gym_id?: number;
   // What the client wrote to the coach on ending the session.

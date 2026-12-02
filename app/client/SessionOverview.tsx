@@ -17,6 +17,7 @@ import {
   CoachNote,
   clock,
   elapsedMs,
+  trainedDay,
   estimateMinutes,
   isDone,
   kgToUnit,
@@ -38,8 +39,8 @@ import {
 // A session on its own screen, before, during and after: what the coach set
 // (nothing starts until "Start session"), where the client is in it, or what
 // they did with the change against last week. Read only; the workout is the
-// only place that logs (a finished one's ⋯ has Edit workout, which opens it
-// again).
+// only place that logs (a finished one's ⋯ has Continue workout, which puts it
+// back in progress where it stopped, and Message {coach} about it).
 
 export const STATUS_LABEL = { done: "Completed", unfinished: "Unfinished", live: "Live", skipped: "Skipped", missed: "Missed", upcoming: "Upcoming" } as const;
 
@@ -55,8 +56,9 @@ export default function SessionOverview({
   onBack,
   onStart,
   onResume,
-  onEdit,
-  onReopen,
+  onContinue,
+  continueWaits = null,
+  onMessage,
   autoStart = false,
   focusExercise = null,
 }: {
@@ -76,10 +78,14 @@ export default function SessionOverview({
   /** The client picked a gym (or there was nothing to pick) and pressed Start. */
   onStart: (gym: GymOption | null) => void;
   onResume: () => void;
-  /** A finished session opened again to change what was logged. */
-  onEdit: () => void;
-  /** A finished session back in progress (13 Nov, Alex); answers with what went wrong, or null. */
-  onReopen?: () => Promise<string | null>;
+  /** Continue workout (2 Dec, Alex: Edit workout and Reopen read alike, "one option… restart from where I left off but
+      not from 0"): the finished session back in progress, every set kept, its clock from where it stopped; answers with
+      what went wrong, or null. */
+  onContinue?: () => Promise<string | null>;
+  /** Why Continue workout waits, as a fact under it (`Not sent yet`); null when it can go. */
+  continueWaits?: string | null;
+  /** The chat with the coach, this session linked to the next message. */
+  onMessage?: () => void;
   /** Arrived from Home's Start: open the gym question (or start) at once. */
   autoStart?: boolean;
 }) {
@@ -88,7 +94,7 @@ export default function SessionOverview({
   // Ended counts as over, finished or not.
   const done = status === "done" || status === "unfinished";
   const now = useTicker(live);
-  const ms = elapsedMs(day.startedAt, day.endedAt, now);
+  const ms = elapsedMs(day.startedAt, day.endedAt, now, day.pausedMs);
   const gymName = day.gyms.find((g) => g.id === day.gymId)?.name ?? null;
   const planned = plannedSets(day);
   const logged = loggedSets(day);
@@ -98,16 +104,19 @@ export default function SessionOverview({
   const [menuOpen, setMenuOpen] = useState(false);
   useDismiss(menuOpen, () => setMenuOpen(false));
   const [skipOpen, setSkipOpen] = useState(false);
-  const [reopenAsk, setReopenAsk] = useState(false);
-  const [reopenProblem, setReopenProblem] = useState<string | null>(null);
-  const [reopening, setReopening] = useState(false);
-  if (!menuOpen && reopenAsk) setReopenAsk(false);
-  const reopen = async () => {
-    if (!onReopen || reopening) return;
-    setReopening(true);
-    const problem = await onReopen();
-    setReopening(false);
-    if (problem) setReopenProblem(problem);
+  // Continue workout goes at a tap (2 Dec, Alex): nothing is lost by it, so nothing is asked; what stops it is said as a
+  // fact under its words, in rust when it failed.
+  const [contProblem, setContProblem] = useState<string | null>(null);
+  const [continuing, setContinuing] = useState(false);
+  if (!menuOpen && contProblem) setContProblem(null);
+  const contBlocked = liveElsewhere ? `Finish ${liveElsewhere} first` : continueWaits;
+  const continueNow = async () => {
+    if (!onContinue || continuing || contBlocked) return;
+    setContProblem(null);
+    setContinuing(true);
+    const problem = await onContinue();
+    setContinuing(false);
+    if (problem) setContProblem(problem);
     else setMenuOpen(false);
   };
   const [skipDraft, setSkipDraft] = useState(day.skipReason);
@@ -151,45 +160,41 @@ export default function SessionOverview({
           <>
             <button data-back data-back-layer type="button" className="wo-menu-scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)} />
             <div className="wo-menu so-menu" role="menu">
-              {reopenAsk ? (
-                // Asked in the menu itself (13 Nov, Alex: A of docs/boards/reopen-session-mockup.html).
-                <div className="so-ask" role="alertdialog" aria-label={`Reopen ${day.title}?`}>
-                  <b>Reopen {day.title}?</b>
-                  <p>It goes back to in progress. Every set stays.</p>
-                  {reopenProblem && <p className="so-ask-bad">{reopenProblem}</p>}
-                  <span className="so-ask-acts">
-                    <button type="button" className="so-ask-cancel" onClick={() => setMenuOpen(false)}>
-                      Cancel
-                    </button>
-                    <button type="button" className="so-ask-go" disabled={reopening} onClick={reopen}>
-                      Reopen
-                    </button>
-                  </span>
-                </div>
-              ) : done ? (
+              {done ? (
               <>
-              <button
-                type="button"
-                role="menuitem"
-                className="wo-menu-row"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onEdit();
-                }}
-              >
-                <svg className="so-menu-ico edit" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z" />
-                  <path d="m15 5 4 4" />
-                </svg>
-                Edit workout
-              </button>
-              {onReopen && !liveElsewhere && (
-                <button type="button" role="menuitem" className="wo-menu-row" onClick={() => { setReopenProblem(null); setReopenAsk(true); }}>
+              {onContinue && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`wo-menu-row so-menu-cont${contBlocked ? " off" : ""}`}
+                  aria-disabled={contBlocked ? true : undefined}
+                  disabled={continuing}
+                  onClick={continueNow}
+                >
                   <svg className="so-menu-ico edit" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 12a9 9 0 1 0 3-6.7" />
-                    <path d="M3 4v5h5" />
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M10 8.5v7l5.5-3.5z" />
                   </svg>
-                  Reopen
+                  <span className="so-menu-words">
+                    Continue workout
+                    {(contProblem || contBlocked) && <small className={contProblem ? "bad" : undefined}>{contProblem ?? contBlocked}</small>}
+                  </span>
+                </button>
+              )}
+              {onMessage && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="wo-menu-row"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onMessage();
+                  }}
+                >
+                  <svg className="so-menu-ico edit" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3.3 6.4a1.7 1.7 0 0 1 1.7-1.7h14a1.7 1.7 0 0 1 1.7 1.7v8.4a1.7 1.7 0 0 1-1.7 1.7H9.7l-4.4 3.8v-3.8H5a1.7 1.7 0 0 1-1.7-1.7z" />
+                  </svg>
+                  Message {coachName}
                 </button>
               )}
               </>
@@ -239,7 +244,7 @@ export default function SessionOverview({
           {done ? (
             <>
               <div className="so-stat">
-                <b>{day.endedAt ? dayWords(day.endedAt) : "—"}</b>
+                <b>{day.endedAt ? dayWords(trainedDay(day)) : "—"}</b>
                 <small>Date</small>
               </div>
               <div className="so-stat">
@@ -247,7 +252,7 @@ export default function SessionOverview({
                 <small>Gym</small>
               </div>
               <div className="so-stat">
-                <b>{day.startedAt && day.endedAt ? clock(elapsedMs(day.startedAt, day.endedAt, null)) : "—"}</b>
+                <b>{day.startedAt && day.endedAt ? clock(elapsedMs(day.startedAt, day.endedAt, null, day.pausedMs)) : "—"}</b>
                 <small>Time</small>
               </div>
             </>

@@ -6,7 +6,7 @@ import { isDone, loggedCount, shownName, tidyDecimal, type SessionDay } from "..
 
 // The workout sheet's finish (15 Nov, Alex: docs/boards/workout-sheet-a-mockup.html): a sheet from the foot in the shared
 // voice, what is left if anything, the coach's questions and the note to them as the pager's wrap-up has them
-// (WorkoutScreen.tsx :595-632), then the swipe to end, or Save changes when a finished session is being edited.
+// (WorkoutScreen.tsx :595-632), then the swipe to end.
 
 /** What is left, as facts: `Leg curl not done | 2 sets not ticked`; nothing when everything is in. */
 export function leftParts(day: SessionDay): string[] {
@@ -27,7 +27,6 @@ export function leftParts(day: SessionDay): string[] {
 
 export default function FinishSheet({
   day,
-  editing,
   locked,
   ended,
   coachName,
@@ -35,14 +34,11 @@ export default function FinishSheet({
   setNote,
   answers,
   setAnswers,
-  ending,
   onEnd,
-  onSaveEdit,
   onClose,
 }: {
   day: SessionDay;
-  editing: boolean;
-  /** Ended and not being edited: the answers and the note read only. */
+  /** Ended: the answers and the note read only. */
   locked: boolean;
   ended: boolean;
   coachName: string;
@@ -50,17 +46,15 @@ export default function FinishSheet({
   setNote: (v: string) => void;
   answers: Record<string, number | string | null>;
   setAnswers: (f: (a: Record<string, number | string | null>) => Record<string, number | string | null>) => void;
-  ending: boolean;
   onEnd: () => void;
-  onSaveEdit: () => void;
   onClose: () => void;
 }) {
   return (
     <div className="wo-sheet-scrim" onClick={onClose}>
-      <div className="wo-sheet ws-finish" role="dialog" aria-modal="true" aria-label={editing ? "Save changes" : `Finish ${day.title}`} onClick={(e) => e.stopPropagation()}>
+      <div className="wo-sheet ws-finish" role="dialog" aria-modal="true" aria-label={`Finish ${day.title}`} onClick={(e) => e.stopPropagation()}>
         <span className="wo-sheet-grab" aria-hidden="true" />
         <div className="ws-finish-head">
-          <h2 className="wo-sheet-title">{editing ? "Save changes" : `Finish ${day.title}`}</h2>
+          <h2 className="wo-sheet-title">{`Finish ${day.title}`}</h2>
           <button data-back type="button" className="ws-x" onClick={onClose} aria-label="Close">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true" focusable="false">
               <path vectorEffect="non-scaling-stroke" d="M6 6l12 12M18 6 6 18" />
@@ -109,13 +103,7 @@ export default function FinishSheet({
           </div>
         </div>
         <div className="ws-finish-foot">
-          {editing ? (
-            <button type="button" className="wo-save-edit" onClick={onSaveEdit} disabled={ending}>
-              {ending ? "Saving…" : "Save changes"}
-            </button>
-          ) : (
-            <SwipeToEnd onEnd={onEnd} done={ended} />
-          )}
+          <SwipeToEnd onEnd={onEnd} done={ended} />
         </div>
       </div>
     </div>

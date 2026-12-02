@@ -63,8 +63,15 @@ export async function runWorkoutReminders(now: number = Date.now()): Promise<num
     if (!user) continue;
     const live = liveSessionFor(day.client_id);
     const name = live && live.id === day.id ? live.label : day.label || "Your session";
+    // Continued (2 Dec, Alex) and nothing logged since: counted from when it was continued, never the set before it.
+    const resumed = day.session_resumed_at ? stampMs(day.session_resumed_at) : NaN;
     const started = stampMs(day.session_started_at);
-    const body = sets > 0 && Number.isFinite(lastSetMs) ? `Last set ${agoWords(now - lastSetMs)} ago. Finish it?` : `Started ${agoWords(now - started)} ago. Finish it?`;
+    const body =
+      sets > 0 && Number.isFinite(lastSetMs) && !(lastSetMs < resumed)
+        ? `Last set ${agoWords(now - lastSetMs)} ago. Finish it?`
+        : Number.isFinite(resumed)
+          ? `Continued ${agoWords(now - resumed)} ago. Finish it?`
+          : `Started ${agoWords(now - started)} ago. Finish it?`;
     due.push({ userId: user.id, title: `${name} is still going`, body, dayId: day.id, n: w.n });
   }
   if (!due.length) return 0;

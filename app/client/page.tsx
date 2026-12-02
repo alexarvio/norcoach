@@ -870,6 +870,7 @@ function TrainingTab({
                 skipReason: day.skip_reason ?? "",
                 startedAt: day.session_started_at ?? null,
                 endedAt: day.session_ended_at ?? null,
+                pausedMs: day.session_paused_ms ?? 0,
                 sessionNote: day.session_note ?? "",
                 questions: questionsForDay(day),
                 answers: Object.fromEntries(sessionAnswers(day).flatMap((a): [string, number | string][] => (a.text != null ? [[a.id, a.text]] : a.value != null ? [[a.id, a.value]] : []))),

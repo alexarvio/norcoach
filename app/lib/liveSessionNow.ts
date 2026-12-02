@@ -20,7 +20,9 @@ export function liveNowFor(sr: SetRows, clientId: number): LiveNow {
   const look = { coach: brand.color ? brand.businessName ?? null : null, brand: brand.color ?? null };
   const live = liveSessionFor(clientId);
   const day = live ? data.program_days.find((pd) => pd.id === live.id) : undefined;
-  const startedMs = live ? stampMs(live.startedAt) : NaN;
+  // The clock's start (2 Dec, Alex: Continue workout picks up where it stopped): the start moved on by the time it sat
+  // ended. The phone's Reopen hint uses the same figure, so the pill never flips between two starts.
+  const startedMs = live ? stampMs(live.startedAt) + live.pausedMs : NaN;
   if (!live || !day || !Number.isFinite(startedMs)) return { session: null, gyms, ...look };
   const ids = new Set(data.workout_assignments.filter((wa) => wa.program_day_id === day.id).map((wa) => wa.id));
   sr.needRows("liveNowFor", ids);

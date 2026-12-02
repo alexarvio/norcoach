@@ -16,7 +16,7 @@ import AddSessionSheet from "./AddSessionSheet";
 import RingEdge from "../components/RingEdge";
 import DoneCheck from "../components/DoneCheck";
 import { useFocusRef, useNavigateTab, useOpenMessages, useTrainingFocus, type TrainingFocus } from "./CheckInContext";
-import { clock, durationMinutes, elapsedMs, fresh, loggedSets, plannedSets, sessionStatus, shortDate, useTicker, type LibraryPick, type SessionCardio, type SessionDay, type SessionExercise } from "./workoutShared";
+import { clock, durationMinutes, elapsedMs, fresh, trainedDay, loggedSets, plannedSets, sessionStatus, shortDate, useTicker, type LibraryPick, type SessionCardio, type SessionDay, type SessionExercise } from "./workoutShared";
 
 // The week's sessions as rows on the Training tab. A finished session (swiped
 // to its end) opens in place with its sets (16 Oct); any other row opens the
@@ -24,16 +24,19 @@ import { clock, durationMinutes, elapsedMs, fresh, loggedSets, plannedSets, sess
 // workout. Both screens are laid over the app (a layer in the phone's
 // stack), so the tab keeps its week and its scroll underneath. Which screen
 // is open is remembered on this phone, so a reload lands back in it. A
-// finished session's "Edit workout" opens the workout again ("edit"), its
-// date kept, for numbers put in wrong.
+// finished session's ⋯ has Continue workout (2 Dec, Alex: one way back in,
+// "restart from where I left off but not from 0"): back in progress, every
+// set kept, its clock from where it stopped.
 
 const VIEW_KEY = "ironline.client.session-view";
-type View = { dayId: number; screen: "overview" | "workout" | "edit" } | null;
+type View = { dayId: number; screen: "overview" | "workout" } | null;
 
 function readView(): View {
   try {
     const raw = window.sessionStorage.getItem(VIEW_KEY);
-    return raw ? (JSON.parse(raw) as View) : null;
+    const v = raw ? (JSON.parse(raw) as { dayId: number; screen: string } | null) : null;
+    // A phone that was in the old Edit workout (gone 2 Dec) lands on the overview.
+    return v ? { dayId: v.dayId, screen: v.screen === "workout" ? "workout" : "overview" } : null;
   } catch {
     return null;
   }
@@ -72,7 +75,7 @@ export default function TrainingDayList({
   coachPhoto?: string | null;
   clientName?: string;
   /** The client's session in progress, wherever it is. */
-  liveSession: { id: number; label: string; startedAt: string; week: number } | null;
+  liveSession: { id: number; label: string; startedAt: string; pausedMs?: number; week: number } | null;
   /** The client's own training picture (15 Oct) behind the session header; none, the stock one. */
   headerPicture?: string | null;
   /** The workout as one scrolling sheet (15 Nov, Alex; on test, decided on the server by workoutSheetOn): the sheet
@@ -97,10 +100,10 @@ export default function TrainingDayList({
   const [goneFree, setGoneFree] = useState<number[]>([]);
   // Reopened here (13 Nov, Alex): drawn in progress at once, until the server says so too. Only over that end, so a
   // new end laid over it by the outbox shows.
-  const [reopened, setReopened] = useState<{ key: number; endedAt: string } | null>(null);
+  const [reopened, setReopened] = useState<{ key: number; endedAt: string; pausedMs: number } | null>(null);
   const merged = [...serverDays, ...(localFree && !serverDays.some((d) => d.key === localFree.key) ? [localFree] : [])]
     .filter((d) => !goneFree.includes(d.key))
-    .map((d) => (reopened && d.key === reopened.key && d.endedAt === reopened.endedAt ? { ...d, endedAt: null } : d))
+    .map((d) => (reopened && d.key === reopened.key && d.endedAt === reopened.endedAt ? { ...d, endedAt: null, pausedMs: reopened.pausedMs } : d))
     .map((d) => {
       const adds = freeAdds.filter((a) => a.dayId === d.key && !d.exercises.some((e) => e.id === a.ex.id)).map((a) => a.ex);
       const cardio = freeCardio.filter((a) => a.dayId === d.key && !d.cardio.some((c) => c.id === a.c.id)).map((a) => a.c);
@@ -111,7 +114,11 @@ export default function TrainingDayList({
   // cardio, the gym, the start, the end, a discard. After the rogue session's own rows, so its sets show on them too.
   const outbox = useWorkoutOutbox();
   const discardWaits = discardedHere != null && outbox.overlay.some((e) => e.kind === "discard" && e.dayId === discardedHere.dayId && e.startedAt === discardedHere.startedAt);
-  const withFree = applyWorkoutOutbox(merged, outbox.overlay);
+  // Continued here (2 Dec, Alex): the end it was continued from, still laid over for a moment once sent (its 20 s settle),
+  // never ends it again on the phone; a newer end does.
+  const withFree = applyWorkoutOutbox(merged, outbox.overlay).map((d) =>
+    reopened && d.key === reopened.key && d.endedAt && Date.parse(d.endedAt) <= Date.parse(reopened.endedAt) ? { ...d, endedAt: null, pausedMs: reopened.pausedMs } : d
+  );
   const days = discardedHere == null ? withFree : withFree.map((d) => (masked(d) ? fresh(d) : d));
   // The session going, as the days say once what waits has landed: a start waiting makes it so, an end or a discard
   // waiting ends it.
@@ -122,7 +129,7 @@ export default function TrainingDayList({
       return goneFree.includes(serverLive.id) || (here && !live(here)) ? null : serverLive;
     }
     const d = days.find(live);
-    return d ? { id: d.key, label: d.title, startedAt: d.startedAt!, week: d.week } : null;
+    return d ? { id: d.key, label: d.title, startedAt: d.startedAt!, pausedMs: d.pausedMs ?? 0, week: d.week } : null;
   })();
   const [view, setViewState] = useState<View>(null);
   // Put back from storage after a reload: shown in place, not slid in.
@@ -368,9 +375,9 @@ export default function TrainingDayList({
           const minutes = durationMinutes(d);
           const sub =
             status === "done" || status === "unfinished"
-              ? [d.endedAt ? shortDate(d.endedAt) : "Logged", minutes != null ? `${minutes} min` : null, status === "unfinished" && planned ? `${logged} of ${planned} sets` : gymName]
+              ? [d.endedAt ? shortDate(trainedDay(d)) : "Logged", minutes != null ? `${minutes} min` : null, status === "unfinished" && planned ? `${logged} of ${planned} sets` : gymName]
               : status === "live"
-              ? ["In progress", clock(elapsedMs(d.startedAt, null, now))]
+              ? ["In progress", clock(elapsedMs(d.startedAt, null, now, d.pausedMs))]
               : status === "skipped"
               ? ["Couldn't train", d.skipReason]
               : [
@@ -526,7 +533,7 @@ export default function TrainingDayList({
               <Bars parts={["In progress", liveDay ? liveDay.gyms.find((g) => g.id === gymIdFor(liveDay))?.name : null]} />
             </small>
           </span>
-          <span className="tr-resume-time">{clock(elapsedMs(liveSession.startedAt, null, now))}</span>
+          <span className="tr-resume-time">{clock(elapsedMs(liveSession.startedAt, null, now, liveDay?.pausedMs ?? liveSession.pausedMs))}</span>
           <span className="tr-resume-chip">Resume</span>
         </button>,
         host
@@ -578,47 +585,52 @@ export default function TrainingDayList({
           }}
           onStart={(g) => start(openDay, g)}
           onResume={() => setView({ dayId: openDay.key, screen: "workout" })}
-          onEdit={() => setView({ dayId: openDay.key, screen: "edit" })}
-          onReopen={outbox.entries.some((e) => e.dayId === openDay.key) || !openDay.endedAt ? undefined : async () => {
+          // Continue workout (2 Dec, Alex): one way back into a finished session. Straight to the server, so it waits while
+          // this day still has something on its way (its end could land after it and end it again).
+          continueWaits={openDay.endedAt && outbox.entries.some((e) => e.dayId === openDay.key) ? "Not sent yet" : null}
+          onContinue={!openDay.endedAt ? undefined : async () => {
             const d = openDay;
             const r = await Promise.race([
               reopenSessionAction(d.key),
               new Promise<{ ok: false; other?: string }>((resolve) => setTimeout(() => resolve({ ok: false }), 10000)),
             ]).catch(() => ({ ok: false as const }));
-            if (!r.ok) return "other" in r && r.other ? `Finish ${r.other} first.` : "Couldn't reopen. Try again.";
-            // Its clock from its start again, on the lock screen too (19 Nov, Alex).
+            if (!r.ok) return "other" in r && r.other ? `Finish ${r.other} first` : "Couldn't continue. Try again";
+            // Its clock from where it stopped (2 Dec, Alex), on the lock screen too: the start moved on by the time it sat
+            // ended, the same figure the server's read gives the pill.
             const place = d.gyms.find((x) => x.id === d.gymId);
-            if (d.startedAt) hintLive(d.key, d.startedAt, d.title, place ? { id: place.id, name: place.name } : null);
-            setReopened({ key: d.key, endedAt: d.endedAt! });
+            const clockStart = d.startedAt ? new Date(Date.parse(d.startedAt) + r.pausedMs).toISOString() : null;
+            if (clockStart) hintLive(d.key, clockStart, d.title, place ? { id: place.id, name: place.name } : null);
+            setReopened({ key: d.key, endedAt: d.endedAt!, pausedMs: r.pausedMs });
             setView({ dayId: d.key, screen: "workout" });
             return null;
           }}
+          onMessage={openMessages ? () => openMessages({ link: { kind: "session", dayId: openDay.key }, label: openDay.title }) : undefined}
           autoStart={openDay.key === focus && focusStart && !openDay.startedAt && !openDay.endedAt}
           focusExercise={openDay.key === focus ? focusExercise : null}
         />,
         host
       )}
 
-      {openDay && host && (view?.screen === "workout" || (view?.screen === "edit" && openDay.endedAt)) && createPortal(
+      {openDay && host && view?.screen === "workout" && createPortal(
         // The workout sheet on test for this client (15 Nov, Alex; workoutSheetOn on the server), else the pager as it is:
         // one set of props for both.
         <Workout
           key={`${openDay.key}:${view.screen}`}
           day={openDay}
-          editing={view.screen === "edit"}
           gymId={gymIdFor(openDay)}
           onPickGym={(g) => pickGym(openDay, g)}
           coachName={coachName}
           coachPhoto={coachPhoto}
           clientName={clientName}
           focusExercise={openDay.key === focus ? focusExercise : null}
-          openFinish={view.screen === "workout" && openDay.key === focus && !!trainingFocus?.finish && finishDone !== trainingFocus && !openDay.endedAt}
+          openFinish={openDay.key === focus && !!trainingFocus?.finish && finishDone !== trainingFocus && !openDay.endedAt}
           onFinishOpened={() => setFinishDone(trainingFocus)}
           onBack={() => (openDay.free ? (openDay.exercises.length === 0 && openDay.cardio.length === 0 ? dropFree(openDay.key) : setView(null)) : setView({ dayId: openDay.key, screen: "overview" }))}
           library={library}
           onAddExercise={openDay.free ? (pick) => addFree(openDay.key, pick) : undefined}
           onEnded={() => {
-            const minutes = openDay.startedAt ? Math.max(1, Math.round((Date.now() - Date.parse(openDay.startedAt)) / 60000)) : null;
+            // Its own time, less any time it sat ended before being continued (2 Dec, Alex).
+            const minutes = openDay.startedAt ? Math.max(1, Math.round(elapsedMs(openDay.startedAt, null, Date.now(), openDay.pausedMs) / 60000)) : null;
             const sets = loggedSets(openDay);
             setView(null);
             // The facts alone, parted by bars (3 Nov, Alex: the hairline look; no sentence on who can see it).
@@ -635,10 +647,6 @@ export default function TrainingDayList({
             }
             if (openDay.startedAt) setDiscardedHere({ dayId: openDay.key, startedAt: openDay.startedAt });
             setView({ dayId: openDay.key, screen: "overview" });
-          }}
-          onEdited={() => {
-            setView({ dayId: openDay.key, screen: "overview" });
-            setToast({ name: "Changes", dayId: openDay.key, facts: [] });
           }}
         />,
         host

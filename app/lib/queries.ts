@@ -103,6 +103,9 @@ export type ProgramDay = {
   skip_reason_at?: string;
   session_started_at?: string;
   session_ended_at?: string;
+  /** Continue workout (2 Dec, Alex): the time it sat ended, in ms, and when it was last continued (db.ts). */
+  session_paused_ms?: number;
+  session_resumed_at?: string;
   session_note?: string;
   session_enjoyment?: number;
   session_adherence?: number;
@@ -4378,7 +4381,15 @@ function activityFeeds(coachIds: readonly number[], chat: ChatCoachView, food: F
       const to = day.session_ended_at ? stampMs(day.session_ended_at) : logs.length ? Math.max(...logs) : NaN;
       if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) continue;
       const list = spans.get(day.client_id) ?? [];
-      list.push([from, to]);
+      // Continued (2 Dec, Alex): the time it sat ended is no training, so a phone workout then still shows. Before the
+      // last Continue it ran from its start for its time before it; from the Continue to its end after it.
+      const resumed = day.session_resumed_at ? stampMs(day.session_resumed_at) : NaN;
+      const paused = Math.max(0, day.session_paused_ms ?? 0);
+      if (Number.isFinite(resumed) && paused > 0 && resumed > from && resumed < to) {
+        const before = resumed - paused;
+        if (before > from) list.push([from, before]);
+        list.push([resumed, to]);
+      } else list.push([from, to]);
       spans.set(day.client_id, list);
     }
     const shown = new Map<number, [number, number][]>();
@@ -11321,7 +11332,8 @@ export function gymDashboards(sr: SetRows, clientId: number): GymDashboard[] {
     const at = pd.session_started_at ?? pd.session_ended_at ?? firstLog.get(dayId);
     if (at) trainedOn.set(g, [...(trainedOn.get(g) ?? []), localDateStr(new Date(at))]);
     if (pd.session_started_at && pd.session_ended_at) {
-      const m = Math.round((Date.parse(pd.session_ended_at) - Date.parse(pd.session_started_at)) / 60000);
+      // Its own time, less any time it sat ended before being continued (2 Dec, Alex).
+      const m = Math.round(sessionActiveMs(pd) / 60000);
       if (m > 0 && m <= LONGEST_SESSION_MIN) minutes.set(g, (minutes.get(g) ?? 0) + m);
     }
   }
@@ -11520,8 +11532,30 @@ export function setWarmupSets(assignmentId: number, sets: { weight_kg: number | 
 
 // ---- The client's session on the app: begun, ended, discarded ----------
 
+/** How long a session has been trained, in ms (2 Dec, Alex: Continue workout picks the clock up where it stopped): its
+    end (or `nowMs` while it goes) less its start, less the time it sat ended before being continued; never below 0.
+    NaN with no start, or no end and no `nowMs`. One rule for every duration on the coach's side and the client's. */
+export function sessionActiveMs(day: { session_started_at?: string | null; session_ended_at?: string | null; session_paused_ms?: number | null }, nowMs?: number): number {
+  const start = day.session_started_at ? stampMs(day.session_started_at) : NaN;
+  const end = day.session_ended_at ? stampMs(day.session_ended_at) : nowMs ?? NaN;
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return NaN;
+  return Math.max(0, end - start - Math.max(0, day.session_paused_ms ?? 0));
+}
+
+/** The stamp that dates a finished session: its end, or for one continued (2 Dec, Alex: Continue workout, often to fix
+    a figure days later) its start, so it stays on the day it was trained. */
+export function sessionDayStamp(day: { session_started_at?: string | null; session_ended_at?: string | null; session_resumed_at?: string | null }): string | null {
+  return day.session_resumed_at && day.session_started_at ? day.session_started_at : day.session_ended_at ?? null;
+}
+
+/** The moment a session's clock counts from: its start, moved on by the time it sat ended (the lock-screen pill's). */
+export function sessionClockStartMs(day: { session_started_at?: string | null; session_paused_ms?: number | null }): number {
+  const start = day.session_started_at ? stampMs(day.session_started_at) : NaN;
+  return start + Math.max(0, day.session_paused_ms ?? 0);
+}
+
 /** The session this client is in the middle of, if any: begun and not ended. */
-export function liveSessionFor(clientId: number): { id: number; label: string; startedAt: string; week: number } | null {
+export function liveSessionFor(clientId: number): { id: number; label: string; startedAt: string; pausedMs: number; week: number } | null {
   const data = getData();
   const day = data.program_days.find((pd) => pd.client_id === clientId && pd.session_started_at && !pd.session_ended_at);
   if (!day) return null;
@@ -11529,7 +11563,7 @@ export function liveSessionFor(clientId: number): { id: number; label: string; s
   // the week's sessions with something in them, an empty day or a rogue session not counted.
   const shown = getPublishedWeek(clientId, day.week_number).filter((pd) => !pd.free && (getAssignmentsForDay(pd.id).length > 0 || listCardioForDay(pd.id).length > 0));
   const idx = shown.findIndex((pd) => pd.id === day.id);
-  return { id: day.id, label: isRogue(day) ? "Rogue session" : day.label || `Session ${idx + 1}`, startedAt: day.session_started_at!, week: day.week_number };
+  return { id: day.id, label: isRogue(day) ? "Rogue session" : day.label || `Session ${idx + 1}`, startedAt: day.session_started_at!, pausedMs: Math.max(0, day.session_paused_ms ?? 0), week: day.week_number };
 }
 
 // A session begun and forgotten (13 Oct, Roziena): its clock ran for days,
@@ -11561,7 +11595,9 @@ export function sessionLastActivityMs(sr: SetRows, day: ProgramDay): { lastMs: n
   const s = sessionStamps(sr, day);
   const lastSetMs = s.sets.length ? Math.max(...s.sets) : NaN;
   if (!Number.isFinite(s.started)) return { lastMs: NaN, lastSetMs, sets: s.sets.length };
-  return { lastMs: Math.max(s.started, ...s.sets, ...s.cardio.filter(Number.isFinite), ...s.clips), lastSetMs, sets: s.sets.length };
+  // Continued (2 Dec, Alex): that is something done, so a session continued and then forgotten is reminded again.
+  const resumed = day.session_resumed_at ? stampMs(day.session_resumed_at) : NaN;
+  return { lastMs: Math.max(s.started, ...(Number.isFinite(resumed) ? [resumed] : []), ...s.sets, ...s.cardio.filter(Number.isFinite), ...s.clips), lastSetMs, sets: s.sets.length };
 }
 
 /** Every session begun and not ended, any client (19 Nov, Alex: the workout reminder). */
@@ -11581,16 +11617,21 @@ export function endStaleSessions(sr: SetRows): Promise<void> {
   for (const day of [...data.program_days]) {
     if (!day.session_started_at || day.session_ended_at) continue;
     const started = stampMs(day.session_started_at);
-    if (!Number.isFinite(started) || now - started < STALE_SESSION_MS) continue;
-    // A photo or video sent from it is something done: the session ends rather than vanishing with it.
+    // Twelve hours of the session's own time (2 Dec, Alex: Continue workout): a session continued a day later is not over
+    // the moment it is continued; the time it sat ended doesn't count.
+    if (!Number.isFinite(started) || now - sessionClockStartMs(day) < STALE_SESSION_MS) continue;
+    const resumed = day.session_resumed_at ? stampMs(day.session_resumed_at) : NaN;
+    // A photo or video sent from it is something done: the session ends rather than vanishing with it. One continued
+    // was ended once, so it ends again (its note and answers kept), never as if never begun.
     const { sets: logged, cardioDone, sentMedia } = sessionStamps(sr, day);
-    if (logged.length === 0 && !cardioDone && !sentMedia) {
+    if (logged.length === 0 && !cardioDone && !sentMedia && !Number.isFinite(resumed)) {
       if (SETS_PG) later.push(day.id);
       // Memory mode: every line of it runs at once, as before (a throw in it is said, not left unhandled).
       else void discardSession(day.id).catch((e) => console.error("[sessions] the 12 h discard failed:", e instanceof Error ? e.message : e));
       continue;
     }
-    const endedAt = new Date(Math.max(started, ...logged)).toISOString();
+    // At its last set, never before it was last continued (its time from then on is the continued part's own).
+    const endedAt = new Date(Math.max(started, ...(Number.isFinite(resumed) ? [resumed] : []), ...logged)).toISOString();
     endSession(sr, day.id, endedAt, day.session_note ?? "", sessionAnswers(day).map((a) => ({ id: a.id, value: a.text ?? a.value ?? null })));
   }
   if (!later.length) return Promise.resolve();
@@ -11801,6 +11842,8 @@ export function startSession(programDayId: number, at: string): { ok: true } | {
   if (live && live.id !== day.id) return { ok: false, other: live.label };
   day.session_started_at = at;
   delete day.session_ended_at;
+  delete day.session_paused_ms;
+  delete day.session_resumed_at;
   persist();
   return { ok: true };
 }
@@ -11925,16 +11968,24 @@ export function endSession(sr: SetRows, programDayId: number, at: string, note: 
 
 /** A finished session back in progress (13 Nov, Alex: ended by mistake): its end goes, everything logged, its note and
     answers stay, and it is ended again by the swipe. Refused while another session is going. */
-export function reopenSession(programDayId: number): { ok: true } | { ok: false; other: string } {
+// Continue workout (2 Dec, Alex: "restart from where I left off but not from 0"): its clock picks up where it stopped.
+// The time it sat ended joins `session_paused_ms`, its start stays the true one (its day and week, the outbox's
+// identity); answers the time paused in all, for the phone's clock and lock-screen pill.
+export function reopenSession(programDayId: number, nowMs: number = Date.now()): { ok: true; pausedMs: number } | { ok: false; other: string } {
   const data = getData();
   const day = data.program_days.find((pd) => pd.id === programDayId);
   if (!day || !day.session_started_at) return { ok: false, other: "" };
-  if (!day.session_ended_at) return { ok: true };
+  if (!day.session_ended_at) return { ok: true, pausedMs: Math.max(0, day.session_paused_ms ?? 0) };
   const live = liveSessionFor(day.client_id);
   if (live && live.id !== day.id) return { ok: false, other: live.label };
+  const ended = stampMs(day.session_ended_at);
+  const gap = Number.isFinite(ended) ? Math.max(0, nowMs - ended) : 0;
+  const pausedMs = Math.max(0, day.session_paused_ms ?? 0) + gap;
+  if (pausedMs > 0) day.session_paused_ms = pausedMs;
+  day.session_resumed_at = new Date(nowMs).toISOString();
   delete day.session_ended_at;
   persist();
-  return { ok: true };
+  return { ok: true, pausedMs };
 }
 
 /** The client threw the session away: its sets, warm-ups and swaps go, and
@@ -11963,6 +12014,8 @@ export async function discardSession(programDayId: number, opts: { onlyIfNoSets?
     if (box) box.ticks = box.ticks.filter((c) => !cardioIds.has(c.cardio_entry_id));
     delete day.session_started_at;
     delete day.session_ended_at;
+    delete day.session_paused_ms;
+    delete day.session_resumed_at;
     delete day.session_note;
     delete day.session_enjoyment;
     delete day.session_adherence;
@@ -12268,7 +12321,8 @@ function exerciseHistoryFor(sr: SetRows, assignmentId: number): { day: ProgramDa
 }
 
 const setView = (l: SetLog): LastSet => ({ setNumber: l.set_number, weight: l.weight_kg, reps: l.reps, rpe: l.rpe_actual });
-const dayDate = (pd: ProgramDay, logs: SetLog[]) => (pd.session_ended_at ?? logs[0]?.logged_at ?? "").slice(0, 10);
+// A session continued (2 Dec, Alex) stays on the day it was trained, not the day it was ended again.
+const dayDate = (pd: ProgramDay, logs: SetLog[]) => ((pd.session_ended_at ? sessionDayStamp(pd) : null) ?? logs[0]?.logged_at ?? "").slice(0, 10);
 
 /** The sets from the last time the client did this exercise: the same gym
     when there is a session there, else the most recent anywhere. */
@@ -16397,10 +16451,10 @@ function trainedSessions(sr: SetRows, clientId: number, ix: TrainingIndex = trai
   // Their sessions read once (trainingIndex), not the whole store per session (23 Oct, speed).
   for (const d of ix.daysOf.get(clientId) ?? []) {
     if (d.session_ended_at) {
-      const start = d.session_started_at ? new Date(d.session_started_at).getTime() : NaN;
-      const end = new Date(d.session_ended_at).getTime();
-      const minutes = Number.isFinite(start) && end > start ? Math.max(1, Math.round((end - start) / 60000)) : null;
-      out.push({ date: localDateStr(new Date(d.session_ended_at)), dayId: d.id, title: title(d), minutes, finished: sessionCompleteIn(ix, d.id) });
+      // Its own time, less any time it sat ended before being continued (2 Dec, Alex).
+      const active = sessionActiveMs(d);
+      const minutes = Number.isFinite(active) && active > 0 ? Math.max(1, Math.round(active / 60000)) : null;
+      out.push({ date: localDateStr(new Date(sessionDayStamp(d) ?? d.session_ended_at)), dayId: d.id, title: title(d), minutes, finished: sessionCompleteIn(ix, d.id) });
     } else if (sessionCompleteIn(ix, d.id)) {
       const last = (ix.logsByDay.get(d.id) ?? [])
         .map((l) => l.logged_at)

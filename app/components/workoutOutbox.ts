@@ -647,7 +647,7 @@ export function applyWorkoutOutbox(days: SessionDay[], list: readonly WorkoutEnt
         break;
       case "start":
         // A session the server has going keeps its own start.
-        next = d.startedAt && !d.endedAt ? d : { ...d, startedAt: e.at, endedAt: null };
+        next = d.startedAt && !d.endedAt ? d : { ...d, startedAt: e.at, endedAt: null, pausedMs: 0 };
         break;
       case "end": {
         const answers: Record<string, number | string> = {};

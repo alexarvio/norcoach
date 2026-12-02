@@ -20035,6 +20035,15 @@ span.lw-saved.lw-saved.refused { cursor: default; }
 .wo-menu-row.danger, .wo-menu-row.danger .wo-menu-ico { color: #b8471f; }
 .so-menu-ico { stroke: #b8471f; stroke-width: 1.6; }
 .wo-menu-row.danger:hover { background: #F5F6F8; } /* the neutral hover, the words rust (29 Oct, Alex) */
+/* A finished session's Continue workout (2 Dec, Alex): what stops it a grey fact under its words (rust when it failed),
+   the row faded while it can't go. */
+.so-menu .wo-menu-row.so-menu-cont { align-items: center; padding-top: 6px; padding-bottom: 6px; }
+.so-menu-words { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
+.so-menu-words small { font-size: 12px; font-weight: 500; line-height: 1.3; color: #8b93a1; }
+.so-menu-words small.bad { color: #b8471f; }
+.so-menu .wo-menu-row.so-menu-cont.off { cursor: default; }
+.so-menu .wo-menu-row.so-menu-cont.off > svg, .so-menu .wo-menu-row.so-menu-cont.off .so-menu-words { opacity: 0.55; }
+.so-menu .wo-menu-row.so-menu-cont.off:hover { background: none; }
 .wo-menu-divider { background: #E1E5EB; }
 .wo-menu-row:disabled, .wo-menu-row:disabled .wo-menu-ico { color: #C9CFD8; }
 /* The side menu in the shared voice (17 Oct, Alex): the page grey, items at 500 in ink with ink icons, hairlines between them, Log out a white hairline pill at 600, the footnote in the palette grey. */

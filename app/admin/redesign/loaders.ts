@@ -17,7 +17,7 @@ import { titleParts } from "../../lib/titleParts";
 import { getUserForClient, isOwner } from "../../lib/auth";
 import { mailConfigured } from "../../lib/mail";
 import { clerkOn } from "../../lib/clerk";
-import { getCoachSettings, listInvoiceTemplates, invoiceRepeatViews, runRecurringInvoices, type FeedEvent, type HomeAction, listCoachVideos, exerciseClientCounts, listMeetings, activityWords, callThing, callOver, callToComplete } from "../../lib/queries";
+import { getCoachSettings, listInvoiceTemplates, invoiceRepeatViews, runRecurringInvoices, type FeedEvent, type HomeAction, listCoachVideos, exerciseClientCounts, listMeetings, activityWords, callThing, callOver, callToComplete, sessionActiveMs, sessionDayStamp } from "../../lib/queries";
 import { getHomeBoard, type HomeBoard } from "../../lib/homeBoard";
 import { activityMarkOf } from "../../lib/activityMark";
 import { SERVER_TZ, zonedToUtc } from "../../lib/timezones";
@@ -394,8 +394,9 @@ function trainingParts(coachId: number, clientId: number, params: { program?: st
           weekIdx: i + 1,
           weekLabel: programWeekLabel(program, n),
           name: d.label || `Session ${si + 1}`,
-          ended: d.session_ended_at!,
-          duration: d.session_started_at && d.session_ended_at ? Math.max(0, Math.round((Date.parse(d.session_ended_at) - Date.parse(d.session_started_at)) / 60000)) : null,
+          // On the day it was trained, a session continued days later too (2 Dec, Alex).
+          ended: sessionDayStamp(d) ?? d.session_ended_at!,
+          duration: d.session_started_at && d.session_ended_at ? Math.round(sessionActiveMs(d) / 60000) : null,
           gym: gymId != null ? gymName.get(gymId) ?? null : null,
           note: d.session_note ?? null,
           answers: sessionAnswers(d).map((a) => ({ label: a.label, kind: a.kind ?? "scale", value: a.value ?? null, text: a.text ?? null, unit: a.unit ?? "" })),
@@ -584,7 +585,8 @@ function trainingParts(coachId: number, clientId: number, params: { program?: st
     // Where it was trained, for the gym's face on the session row (6 Nov, Alex).
     // By its id where a set has one: a gym deleted 30 days ago and a new one can share a name.
     const gymId = gym != null ? rowsOf(d.id).flatMap((a) => logsOf(a.id)).find((l) => l.gym_id != null)?.gym_id ?? allGymRows.find((g) => g.name === gym)?.id ?? null : null;
-    const duration = d.session_started_at && d.session_ended_at ? Math.max(0, Math.round((Date.parse(d.session_ended_at) - Date.parse(d.session_started_at)) / 60000)) : null;
+    // Its own time, less any time it sat ended before being continued (2 Dec, Alex).
+    const duration = d.session_started_at && d.session_ended_at ? Math.round(sessionActiveMs(d) / 60000) : null;
     // The later weeks "Also delete it from" would reach (20 Oct, Alex: it offered weeks that never had this session): the same slot, nothing logged.
     const laterWeeks = laterSameSlotSessionsIn(ix, d.id)
       .map((id) => (ix.dayById.get(id) ?? getData().program_days.find((x) => x.id === id))?.week_number)

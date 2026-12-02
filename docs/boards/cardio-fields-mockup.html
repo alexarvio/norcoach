@@ -1,0 +1,177 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cardio fields</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet"><style>
+  :root { --ink:#141a24; --body:#3a4250; --sec:#5b6474; --faint:#8b93a1; --label:#98A2B3; --line:#E1E5EB; --btn:#DCE1E8; --div:#EEF0F3; --page:#f4f7fc; --green:#2f7a3f; --rust:#b8471f; --indigo:#3a3390; }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:Archivo,system-ui,sans-serif; font-weight:500; color:var(--ink); background:#fff; padding:28px 24px 80px; -webkit-font-smoothing:antialiased; }
+  h1 { font-size:20px; font-weight:600; margin-bottom:4px; }
+  .sub { color:var(--faint); font-size:13px; margin-bottom:28px; max-width:1060px; line-height:1.55; }
+  .opt { margin-bottom:54px; }
+  .opt h3 { font-size:15px; font-weight:600; margin-bottom:4px; }
+  .opt h3 em { font-style:normal; font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--green); margin-left:8px; }
+  .opt > p { font-size:12.5px; color:var(--faint); margin-bottom:14px; max-width:1000px; line-height:1.55; }
+  .row2 { display:flex; gap:28px; align-items:flex-start; flex-wrap:wrap; }
+  svg { fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .screen { width:1080px; background:var(--page); border-radius:18px; padding:22px 24px 26px; box-shadow:0 0 0 1px var(--line); position:relative; }
+  .cap-t { font-size:10.5px; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--sec); margin:0 0 8px 4px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:6px 0 10px; }
+  .sh { display:flex; align-items:center; gap:8px; height:52px; padding:0 18px 0 24px; }
+  .sh b { font-size:16px; font-weight:600; } .sh .f { font-size:13px; color:var(--faint); }
+  .chev { width:7px; height:7px; border-right:1.5px solid var(--faint); border-bottom:1.5px solid var(--faint); transform:rotate(45deg); margin:-4px 0 0 4px; }
+  .lbl { font-size:10.5px; font-weight:600; letter-spacing:.16em; text-transform:uppercase; color:var(--sec); padding:10px 24px 4px; }
+  /* A: a row its own fields */
+  .cr { display:flex; align-items:center; gap:14px; min-height:62px; padding:8px 18px 8px 24px; border-top:1px solid var(--div); }
+  .cr .nm { width:150px; flex:none; font-size:14.5px; font-weight:600; }
+  .flds { flex:1 1 auto; min-width:0; display:flex; flex-wrap:wrap; gap:6px 18px; align-items:flex-end; }
+  .fd { display:flex; flex-direction:column; gap:3px; min-width:62px; position:relative; }
+  .fd small { font-size:10px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--label); display:flex; align-items:center; gap:5px; }
+  .fd span { font-size:14px; padding-bottom:3px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; min-height:21px; }
+  .fd span.empty { color:transparent; }
+  .fd.h small i { display:inline-grid; place-items:center; width:14px; height:14px; border-radius:50%; background:#F5F6F8; color:var(--sec); font-style:normal; font-size:10px; }
+  .addf { height:28px; padding:0 10px; border-radius:999px; box-shadow:inset 0 0 0 1px var(--btn); background:#fff; font-size:12.5px; font-weight:600; color:var(--sec); display:inline-flex; align-items:center; gap:5px; align-self:center; }
+  .addf.on { box-shadow:inset 0 0 0 1.5px var(--ink); color:var(--ink); }
+  .more { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; color:var(--sec); } .more svg { width:16px; height:16px; }
+  .note { width:150px; flex:none; font-size:13px; color:var(--faint); }
+  /* floating list (the ⋯ look) */
+  .pop { position:absolute; z-index:4; width:270px; background:#fff; border-radius:10px; padding:5px; box-shadow:0 12px 28px rgba(20,30,50,.16); }
+  .pop .srch { display:flex; align-items:center; gap:8px; height:36px; padding:0 10px; font-size:13.5px; color:var(--ink); border-bottom:1px solid var(--div); margin-bottom:4px; }
+  .pop .srch svg { width:15px; height:15px; color:var(--faint); }
+  .pop .it { display:flex; align-items:center; justify-content:space-between; height:34px; padding:0 10px; border-radius:7px; font-size:13.5px; font-weight:600; }
+  .pop .it small { font-size:12px; font-weight:500; color:var(--faint); }
+  .pop .it.hv { background:#fafbfd; }
+  .pop .it.in { color:var(--label); }
+  .pop .foot { border-top:1px solid var(--div); margin-top:4px; padding-top:4px; }
+  .pop .foot .it { color:var(--ink); }
+  .pop .hd { font-size:10px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--label); padding:6px 10px 2px; }
+  /* phone */
+  .phone { width:300px; flex:none; background:#F5F6F8; border-radius:34px; padding:22px 16px 26px; box-shadow:0 0 0 1px var(--line), 0 0 0 8px #fff, 0 0 0 9px var(--line); }
+  .ph-cap { font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin:0 0 12px; }
+  .blk { display:flex; gap:10px; margin-bottom:22px; }
+  .ring { width:22px; height:22px; flex:none; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--ink); display:grid; place-items:center; font-size:11px; font-weight:600; margin-top:1px; }
+  .blk b { font-size:17px; font-weight:600; display:block; margin-bottom:8px; }
+  .tline { font-size:13px; color:var(--body); line-height:1.6; }
+  .tline .t { font-size:10.5px; font-weight:600; letter-spacing:.14em; color:var(--indigo); margin-right:6px; }
+  .tline i { display:inline-block; width:1px; height:11px; background:#C9CFD8; margin:0 7px; vertical-align:-1px; }
+  .done { margin-top:12px; height:38px; border-radius:999px; background:var(--ink); color:#fff; font-size:13px; font-weight:600; display:grid; place-items:center; width:140px; }
+  /* band (pager) */
+  .band { margin:4px -16px 0; padding:12px 16px 12px 22px; background:rgba(58,51,144,.07); position:relative; }
+  .band::before { content:""; position:absolute; left:12px; top:12px; bottom:12px; width:2px; border-radius:2px; background:var(--indigo); }
+  .band .t { font-size:10.5px; font-weight:600; letter-spacing:.14em; color:var(--indigo); display:block; margin-bottom:8px; }
+  .band .cols { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+  .band .cols b { font-size:19px; font-weight:600; display:block; margin:0; }
+  .band .cols small { font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); }
+  /* B: library card */
+  .lib { width:380px; background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .lib .pic { height:120px; background:#eef0f4; display:grid; place-items:center; color:var(--faint); font-size:12px; }
+  .lib .bd { padding:12px 14px 14px; }
+  .lib .bd b { font-size:15px; font-weight:600; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .chip { height:28px; padding:0 10px; border-radius:999px; box-shadow:inset 0 0 0 1px var(--btn); font-size:12.5px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+  .chip small { color:var(--faint); font-weight:500; }
+  .chip.add { color:var(--sec); }
+  /* C: shared columns */
+  .th, .tr { display:grid; grid-template-columns:150px repeat(6, 1fr) 30px; gap:10px; align-items:center; padding:0 18px 0 24px; }
+  .th { font-size:10px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--sec); height:34px; }
+  .tr { height:50px; border-top:1px solid var(--div); font-size:13.5px; }
+  .tr b { font-weight:600; } .tr .dash { color:var(--label); }
+  .colmenu { position:absolute; z-index:4; right:24px; top:70px; width:240px; background:#fff; border-radius:10px; padding:5px; box-shadow:0 12px 28px rgba(20,30,50,.16); }
+  .colmenu .it { display:flex; align-items:center; gap:10px; height:34px; padding:0 10px; border-radius:7px; font-size:13.5px; font-weight:600; }
+  .ck { width:16px; height:16px; border-radius:5px; box-shadow:inset 0 0 0 1.5px var(--btn); }
+  .ck.on { background:var(--ink); box-shadow:none; }
+  .verdict { font-size:12.5px; color:var(--body); background:#F5F6F8; border-radius:12px; padding:12px 14px; max-width:860px; line-height:1.6; margin-top:14px; }
+  .verdict b { font-weight:600; }
+</style></head><body>
+<h1>Cardio fields: the coach sets what a cardio asks</h1>
+<p class="sub">A coach's suggestion (2 Dec): "If I add the rowing machine we don't need incline, we need damper setting, recovery time, intervals, sets, or add the option for the coach to add or modify what's needed, the same way you have for the after-workout check list." Today every cardio row has the same four: Time, Pace, Incline, Distance. Three ways to let the coach choose. Every way shows the client only the fields the coach filled in, in the target band and the sheet's target line, as today.</p>
+
+<div class="opt">
+  <h3>A · Each cardio row has its own fields <em>Recommended</em></h3>
+  <p>The fields sit on the row itself. <b>+ Field</b> at the end of the row opens the floating list: the usual ones (Time, Pace, Incline, Distance, Damper, Intervals, Recovery, Sets, Watts, Strokes per minute, Level, Heart rate) with their unit grey, and <b>Create "…"</b> for anything else, with its unit. A field's ✕ shows on hover beside its name. A cardio added starts with the fields that cardio had the last time the coach set it (a rowing machine comes back as Time, Damper, Intervals, Recovery); a new one starts on Time and Distance. Copy, Apply and a phase copy carry them, as they carry the figures now.</p>
+  <div class="row2">
+    <div class="screen">
+      <div class="cap-t">Training tab · a session opened</div>
+      <div class="card">
+        <div class="sh"><b>Upper</b><span class="chev"></span><span class="f">5 exercises | 2 cardio</span></div>
+        <div class="lbl">Cardio</div>
+        <div class="cr">
+          <div class="nm">Incline walk</div>
+          <div class="flds">
+            <div class="fd"><small>Time</small><span>30 min</span></div>
+            <div class="fd"><small>Pace</small><span>5.5 km/h</span></div>
+            <div class="fd"><small>Incline</small><span>10%</span></div>
+          </div>
+          <span class="addf">+ Field</span>
+          <div class="note">Easy, nose breathing</div>
+          <span class="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span>
+        </div>
+        <div class="cr" style="position:relative">
+          <div class="nm">Rowing machine</div>
+          <div class="flds">
+            <div class="fd"><small>Time</small><span>20 min</span></div>
+            <div class="fd h"><small>Damper <i>✕</i></small><span>6</span></div>
+            <div class="fd"><small>Intervals</small><span>8 × 500 m</span></div>
+            <div class="fd"><small>Recovery</small><span>90 s</span></div>
+          </div>
+          <span class="addf on">+ Field</span>
+          <div class="note">Hold 2:05 / 500 m</div>
+          <span class="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span>
+          <div class="pop" style="right:190px; top:52px">
+            <div class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Wat</div>
+            <div class="it hv">Watts <small>W</small></div>
+            <div class="foot"><div class="it">Create "Wat" <small>as your own</small></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="phone">
+      <div class="ph-cap">The client's sheet</div>
+      <div class="blk"><span class="ring">6</span><div>
+        <b>Rowing machine</b>
+        <div class="tline"><span class="t">TARGET</span>20 min<i></i>Damper 6<i></i>8 × 500 m<i></i>Recovery 90 s</div>
+        <div class="done">Mark as done</div>
+      </div></div>
+      <div class="ph-cap" style="margin-top:6px">The pager's target band</div>
+      <div class="band"><span class="t">TARGET</span><div class="cols">
+        <div><b>20</b><small>min</small></div><div><b>6</b><small>Damper</small></div><div><b>8 × 500 m</b><small>Intervals</small></div><div><b>90 s</b><small>Recovery</small></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<div class="opt">
+  <h3>B · The Library's cardio carries its fields</h3>
+  <p>Set once on the Library card: Rowing machine asks Time, Damper, Intervals, Recovery, in every programme of every client. The Training tab draws the row with those fields and the coach only types the figures; changing what a rowing machine asks is done in the Library. Less typing for a coach with many clients, but no way to ask one client something different, and a cardio typed by name that isn't in the Library keeps Time, Pace, Incline, Distance.</p>
+  <div class="row2">
+    <div class="lib">
+      <div class="pic">Demo video</div>
+      <div class="bd"><b>Rowing machine</b>
+        <div class="chips"><span class="chip">Time <small>min</small></span><span class="chip">Damper</span><span class="chip">Intervals</span><span class="chip">Recovery <small>s</small></span><span class="chip add">+ Field</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="opt">
+  <h3>C · One set of columns for the programme, as the after-workout check</h3>
+  <p>The closest to the coach's words: the Columns menu's Cardio side becomes a list the coach adds to and takes from (+ Field, ✕), saved with the programme, and every cardio of every session shows those columns. Simple, but a treadmill and a rower in one programme share all of them, so each row has dashes where a field doesn't apply, and the table gets wide.</p>
+  <div class="screen">
+    <div class="cap-t">Training tab · Columns → Cardio</div>
+    <div class="card">
+      <div class="th"><span>Cardio</span><span>Time</span><span>Pace</span><span>Incline</span><span>Damper</span><span>Intervals</span><span>Recovery</span><span></span></div>
+      <div class="tr"><b>Incline walk</b><span>30 min</span><span>5.5 km/h</span><span>10%</span><span class="dash">—</span><span class="dash">—</span><span class="dash">—</span><span></span></div>
+      <div class="tr"><b>Rowing machine</b><span>20 min</span><span class="dash">—</span><span class="dash">—</span><span>6</span><span>8 × 500 m</span><span>90 s</span><span></span></div>
+    </div>
+    <div class="colmenu">
+      <div class="it"><span class="ck on"></span>Time</div>
+      <div class="it"><span class="ck on"></span>Pace</div>
+      <div class="it"><span class="ck on"></span>Incline</div>
+      <div class="it"><span class="ck"></span>Distance</div>
+      <div class="it"><span class="ck on"></span>Damper</div>
+      <div class="it"><span class="ck on"></span>Intervals</div>
+      <div class="it"><span class="ck on"></span>Recovery</div>
+      <div class="it" style="color:var(--sec)">+ Field</div>
+    </div>
+  </div>
+</div>
+
+<div class="verdict"><b>Why A:</b> a rower and a treadmill ask different things, and so can two clients on the same machine. The row is where the coach already types the figures, so the fields sit next to them with no trip to another screen, and the last-used fields for that cardio mean the coach rarely builds them twice. The client side needs nothing new: the target band and the sheet's target line already draw any list of figures, and only the ones filled in. A rogue session's own cardio would offer the same fields to type.</div>
+</body></html>
