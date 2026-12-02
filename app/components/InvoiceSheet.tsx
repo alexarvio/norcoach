@@ -11,6 +11,7 @@ import { coachMark } from "../lib/brandMark";
 import { dayWords } from "../lib/clientDates";
 import { Bars } from "../client/Bars";
 import DoneCheck from "./DoneCheck";
+import CopyValue from "./CopyValue";
 import { NorCoachLogo } from "./NorCoachLogo";
 import "./invoice-sheet.css";
 
@@ -167,7 +168,7 @@ export default function InvoiceSheet({ v }: { v: InvoiceView }) {
               {v.dueDate && <span>{`by ${dayWords(v.dueDate, { weekday: "short" })}`}</span>}
             </div>
             {bank.rows.map((r) => (
-              <Row key={r.label} label={r.label} value={r.value} />
+              <Row key={r.label} label={r.label} value={r.value} copy />
             ))}
             {bank.words && <p className="ivp-words">{bank.words}</p>}
           </section>
@@ -190,11 +191,12 @@ export default function InvoiceSheet({ v }: { v: InvoiceView }) {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+/** A fact of the well; a bank fact copies with a tap (2 Dec, Alex), an IBAN without its spaces. */
+function Row({ label, value, copy = false }: { label: string; value: string; copy?: boolean }) {
   return (
     <div className="ivp-row">
       <span>{label}</span>
-      <b>{value}</b>
+      <b>{copy ? <CopyValue value={value} copy={label === "IBAN" ? value.replace(/\s+/g, "") : undefined} label={label} /> : value}</b>
     </div>
   );
 }
