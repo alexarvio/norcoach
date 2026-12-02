@@ -17,6 +17,7 @@ import { Bars } from "../../client/Bars";
 import DoneCheck from "../../components/DoneCheck";
 import { NorCoachLogo } from "../../components/NorCoachLogo";
 import { bankRowsOf } from "../../lib/invoiceBank";
+import CopyValue from "../../components/CopyValue";
 import "./invoice-page.css";
 
 // Our own invoice page in the browser (26 Nov, Alex: docs/boards/client-invoices-mockup.html, A: "every invoice email
@@ -38,18 +39,23 @@ export default async function InvoiceWebPage({ params, searchParams }: { params:
   const invoiceId = Number(id);
   if (!Number.isInteger(invoiceId) || invoiceId <= 0) notFound();
   const inv = getData().invoices.find((i) => i.id === invoiceId);
-  if (!inv || inv.status === "unpaid") notFound();
+  if (!inv) notFound();
+  const v = getInvoiceView(invoiceId);
+  if (!v) notFound();
   const signed = invoicePayTokenOk(invoiceId, t);
   const user = await getSessionUser().catch(() => null);
   const own = !!user && user.role === "client" && user.client_id === inv.client_id;
-  if (!signed && !own) notFound();
-  const v = getInvoiceView(invoiceId);
-  if (!v) notFound();
+  // The coach whose invoice it is, from Client view on their Invoices tab (2 Dec, Alex: "see the invoices just like the
+  // client can see them"), a draft too, drawn as it will be once sent. Never noted as opened.
+  const coachLooks = !!user && user.role === "coach" && v.coachId === user.id;
+  if (inv.status === "unpaid" && !coachLooks) notFound();
+  if (!signed && !own && !coachLooks) notFound();
   // Opened, in the browser: by the client, never a coach (signed in as one) looking at the link.
   if (!user || user.role === "client") noteInvoiceOpened(invoiceId, "browser");
 
   const events = invoiceEventsOf(inv);
-  const state = invoiceStateOf(inv, undefined, events);
+  const was = invoiceStateOf(inv, undefined, events);
+  const state = was === "not_sent" ? "sent" : was;
   const f = v.from;
   const cc = countryOf(f.country_code || countryCodeFromName(f.country)).code;
   const m = (n: number) => formatMoney(n, v.currency, cc);
@@ -140,7 +146,7 @@ export default async function InvoiceWebPage({ params, searchParams }: { params:
                   </span>
                 </label>
               )}
-              <button type="submit" className="ivw-btn">{`Pay ${m(v.total)}`}</button>
+              <button type={coachLooks ? "button" : "submit"} className="ivw-btn">{`Pay ${m(v.total)}`}</button>
               <div className="ivw-methods">
                 <Bars parts={["Card", v.currency.toUpperCase() === "EUR" ? "iDEAL" : null, "Apple Pay"]} />
               </div>
@@ -158,7 +164,9 @@ export default async function InvoiceWebPage({ params, searchParams }: { params:
               {bank.map((b) => (
                 <div key={b.label} className="ivw-sum">
                   <span>{b.label}</span>
-                  <b>{b.value}</b>
+                  <b>
+                    <CopyValue value={b.value} copy={b.label === "IBAN" ? b.value.replace(/\s+/g, "") : undefined} label={b.label} />
+                  </b>
                 </div>
               ))}
               {bankWords && <p className="ivw-words">{bankWords}</p>}

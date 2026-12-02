@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -204,10 +204,17 @@ export default function InvoicesDraft({ clientId, firstName, clientName, plan }:
 
   const actions = (r: InvoiceRow) => {
     const off = busy === r.id;
+    // Client view (2 Dec, Alex: "see the invoices just like the client can see them"): the page the client lands on from
+    // the invoice email, in a new tab; Open is the sheet as it prints, as their app shows it.
     const openIt = (
-      <button key="open" type="button" className="riv-act grey" onClick={() => window.open(sheetHref(r.id), "_blank", "noopener")}>
-        Open
-      </button>
+      <Fragment key="open">
+        <button type="button" className="riv-act grey" onClick={() => window.open(`/invoice/${r.id}`, "_blank", "noopener")}>
+          Client view
+        </button>
+        <button type="button" className="riv-act grey" onClick={() => window.open(sheetHref(r.id), "_blank", "noopener")}>
+          Open
+        </button>
+      </Fragment>
     );
     if (marking?.id === r.id) {
       return (
