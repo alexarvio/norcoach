@@ -38,7 +38,7 @@ export default async function ClientInvoicePage({ params, searchParams }: { para
   return (
     <main className="ivp">
       <div className="ivp-bar">
-        <Link href="/client?open=invoices" className="ivp-btn">
+        <Link href="/client?open=invoices" className="ivp-btn back">
           ‹ Invoices
         </Link>
         <span className="ivp-state" />

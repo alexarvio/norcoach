@@ -110,7 +110,12 @@ export type InvoiceMail = {
   reminder?: boolean;
 };
 
-/** The invoice email's words, as text and as HTML: facts, the money big, one pill (Pay, else View invoice). */
+/** The invoice email's words, as text and as HTML (2 Dec, Alex: A of docs/boards/invoice-sheet-mockup.html, the email
+ *  "with whichever you pick"): the code and welcome emails' dark frame, its head the coach's brand colour (ink with the
+ *  faint Norcoach star when they have none) holding the number in small caps and the business big; on the paper Amount
+ *  due big, when it is due and what for grey parted by the drawn bar, one pill in their colour (Pay, else View invoice;
+ *  View invoice the white one beside Pay), the bank transfer a row a fact, Reference last; Powered by Norcoach under the
+ *  card. A reminder says so in its subject and over the number. */
 export function invoiceEmail(m: InvoiceMail) {
   const subject = m.reminder ? `Reminder: invoice ${m.number}` : `Invoice ${m.number} from ${m.seller}`;
   const facts: [string, string][] = [["Invoice", m.number], ["For", m.what], ["Issued", m.issued], ...(m.due ? ([["Due", m.due]] as [string, string][]) : [])];
@@ -125,40 +130,36 @@ export function invoiceEmail(m: InvoiceMail) {
     ...(m.viewUrl ? [`View invoice: ${m.viewUrl}`] : []),
     ...(m.bank.length || m.bankWords ? ["", "Bank transfer", ...m.bank.map((b) => `${b.label}: ${b.value}`), ...(m.bankWords ? [m.bankWords] : []), `Reference: ${m.number}`] : []),
     "",
-    "Norcoach",
+    m.brand ? "Powered by Norcoach" : "Norcoach",
   ].join("\n");
 
-  const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-  const label = `${font};font-size:11px;line-height:16px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#5b6474`;
-  const pillBg = m.brand?.hex ?? "#141a24";
-  const pillInk = m.brand?.ink ?? "#ffffff";
+  const headBg = m.brand?.hex ?? "#141a24";
+  const on = m.brand?.ink ?? "#ffffff";
+  const soft = on === "#ffffff" ? "rgba(255,255,255,.62)" : "rgba(20,26,36,.62)";
+  const small = (color: string) => `${mailFont};font-size:10.5px;line-height:15px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:${color}`;
+  const bar = `<span style="display:inline-block;width:1px;height:11px;background:#c9cfd8;margin:0 8px;vertical-align:-1px"></span>`;
+  const head = `<div style="${small(soft)}">${escape(m.reminder ? `Reminder | Invoice ${m.number}` : `Invoice ${m.number}`).replace(" | ", bar.replace("#c9cfd8", soft))}</div>
+<div style="${mailFont};font-size:22px;line-height:28px;font-weight:600;color:${on};padding-top:10px">${escape(m.seller)}</div>`;
+  // On a light brand colour (ink words on it) the pill keeps the button hairline, so a pale one never vanishes on the paper.
   const pill = (href: string, words: string, main: boolean) =>
-    `<a href="${escape(href)}" style="display:inline-block;${font};font-size:15px;line-height:20px;font-weight:600;text-decoration:none;border-radius:999px;padding:12px 22px;${main ? `background:${pillBg};color:${pillInk}` : "background:#ffffff;color:#141a24;border:1px solid #DCE1E8"}">${escape(words)}</a>`;
-  const row = (k: string, v: string, mono = false) =>
-    `<tr><td style="${font};font-size:14px;line-height:20px;font-weight:500;color:#8b93a1;padding:5px 16px 5px 0;vertical-align:top;white-space:nowrap">${escape(k)}</td><td style="${font};font-size:14px;line-height:20px;font-weight:500;color:#141a24;padding:5px 0;vertical-align:top;${mono ? "font-variant-numeric:tabular-nums;" : ""}">${escape(v)}</td></tr>`;
+    `<a href="${escape(href)}" style="display:inline-block;${mailFont};font-size:15px;line-height:20px;font-weight:600;text-decoration:none;border-radius:999px;padding:12px 22px;${main ? `background:${headBg};color:${on}${on === "#141a24" ? ";border:1px solid #DCE1E8" : ""}` : "background:#ffffff;color:#141a24;border:1px solid #DCE1E8"}">${escape(words)}</a>`;
   const buttons = [m.payUrl ? pill(m.payUrl, `Pay ${m.amount}`, true) : "", m.viewUrl ? pill(m.viewUrl, "View invoice", !m.payUrl) : ""].filter(Boolean);
+  const row = (k: string, v: string) =>
+    `<tr><td style="${mailFont};font-size:14px;line-height:20px;font-weight:500;color:#8b93a1;padding:6px 16px 6px 0;vertical-align:top;white-space:nowrap">${escape(k)}</td><td align="right" style="${mailFont};font-size:14px;line-height:20px;font-weight:600;color:#141a24;padding:6px 0;vertical-align:top;text-align:right;font-variant-numeric:tabular-nums">${escape(v)}</td></tr>`;
+  const due = [m.due ? `Due ${m.due}` : null, m.what || null].filter(Boolean).map((s) => escape(s as string));
   const bank = m.bank.length || m.bankWords;
-  const html = `<!doctype html><html><body style="margin:0;padding:0;background:#F5F6F8">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F6F8"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #E1E5EB;border-radius:20px">
-<tr><td style="padding:28px 28px 0">
-<div style="${label}">${m.reminder ? "Reminder" : "Invoice"}</div>
-<div style="${font};font-size:16px;line-height:22px;font-weight:600;color:#141a24;padding-top:6px">${escape(m.seller)}</div>
-<div style="${font};font-size:34px;line-height:40px;font-weight:600;color:#141a24;padding-top:18px;font-variant-numeric:tabular-nums">${escape(m.amount)}</div>
-</td></tr>
-<tr><td style="padding:14px 28px 0"><table role="presentation" cellpadding="0" cellspacing="0">${facts.map(([k, v]) => row(k, v, k !== "For")).join("")}</table></td></tr>
-${buttons.length ? `<tr><td style="padding:24px 28px 0">${buttons.join('<span style="display:inline-block;width:8px"></span>')}</td></tr>` : ""}
+  const body = `<div style="${small("#98A2B3")}">Amount due</div>
+<div style="${mailFont};font-size:38px;line-height:44px;font-weight:600;color:#141a24;padding-top:6px;font-variant-numeric:tabular-nums">${escape(m.amount)}</div>
+${due.length ? `<div style="${mailFont};font-size:13px;line-height:19px;font-weight:500;color:#8b93a1;padding-top:6px">${due.join(bar)}</div>` : ""}
+${buttons.length ? `<div style="padding-top:22px">${buttons.join('<span style="display:inline-block;width:8px"></span>')}</div>` : ""}
 ${
   bank
-    ? `<tr><td style="padding:28px 28px 0"><div style="${label}">Bank transfer</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px">${m.bank.map((b) => row(b.label, b.value, true)).join("")}${row("Reference", m.number, true)}</table>${m.bankWords ? `<div style="${font};font-size:14px;line-height:20px;font-weight:500;color:#3a4250;padding-top:6px;white-space:pre-wrap">${escape(m.bankWords)}</div>` : ""}</td></tr>`
+    ? `<div style="${small("#98A2B3")};padding-top:28px">Bank transfer</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px">${m.bank.map((b) => row(b.label, b.value)).join("")}${row("Reference", m.number)}</table>${m.bankWords ? `<div style="${mailFont};font-size:14px;line-height:20px;font-weight:500;color:#3a4250;padding-top:6px;white-space:pre-wrap">${escape(m.bankWords)}</div>` : ""}`
     : ""
-}
-<tr><td style="padding:28px"></td></tr>
-</table>
-<div style="${font};font-size:12px;line-height:16px;font-weight:500;color:#98A2B3;padding-top:16px">Norcoach</div>
-</td></tr></table>
-</body></html>`;
-  return { subject, text, html };
+}`;
+  const foot = m.brand ? `Powered by <b style="color:#5b6474;font-weight:600">Norcoach</b>` : "Norcoach";
+  const preheader = [m.amount, m.due ? `due ${m.due}` : null].filter(Boolean).join(", ");
+  return { subject, text, html: darkFrame({ preheader, head, headBg, star: !m.brand, body, foot }) };
 }
 
 /** One invoice to the client, from the coach by name, answered to the coach. Resolves false rather than throwing. */

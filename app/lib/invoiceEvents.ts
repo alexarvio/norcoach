@@ -156,3 +156,12 @@ export function chargeTodosOf(clientId: number, today: string = localDay()): Cha
   }
   return out;
 }
+
+const PAID_BY: Record<string, string> = { card: "Card", ideal: "iDEAL", apple_pay: "Apple Pay", sepa_debit: "SEPA debit", bank: "Bank transfer", cash: "Cash", other: "Paid by hand" };
+
+/** How a paid invoice was paid, in words, as its history says it ("Visa •••• 4242"), else the way it was marked
+ *  ("Bank transfer"); "" when nothing says. Our invoice page and the printed sheet (2 Dec, Alex). */
+export function paidHowOf(inv: InvoiceRow, events: InvoiceEvent[] = invoiceEventsOf(inv)): string {
+  const paid = [...events].reverse().find((e) => e.kind === "paid" || e.kind === "marked_paid");
+  return paid?.detail || (inv.paid_method ? (PAID_BY[inv.paid_method] ?? "") : inv.paid_via === "manual" ? PAID_BY.bank : "");
+}

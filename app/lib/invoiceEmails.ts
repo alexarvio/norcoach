@@ -10,6 +10,7 @@ import { countryCodeFromName, countryOf, formatMoney } from "./countries";
 import { dayWords } from "./clientDates";
 import { brandColour } from "./brandColour";
 import { addInvoiceEvent } from "./invoiceEvents";
+import { bankRowsOf } from "./invoiceBank";
 
 // Invoices by email (23 Nov, Alex: docs/boards/settings-harmony-mockup.html, Settings, Invoicing & payments): each
 // invoice is emailed to the client the moment it reaches them, while the coach's switch is on (lib/invoiceAuto.ts, on
@@ -79,21 +80,12 @@ function recipient(clientId: number, v: InvoiceView): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
-const spaced = (s: string) => s.replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim();
-
 /** The email as the invoice has it: the money and days written for the client, the bank as the sheet prints it. */
 function mailOf(v: InvoiceView): InvoiceMail {
   const f = v.from;
   const country = countryOf(f.country_code || countryCodeFromName(f.country));
   const seller = sellerOf(v);
-  const bank: InvoiceMail["bank"] = [];
-  const holder = f.account_holder || f.legal_name || f.business_name;
-  if (country.bank === "us" && f.routing_number) bank.push({ label: "Routing number", value: f.routing_number }, { label: "Account", value: f.account_number ?? "" });
-  else if (country.bank === "au" && f.bsb) bank.push({ label: "BSB", value: f.bsb }, { label: "Account", value: f.account_number ?? "" });
-  else if (country.bank === "uk" && f.sort_code) bank.push({ label: "Sort code", value: f.sort_code }, { label: "Account", value: f.account_number ?? "" });
-  if (f.iban) bank.push({ label: "IBAN", value: spaced(f.iban) }, ...(f.bic ? [{ label: "BIC", value: f.bic }] : []));
-  const bankWords = !bank.length && f.bank_details?.trim() ? f.bank_details.trim() : null;
-  if (holder && (bank.length || bankWords)) bank.unshift({ label: "Account holder", value: holder });
+  const { rows: bank, words: bankWords } = bankRowsOf(f);
   const coach = v.coachId != null ? getData().users.find((u) => u.id === v.coachId && u.role === "coach") : undefined;
   const b = coach?.coach_settings?.brand?.color ? brandColour(coach.coach_settings.brand.color) : null;
   const first = v.lines[0]?.description ?? "";
@@ -109,7 +101,7 @@ function mailOf(v: InvoiceView): InvoiceMail {
     // opens our own invoice page (26 Nov, Alex: "every invoice email links to our own page"), whose Pay goes on to
     // Stripe, and where a series can be paid automatically from then on; the old /pay links in emails sent keep working.
     payUrl: v.pays !== "bank" && canPayOnline(v.coachId) ? invoicePageUrl(v.id) : null,
-    bank: bank.filter((x) => x.value),
+    bank,
     bankWords,
     brand: b ? { hex: b.hex, ink: b.ink } : null,
   };

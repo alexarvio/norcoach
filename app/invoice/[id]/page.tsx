@@ -7,7 +7,7 @@ import { invoicePayTokenOk } from "../../lib/invoicePayLink";
 import { sellerOf } from "../../lib/invoicePayPage";
 import { canPayOnline } from "../../lib/payments";
 import { stripeConfigured } from "../../lib/stripe";
-import { invoiceEventsOf, invoiceStateOf, noteInvoiceOpened, OWED_STATES } from "../../lib/invoiceEvents";
+import { invoiceEventsOf, invoiceStateOf, noteInvoiceOpened, OWED_STATES, paidHowOf } from "../../lib/invoiceEvents";
 import { autopayOfferFor, autopayWordsFor } from "../../lib/invoiceCharges";
 import { countryCodeFromName, countryOf, formatMoney } from "../../lib/countries";
 import { brandVars } from "../../lib/brandColour";
@@ -16,6 +16,7 @@ import { dayWords } from "../../lib/clientDates";
 import { Bars } from "../../client/Bars";
 import DoneCheck from "../../components/DoneCheck";
 import { NorCoachLogo } from "../../components/NorCoachLogo";
+import { bankRowsOf } from "../../lib/invoiceBank";
 import "./invoice-page.css";
 
 // Our own invoice page in the browser (26 Nov, Alex: docs/boards/client-invoices-mockup.html, A: "every invoice email
@@ -30,9 +31,6 @@ import "./invoice-page.css";
 //   /invoice/12?t=12.<signature>
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Invoice", robots: { index: false, follow: false } };
-
-const PAID_BY: Record<string, string> = { card: "Card", ideal: "iDEAL", apple_pay: "Apple Pay", sepa_debit: "SEPA debit", bank: "Bank transfer", cash: "Cash", other: "Paid by hand" };
-const spaced = (s: string) => s.replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim();
 
 export default async function InvoiceWebPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string; paid?: string }> }) {
   const { id } = await params;
@@ -66,22 +64,11 @@ export default async function InvoiceWebPage({ params, searchParams }: { params:
   const payable = owed && state !== "pending" && !byBank && stripeConfigured() && canPayOnline(v.coachId);
   const offer = payable ? autopayOfferFor(invoiceId) : null;
   const kept = autopayWordsFor(invoiceId);
-  // How it was paid, as its history says it ("Visa •••• 4242"), else the way it was marked.
-  const paidEvent = [...events].reverse().find((e) => e.kind === "paid" || e.kind === "marked_paid");
-  const paidHow = paidEvent?.detail || (inv.paid_method ? PAID_BY[inv.paid_method] : inv.paid_via === "manual" ? PAID_BY.bank : "");
+  const paidHow = paidHowOf(inv, events);
   const onItsWay = state === "pending" || (!!paid && owed);
 
   // The bank details as the sheet prints them, for a series paid by bank transfer (or when Pay isn't on).
-  const country = countryOf(f.country_code || countryCodeFromName(f.country));
-  const bank: { label: string; value: string }[] = [];
-  const holder = f.account_holder || f.legal_name || f.business_name;
-  if (country.bank === "us" && f.routing_number) bank.push({ label: "Routing number", value: f.routing_number }, { label: "Account", value: f.account_number ?? "" });
-  else if (country.bank === "au" && f.bsb) bank.push({ label: "BSB", value: f.bsb }, { label: "Account", value: f.account_number ?? "" });
-  else if (country.bank === "uk" && f.sort_code) bank.push({ label: "Sort code", value: f.sort_code }, { label: "Account", value: f.account_number ?? "" });
-  if (f.iban) bank.push({ label: "IBAN", value: spaced(f.iban) }, ...(f.bic ? [{ label: "BIC", value: f.bic }] : []));
-  const bankWords = !bank.length && f.bank_details?.trim() ? f.bank_details.trim() : null;
-  if (holder && (bank.length || bankWords)) bank.unshift({ label: "Account holder", value: holder });
-  if (bank.length || bankWords) bank.push({ label: "Reference", value: v.number });
+  const { rows: bank, words: bankWords } = bankRowsOf(f, v.number);
   const showBank = owed && !payable && (bank.length > 0 || !!bankWords);
 
   return (
