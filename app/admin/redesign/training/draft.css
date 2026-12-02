@@ -484,9 +484,12 @@ html:has(.rd-page) { overflow-y: scroll; scrollbar-gutter: stable; }
 .rd-colmenu { min-width: 240px; }
 /* Columns' two parts (2 Dec, Alex: the cardio fields are set here, once for the programme): a small caps head each, a
    field's unit grey on its right, and a line to add one of the coach's own under the cardio's. */
-.rd-colmenu { max-height: min(70vh, 560px); overflow-y: auto; }
-.rd-colmenu-head { padding: 8px 10px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #5b6474; }
-.rd-colmenu-head:not(:first-child) { margin-top: 6px; }
+.rd-colmenu { max-height: min(70vh, 560px); overflow-y: auto; width: 320px; }
+/* Exercises | Cardio one at a time (2 Dec, Alex: "so it's not this super long list"); the cardio's fields two across,
+   and both parts one height, so switching never moves the menu's edge. */
+.rd-colmenu-body { min-height: 274px; }
+.rd-colmenu-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2px; }
+.rd-colmenu-grid > * { min-width: 0; }
 .rd-colmenu-unit { margin-left: auto; padding-left: 12px; font-size: 12px; font-weight: 500; color: #8b93a1; }
 .rd-colmenu-add { display: flex; align-items: center; gap: 8px; height: 34px; margin: 2px 0 0; padding: 0 10px; border-radius: 7px; color: #5b6474; font-size: 13.5px; font-weight: 600; }
 .rd-colmenu-add input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; font: inherit; color: #141a24; outline: none; }

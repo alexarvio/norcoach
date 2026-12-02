@@ -343,6 +343,8 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
   const [touched, setTouched] = useState<Partial<Record<keyof typeof picked, boolean>>>(() => Object.fromEntries(Object.keys(savedEx).map((k) => [k, true])));
   // The cardio fields every cardio of this programme asks (2 Dec, Alex: "that should be built into columns in the cardio
   // section"): as saved, else the four, with any field a row already has after them.
+  // Columns shows one part at a time (2 Dec, Alex: "a toggle between exercise and cardio, so it's not this super long list").
+  const [colTab, setColTab] = useState<"exercise" | "cardio">("exercise");
   const [ccols, setCcols] = useState<CardioFieldDef[]>(() => {
     if (program.columns?.cardio?.length) return program.columns.cardio.map((x) => ({ ...x }));
     const out = LEGACY_CARDIO_FIELDS.map((x) => ({ ...x }));
@@ -2294,9 +2296,22 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
               <ColumnsIcon /> Columns
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="pb-menu rd-colmenu">
-                  {/* Kept with the programme (2 Dec, Alex); the exercises', then the cardio's. */}
-                  <div className="rd-colmenu-head">Exercises</div>
-                  {(
+                  {/* Kept with the programme (2 Dec, Alex); Exercises | Cardio, one part at a time. */}
+                  <div className="rd-coltabs" role="radiogroup" aria-label="Columns of">
+                    {(
+                      [
+                        ["exercise", "Exercises"],
+                        ["cardio", "Cardio"],
+                      ] as const
+                    ).map(([k, label]) => (
+                      <button key={k} type="button" role="radio" aria-checked={colTab === k} className={colTab === k ? "on" : ""} onClick={() => setColTab(k)}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className={`rd-colmenu-body ${colTab}`}>
+                  {colTab === "exercise" ? (
+                  (
                     [
                       ["sets", "Sets"],
                       ["weight", "Weight"],
@@ -2319,7 +2334,8 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                     >
                       {label}
                     </DropdownMenuCheckboxItem>
-                  ))}
+                  ))
+                  ) : (
                   <CardioColumns
                     cols={ccols}
                     own={ownCardioFields}
@@ -2328,6 +2344,8 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                       saveColumns({ cardio: next });
                     }}
                   />
+                  )}
+                  </div>
             </DropdownMenuContent>
           </DropdownMenu>
           {/* KG / LBS beside the sessions it changes (20 Oct, Alex: it was in the programme's header); the shared

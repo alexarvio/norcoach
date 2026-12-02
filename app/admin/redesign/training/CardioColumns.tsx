@@ -3,7 +3,8 @@
 // The cardio side of the Training tab's Columns menu (2 Dec, Alex: "that should be built now into columns in the cardio
 // section"; C of docs/boards/cardio-fields-mockup.html). The fields every cardio of the programme asks, kept with the
 // programme: the usual ones (Time, Distance, Pace, Incline, Damper, Intervals, Recovery, Sets, Watts, Stroke rate, Level,
-// Heart rate) and the coach's own, each ticked on or off with the menu staying open, eight at most; under them a line
+// Heart rate) and the coach's own, two across under the menu's Cardio toggle, each ticked on or off with the menu
+// staying open, eight at most; under them a line
 // to add one of the coach's own, `Calories (kcal)` giving its unit, Enter adding it.
 
 import { useState } from "react";
@@ -28,7 +29,7 @@ export default function CardioColumns({ cols, own, onChange }: { cols: CardioFie
   };
   return (
     <>
-      <div className="rd-colmenu-head">Cardio</div>
+      <div className="rd-colmenu-grid">
       {offered.map((f) => (
         <DropdownMenuCheckboxItem
           key={f.key}
@@ -41,6 +42,7 @@ export default function CardioColumns({ cols, own, onChange }: { cols: CardioFie
           {f.unit && <small className="rd-colmenu-unit">{f.unit}</small>}
         </DropdownMenuCheckboxItem>
       ))}
+      </div>
       <label className={`rd-colmenu-add${full ? " off" : ""}`}>
         <span aria-hidden="true">+</span>
         <input
