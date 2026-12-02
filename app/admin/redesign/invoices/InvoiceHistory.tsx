@@ -37,6 +37,9 @@ export function stepsOf(row: InvoiceRow, who: { first: string; coach: string; to
       case "emailed":
         out.push({ ...base, tone: "i", what: "Sent by email", facts: [e.detail] });
         break;
+      case "receipt_emailed":
+        out.push({ ...base, tone: "i", what: "Receipt sent by email", facts: [e.detail] });
+        break;
       case "opened":
         out.push({ ...base, tone: "o", what: "Opened", facts: [e.via === "browser" ? "in the browser" : `in ${who.first}'s app`] });
         break;

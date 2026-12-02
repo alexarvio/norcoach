@@ -169,6 +169,76 @@ export async function sendInvoiceEmail({ to, replyTo, ...m }: InvoiceMail & { to
   return send(to, subject, text, html, "invoice", { fromName: m.seller, replyTo });
 }
 
+/** The paid email's facts (2 Dec, Alex: "add a paid email… the small one"): the invoice as paid, the money and day
+ *  already written for the client (lib/invoiceEmails.ts). */
+export type ReceiptMail = {
+  seller: string;
+  number: string;
+  what: string;
+  amount: string;
+  /** The day it was paid, `Fri 4 Dec`. */
+  paid: string;
+  /** How, as its history says it: `Visa •••• 4242`, `iDEAL`, `Bank transfer`; empty when nothing says. */
+  how: string;
+  /** The invoice's number as the reference, on a bank transfer. */
+  reference: boolean;
+  viewUrl: string | null;
+  brand: { hex: string; ink: string } | null;
+};
+
+/**
+ * The paid email (2 Dec, Alex: "the client always gets this in the email… the small one"): the invoice email's dark
+ * frame and head, `Invoice 20260005 | Paid` over the business; on the paper `Paid` over the amount in green with the
+ * done check right after it, as the printed sheet once paid; the Payment rows (Paid, How, the reference on
+ * a transfer, Amount); View invoice the one pill, to our invoice page, which shows it paid.
+ */
+export function receiptEmail(m: ReceiptMail) {
+  const subject = `Invoice ${m.number} paid`;
+  const text = [
+    `Invoice ${m.number}, paid`,
+    m.seller,
+    "",
+    m.amount,
+    `Paid: ${m.paid}`,
+    ...(m.how ? [`How: ${m.how}`] : []),
+    ...(m.reference ? [`Reference: ${m.number}`] : []),
+    `For: ${m.what}`,
+    "",
+    ...(m.viewUrl ? [`View invoice: ${m.viewUrl}`, ""] : []),
+    m.brand ? "Powered by Norcoach" : "Norcoach",
+  ].join("\n");
+
+  const headBg = m.brand?.hex ?? "#141a24";
+  const on = m.brand?.ink ?? "#ffffff";
+  const soft = on === "#ffffff" ? "rgba(255,255,255,.62)" : "rgba(20,26,36,.62)";
+  const small = (color: string) => `${mailFont};font-size:10.5px;line-height:15px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:${color}`;
+  const bar = (c: string) => `<span style="display:inline-block;width:1px;height:11px;background:${c};margin:0 8px;vertical-align:-1px"></span>`;
+  const head = `<div style="${small(soft)}">${escape(`Invoice ${m.number}`)}${bar(soft)}Paid</div>
+<div style="${mailFont};font-size:22px;line-height:28px;font-weight:600;color:${on};padding-top:10px">${escape(m.seller)}</div>`;
+  const row = (k: string, v: string) =>
+    `<tr><td style="${mailFont};font-size:14px;line-height:20px;font-weight:500;color:#8b93a1;padding:6px 16px 6px 0;vertical-align:top;white-space:nowrap">${escape(k)}</td><td align="right" style="${mailFont};font-size:14px;line-height:20px;font-weight:600;color:#141a24;padding:6px 0;vertical-align:top;text-align:right;font-variant-numeric:tabular-nums">${escape(v)}</td></tr>`;
+  const pill = m.viewUrl
+    ? `<div style="padding-top:22px"><a href="${escape(m.viewUrl)}" style="display:inline-block;${mailFont};font-size:15px;line-height:20px;font-weight:600;text-decoration:none;border-radius:999px;padding:12px 22px;background:${headBg};color:${on}${on === "#141a24" ? ";border:1px solid #DCE1E8" : ""}">View invoice</a></div>`
+    : "";
+  const body = `<div style="${small("#98A2B3")}">Paid</div>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:6px"><tr>
+<td style="${mailFont};font-size:38px;line-height:44px;font-weight:600;color:#2f7a3f;font-variant-numeric:tabular-nums;vertical-align:middle">${escape(m.amount)}</td>
+<td style="padding-left:12px;vertical-align:middle"><img src="${escape(`${siteUrl()}/brand/email-check.png`)}" width="32" height="32" alt="Paid" style="display:block;border:0;width:32px;height:32px"></td>
+</tr></table>
+<div style="${small("#98A2B3")};padding-top:28px">Payment</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px">${row("Paid", m.paid)}${m.how ? row("How", m.how) : ""}${m.reference ? row("Reference", m.number) : ""}${row("For", m.what)}${row("Amount", m.amount)}</table>
+${pill}`;
+  const foot = m.brand ? `Powered by <b style="color:#5b6474;font-weight:600">Norcoach</b>` : "Norcoach";
+  return { subject, text, html: darkFrame({ preheader: `${m.amount} paid, ${m.paid}`, head, headBg, star: !m.brand, body, foot }) };
+}
+
+/** The paid email to the client, from the coach by name, answered to the coach. False rather than throwing. */
+export async function sendReceiptEmail({ to, replyTo, ...m }: ReceiptMail & { to: string; replyTo: string | null }): Promise<boolean> {
+  if (!mailConfigured()) return false;
+  const { subject, text, html } = receiptEmail(m);
+  return send(to, subject, text, html, "receipt", { fromName: m.seller, replyTo });
+}
+
 /** Where the website's applications go (28 Oct, Alex: "email me"): APPLY_TO_EMAIL, else the owner's. */
 export function applyInbox(): string | null {
   return process.env.APPLY_TO_EMAIL?.trim() || process.env.OWNER_EMAIL?.trim() || null;

@@ -789,7 +789,7 @@ export type InvoicePayMethod = "card" | "ideal" | "apple_pay" | "sepa_debit" | "
  * its way (paid later by the webhook).
  */
 export type InvoiceEvent = { at: string; kind: InvoiceEventKind; via?: string; detail?: string; by?: "coach" | "client" | "auto" };
-export type InvoiceEventKind = "made" | "sent" | "emailed" | "opened" | "reminded" | "paid" | "auto_on" | "charge_failed" | "retry" | "coach_told" | "marked_paid" | "marked_unpaid" | "refunded" | "paid_twice" | "paid_wrong_amount" | "pending";
+export type InvoiceEventKind = "made" | "sent" | "emailed" | "opened" | "reminded" | "paid" | "auto_on" | "charge_failed" | "retry" | "coach_told" | "marked_paid" | "marked_unpaid" | "refunded" | "paid_twice" | "paid_wrong_amount" | "pending" | "receipt_emailed";
 /** A client's saved way to pay automatically (26 Nov, Alex), on their coach's own Stripe account. */
 export type ClientAutopay = {
   kind: "card" | "sepa_debit";
