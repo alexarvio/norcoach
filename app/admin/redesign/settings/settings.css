@@ -297,7 +297,8 @@ body:has(.rd.rst) .rd-picker-menu [data-slot="dropdown-menu-item"] small { font-
 .rd.rst .rd-picker.rsr-pick { display: inline-flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; width: auto; min-width: 0; max-width: 260px; height: 36px; margin: 0; padding: 0 12px 0 14px; border: 0; border-radius: 12px; outline: none; background: #fff; box-shadow: inset 0 0 0 1px #DCE1E8; font: inherit; font-size: 14.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #141a24; white-space: nowrap; cursor: pointer; transition: box-shadow 0.15s; }
 .rd.rst .rd-picker.rsr-pick > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rd.rst .rd-picker.rsr-pick svg { flex: none; width: 12px; height: 12px; color: #8b93a1; }
-.rd.rst .rd-picker.rsr-pick:focus-visible, .rd.rst .rd-picker.rsr-pick[data-state="open"] { box-shadow: inset 0 0 0 1px #141a24; }
+.rd.rst .rd-picker.rsr-pick:focus-visible { box-shadow: inset 0 0 0 1px #141a24; }
+.rd.rst .rd-picker.rsr-pick[data-state="open"] { box-shadow: inset 0 0 0 1.5px var(--brand-text, var(--brand, #141a24)); } /* open, ringed (2 Dec, Alex; trn.css) */
 /* Nothing picked yet: the box keeps its width, the chevron at its end. */
 .rd.rst .rd-picker.rsr-pick.empty { min-width: 150px; justify-content: flex-end; }
 /* A short figure typed on the row's right (InlineLine): a clean line, the figure on its right, its unit grey. */

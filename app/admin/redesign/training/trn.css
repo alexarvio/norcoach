@@ -83,6 +83,11 @@
 .rd.trn .trn-head-actions .rd-btn { height: 36px; border-radius: 999px; }
 .rd.trn .trn-more { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--trn-btnline); color: var(--trn-ink); cursor: pointer; }
 .rd.trn .trn-more svg { width: 16px; height: 16px; }
+/* A white pill that opens a menu or a pop-over is ringed while it is open (2 Dec, Alex: "something that highlights the
+   columns part if I am on it… if this does not exist for these sort of cases it should"): 1.5px in the brand colour,
+   ink with none, as an armed date box and TimePick are; its hover stays the thin one. Columns, the header's ⋯, Note to
+   {First}, + Week and every other .trn-btn / .trn-pill / .trn-more trigger. */
+.rd.trn .trn-btn[data-state="open"], .rd.trn .trn-pill[data-state="open"], .rd.trn .trn-more[data-state="open"], .rd.trn .trn-btn[aria-expanded="true"], .rd.trn .trn-pill[aria-expanded="true"], .rd.trn .trn-more[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--brand-text, var(--brand, #141a24)); }
 
 /* Goals and note pills, and their pop-over */
 .rd.trn .trn-pills { position: relative; display: inline-flex; gap: 8px; }
@@ -449,7 +454,8 @@ body:has(.dlh) .rd-picker-menu [data-slot="dropdown-menu-item"].on { background:
 /* (22 Nov: its words follow --brand-ink, dark on a bright brand colour) */
 .rd.trn .trn-q-addbtn.ready { background: var(--brand, var(--trn-navy)); color: var(--brand-ink, #fff); cursor: pointer; }
 .rd.trn .trn-q-plus { height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--trn-btnline); font: inherit; font-size: 13px; font-weight: 600; color: var(--trn-ink); cursor: pointer; }
-.rd.trn .trn-q-plus:hover, .rd.trn .trn-q-plus[data-state="open"] { box-shadow: inset 0 0 0 1px var(--trn-ink); }
+.rd.trn .trn-q-plus:hover { box-shadow: inset 0 0 0 1px var(--trn-ink); }
+.rd.trn .trn-q-plus[data-state="open"] { box-shadow: inset 0 0 0 1.5px var(--brand-text, var(--brand, #141a24)); } /* open, ringed (2 Dec, Alex) */
 .trn-q-menu.trn-q-menu { min-width: 200px; max-height: calc(6 * 36px + 12px); overflow-y: auto; scrollbar-width: thin; }
 .rd.trn .trn-q-add { position: relative; }
 /* The typed question's suggestions, a floating add-row list in the ⋯ menu's look (6 Nov, Alex: docs/boards/admin-choices-mockup.html, A). */

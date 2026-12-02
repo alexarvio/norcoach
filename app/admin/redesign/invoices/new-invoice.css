@@ -152,7 +152,8 @@
 .nvb .nvb-tpl-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 220px; height: 36px; padding: 0 10px 0 14px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dce1e8; font: inherit; font-size: 13px; font-weight: 600; color: #141a24; cursor: pointer; }
 .nvb .nvb-tpl-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nvb .nvb-tpl-btn svg { flex: none; width: 14px; height: 14px; color: #8b93a1; }
-.nvb .nvb-tpl-btn:hover, .nvb .nvb-tpl-btn[data-state="open"] { box-shadow: inset 0 0 0 1px #141a24; }
+.nvb .nvb-tpl-btn:hover { box-shadow: inset 0 0 0 1px #141a24; }
+.nvb .nvb-tpl-btn[data-state="open"] { box-shadow: inset 0 0 0 1.5px var(--brand-text, var(--brand, #141a24)); } /* open, ringed (2 Dec, Alex; trn.css) */
 .nvb .nvb-tpl-btn:focus-visible { outline: 2px solid #141a24; outline-offset: 2px; }
 
 /* The template list (portaled): six rows then it scrolls; Save as template pinned at its foot (design rules 6). */

@@ -384,7 +384,8 @@ body[style*="--brand"] .rd-chattab:not(.off):not(.rd-phonetab):is(:hover, :focus
 /* Which screen: a white pill that opens the list (the floating menu, never a <select>). */
 .rd-phone-pick { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 14px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dce1e8; font: inherit; font-size: 13px; font-weight: 600; color: #141a24; white-space: nowrap; cursor: pointer; }
 .rd-phone-pick svg { width: 14px; height: 14px; color: #8b93a1; }
-.rd-phone-pick:hover, .rd-phone-pick[data-state="open"] { box-shadow: inset 0 0 0 1px #141a24; }
+.rd-phone-pick:hover { box-shadow: inset 0 0 0 1px #141a24; }
+.rd-phone-pick[data-state="open"] { box-shadow: inset 0 0 0 1.5px var(--brand-text, var(--brand, #141a24)); } /* open, ringed (2 Dec, Alex; trn.css) */
 .rd-phone-pick:focus-visible { outline: 2px solid #141a24; outline-offset: 2px; }
 /* The phone, as large as the panel allows: the app at an iPhone's size inside a thin ink edge, scaled to fit. */
 .rd-phone-stage { flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }

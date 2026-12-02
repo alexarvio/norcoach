@@ -158,7 +158,8 @@
 .rd.riv .riv-bf .riv-ctl > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rd.riv .riv-bf .riv-ctl.add > span { font-weight: 500; color: #98a2b3; }
 .rd.riv .riv-bf .riv-ctl svg { flex: none; width: 14px; height: 14px; color: #8b93a1; }
-.rd.riv .riv-bf .riv-ctl[data-state="open"], .rd.riv .riv-bf .riv-ctl:focus-visible { outline: none; box-shadow: inset 0 0 0 1px #141a24; }
+.rd.riv .riv-bf .riv-ctl:focus-visible { outline: none; box-shadow: inset 0 0 0 1px #141a24; }
+.rd.riv .riv-bf .riv-ctl[data-state="open"] { outline: none; box-shadow: inset 0 0 0 1.5px var(--brand-text, var(--brand, #141a24)); } /* open, ringed (2 Dec, Alex; trn.css) */
 .rd.riv .riv-bf .rd-picker.riv-ctlday { flex: none; width: 100%; height: 36px; margin-top: 2px; border: 0; border-radius: 12px; box-shadow: inset 0 0 0 1px #DCE1E8; font-size: 15px; font-weight: 600; }
 .rd.riv .riv-bf .rd-picker.riv-ctlday:focus-within { box-shadow: inset 0 0 0 1px #141a24; }
 .rd.riv .riv-bf .riv-cap { margin-top: 2px; }

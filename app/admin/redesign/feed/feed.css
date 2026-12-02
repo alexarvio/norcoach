@@ -142,7 +142,9 @@
 .rfd-pick { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dce1e8; font: inherit; font-size: 13px; font-weight: 600; color: #141a24; cursor: pointer; white-space: nowrap; transition: box-shadow 0.2s ease; }
 .rfd-pick.on { padding-left: 6px; }
 .rfd-pick > svg { flex: none; color: #8b93a1; translate: 0 0.5px; }
-.rfd-pick:hover, .rfd-pick[data-state="open"] { box-shadow: inset 0 0 0 1px #141a24; }
+.rfd-pick:hover { box-shadow: inset 0 0 0 1px #141a24; }
+/* Ringed while its list is open, as every white pill that opens one (2 Dec, Alex; trn.css). */
+.rfd-pick[data-state="open"] { box-shadow: inset 0 0 0 1.5px var(--brand-text, var(--brand, #141a24)); }
 .rfd-face { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px #e1e5eb; font-size: 11px; font-weight: 600; color: #141a24; }
 .rfd-face img { width: 100%; height: 100%; object-fit: cover; }
 .rfd-face.none { color: #98a2b3; }
