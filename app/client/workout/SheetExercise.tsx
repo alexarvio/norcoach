@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { fmtWeight, kgToDisplay } from "../../lib/units";
 import { askShown, VideoAskLine, VideoAskSheet } from "../VideoAskSheet";
 import { shownName, targetColumns, type SessionExercise } from "../workoutShared";
@@ -58,6 +58,8 @@ export default function SheetExercise({
   blockRef: (el: HTMLElement | null) => void;
 }) {
   const s = useExerciseSets(exercise, { gymId, session, free });
+  const gridRef = useRef<HTMLDivElement>(null);
+  useFitLast(gridRef);
   const menu = useBlockMenu();
   const own = useRef<HTMLElement | null>(null);
   const setRef = (el: HTMLElement | null) => {
@@ -228,7 +230,7 @@ export default function SheetExercise({
         {canNote && <SheetNote note={s.myNote} open={noteOpen} setOpen={setNoteOpen} onSave={s.saveNote} onDelete={s.deleteNote} />}
 
         {/* No kg column on a lift with no weight, unless a warm-up (which always has one) is on it. */}
-        <div className={`ws-grid${showKg ? "" : " nokg"}${hasLast ? "" : " nolast"}`} aria-label={`${name} sets`}>
+        <div ref={gridRef} className={`ws-grid${showKg ? "" : " nokg"}${hasLast ? "" : " nolast"}`} aria-label={`${name} sets`}>
           <div className="ws-gh" aria-hidden="true">
             <span>Set</span>
             {hasLast && <span>Last</span>}
@@ -325,6 +327,39 @@ export default function SheetExercise({
 type Sets = ReturnType<typeof useExerciseSets>;
 
 /** One row of the grid, then its line under it when it has one (on its way, refused, or the far-off question). */
+/** Last time never cut (2 Dec, Alex: "117.5 …" on a phone): on one line while every row's fits its column, else every
+ *  row stacks its weight over `× reps`, and only if a part still won't fit is the column's type sized down to fit, 11px
+ *  at the least. Worked out for the whole exercise, so its rows read alike, again on every render and resize. */
+function useFitLast(gridRef: React.RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const fit = () => {
+      delete grid.dataset.last;
+      grid.style.removeProperty("--ws-last-fs");
+      const cells = [...grid.querySelectorAll<HTMLElement>(".ws-last")].filter((c) => c.clientWidth > 0);
+      if (!cells.length) return;
+      const room = Math.min(...cells.map((c) => c.clientWidth));
+      let line = 0;
+      let part = 0;
+      for (const c of cells) {
+        const first = c.firstElementChild?.getBoundingClientRect();
+        const end = c.lastElementChild?.getBoundingClientRect();
+        if (!first || !end) continue;
+        line = Math.max(line, end.right - first.left);
+        for (const p of c.children) part = Math.max(part, p.getBoundingClientRect().width);
+      }
+      if (line <= room + 0.5) return;
+      grid.dataset.last = "stack";
+      if (part > room + 0.5) grid.style.setProperty("--ws-last-fs", `${Math.max(11, Math.floor((150 * room) / part) / 10)}px`);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(grid);
+    return () => ro.disconnect();
+  });
+}
+
 function SetRow({
   row,
   s,
@@ -348,8 +383,16 @@ function SetRow({
   const asksWeight = s.askWeight || warm;
   const label = warm ? "Warm-up" : `Set ${row.n}`;
   const last = warm ? row.warmLast : s.swapped ? null : s.lastOf(row.n);
-  const lastText = !last ? "–" : warm ? `${last.weight != null ? `${fmtWeight(kgToDisplay(last.weight, s.unit))} × ` : ""}${last.reps ?? "–"}`
-    : last.weight != null && s.askWeight ? `${fmtWeight(kgToDisplay(last.weight, s.unit))} × ${last.reps ?? "–"}` : last.reps != null ? `${last.reps} reps` : "–";
+  // Last time as its weight and `× reps`, two parts so a narrow phone can stack them (useFitLast).
+  const lastParts: [string, string?] = !last
+    ? ["–"]
+    : last.weight != null && (warm || s.askWeight)
+      ? [fmtWeight(kgToDisplay(last.weight, s.unit)), `× ${last.reps ?? "–"}`]
+      : warm
+        ? [`${last.reps ?? "–"}`]
+        : last.reps != null
+          ? [`${last.reps} reps`]
+          : ["–"];
   const doubt = !warm && s.doubt?.n === row.n ? s.doubt : null;
   const refused = !warm && !row.done && row.refused != null ? row.refused : null;
   const cantResend = refused === "gone" || refused === "stale";
@@ -417,7 +460,12 @@ function SetRow({
             row.n
           )}
         </span>
-        {hasLast && <span className="ws-last">{lastText}</span>}
+        {hasLast && (
+          <span className="ws-last">
+            <span>{lastParts[0]}</span>
+            {lastParts[1] && <span className="ws-last-r">{lastParts[1]}</span>}
+          </span>
+        )}
         {showKg && !asksWeight && <span className="ws-cell none" aria-hidden="true" />}
         {asksWeight && (
           <NumBox
