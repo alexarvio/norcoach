@@ -20,7 +20,7 @@ import { getCatalogFood, searchCatalog, type CatalogFood } from "./foods/catalog
 import type { OffProduct } from "./foods/openfoodfacts";
 import type { LinkView, MessageLink } from "./messageLinks";
 import { coachIdOfClient } from "./tenancy";
-import { cardioFieldsOf, cleanCardioFields, cleanProgramColumns, type ProgramColumns, isLegacyCardioKey, isSafeCardioKey, LEGACY_CARDIO_KEYS, MAX_CARDIO_FIGURE, withCardioUnit, type CardioFieldDef } from "./cardioFields";
+import { cardioFieldsOf, cleanCardioFields, cleanProgramColumns, type ProgramColumns, isLegacyCardioKey, isSafeCardioKey, LEGACY_CARDIO_KEYS, MAX_CARDIO_FIGURE, ownExerciseFigure, withCardioUnit, type CardioFieldDef } from "./cardioFields";
 import { addInvoiceEvent, chargeTodosOf } from "./invoiceEvents";
 import { isStockCover, liveCover, PHASE_COVERS } from "./phaseCovers";
 import { coachCardOfClient, dropUnusedCoachCards, isCoachCardPicture } from "./coachCards";
@@ -131,6 +131,9 @@ export type WorkoutAssignment = {
   tempo: string | null;
   distance?: string | null;
   time?: string | null;
+  /** The coach's own fields with a figure on this row, and their figures by key (2 Dec; db.ts). */
+  own_fields?: CardioFieldDef[];
+  own_values?: Record<string, string>;
   notes: string | null;
   demo_url: string | null;
   note_kind: ExerciseNoteKind | null;
@@ -11891,7 +11894,7 @@ export function saveProgramColumns(programId: number, columns: unknown): Program
   const program = getData().training_programs.find((p) => p.id === programId);
   if (!program) return null;
   const clean = cleanProgramColumns(columns);
-  if (clean.exercise || clean.cardio) program.table_columns = clean;
+  if (clean.exercise || clean.cardio || clean.exerciseOwn) program.table_columns = clean;
   else delete program.table_columns;
   persist();
   return clean;
@@ -12970,13 +12973,51 @@ export type DayChanges = {
   custom: Record<string, Record<string, string>>;
   /** assignment id -> gym id -> weight, for the client's gyms after the home one. */
   gyms?: Record<string, Record<string, string>>;
+  /**
+   * assignment id -> the coach's own fields typed on it (2 Dec, Alex: Columns' Add a field on Exercises): each figure
+   * by its field's key with the field itself, `""` taking it off the row. Mirrored by exercise, as `fields`.
+   */
+  own?: Record<string, OwnFigureChange[]>;
   removed: number[];
-  added: { exerciseId: number; fields: DayFieldValues; /** The exercise's variation asked for (close grip…). */ variationId?: number | null }[];
+  added: { exerciseId: number; fields: DayFieldValues; /** The exercise's variation asked for (close grip…). */ variationId?: number | null; /** Its own fields typed as it was added. */ own?: OwnFigureChange[] }[];
   /** assignment id -> the exercise that replaces it (the Edit dialog's Replace, 20 Oct): the row keeps its place and figures. */
   swap?: Record<string, number>;
   /** Full order of the surviving assignment ids, or null if untouched. */
   order: number[] | null;
 };
+
+/** One figure of a coach's own exercise field: the field (its label and unit) and what was typed. */
+export type OwnFigureChange = { label: string; unit?: string; value: string };
+
+/**
+ * The coach's own figures written on an exercise row (2 Dec, Alex): only a field with a figure is on the row, in the
+ * order typed; a figure emptied takes its field off. The row's lists are replaced, never changed in place, so a copy
+ * that shares them with the row it came from is never touched.
+ */
+export function writeOwnFigures(row: WorkoutAssignment, changes: unknown) {
+  if (!Array.isArray(changes)) return;
+  let fields = [...(row.own_fields ?? [])];
+  let values = { ...(row.own_values ?? {}) };
+  for (const c of changes) {
+    if (!c || typeof c !== "object") continue;
+    const o = c as Record<string, unknown>;
+    const def = cleanCardioFields([{ label: o.label, unit: o.unit }])?.[0];
+    if (!def || typeof o.value !== "string") continue;
+    const value = ownExerciseFigure(o.value, def.unit);
+    if (value) {
+      if (fields.some((f) => f.key === def.key)) fields = fields.map((f) => (f.key === def.key ? def : f));
+      else fields.push(def);
+      values[def.key] = value;
+    } else {
+      fields = fields.filter((f) => f.key !== def.key);
+      values = Object.fromEntries(Object.entries(values).filter(([k]) => k !== def.key));
+    }
+  }
+  if (fields.length) row.own_fields = fields;
+  else delete row.own_fields;
+  if (Object.keys(values).length) row.own_values = values;
+  else delete row.own_values;
+}
 
 function typedDayFields(raw: DayFieldValues) {
   const out: Partial<Pick<WorkoutAssignment, "sets" | "reps" | "target_weight_kg" | "rpe_target" | "tempo" | "rest_seconds" | "distance" | "time" | "notes">> = {};
@@ -13087,6 +13128,14 @@ export function applyDayChanges(sr: SetRows, changes: DayChanges): { skipped: st
       }
     }
 
+    // The coach's own fields (2 Dec): by row here, by exercise on a later week.
+    for (const [idStr, figures] of Object.entries(changes.own ?? {})) {
+      const srcRow = data.workout_assignments.find((wa) => wa.id === Number(idStr));
+      const target = mirror ? (srcRow ? byExercise(srcRow.exercise_id) : undefined) : srcRow;
+      if (!target || target.program_day_id !== day.id) continue;
+      writeOwnFigures(target, figures);
+    }
+
     // A gym's weight the coach types is theirs too, and on a running plan a
     // reset for that gym (typeWeight); cleared, the gym starts from the Weight
     // column again.
@@ -13110,7 +13159,7 @@ export function applyDayChanges(sr: SetRows, changes: DayChanges): { skipped: st
     for (const add of changes.added) {
       if (mirror && byExercise(add.exerciseId)) continue;
       const typed = typedDayFields({ sets: "3", reps: "", targetWeight: "", rpe: "", tempo: "", rest: "", distance: "", time: "", notes: "", ...add.fields });
-      data.workout_assignments.push({
+      const fresh: WorkoutAssignment = {
         id: allocId("workout_assignments"),
         program_day_id: day.id,
         exercise_id: add.exerciseId,
@@ -13131,7 +13180,9 @@ export function applyDayChanges(sr: SetRows, changes: DayChanges): { skipped: st
         note_read: false,
         // A weight typed on a new row is the coach's own: see progressTargetFromLogs.
         target_set_at: typed.target_weight_kg != null ? new Date().toISOString() : null,
-      });
+      };
+      writeOwnFigures(fresh, add.own);
+      data.workout_assignments.push(fresh);
     }
 
     if (changes.order) {

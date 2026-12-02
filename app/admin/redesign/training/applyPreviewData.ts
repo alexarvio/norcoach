@@ -3,7 +3,7 @@ import type { SetLogRow, SetRows } from "../../../lib/sets/rows";
 import { MAX_SESSIONS_PER_WEEK, assignmentsForDayIn, cardioForDayIn, getAssignmentsForDay, getWeek, homeGymId, listCardioForDay, listClientGyms, trainingIndex, weekIn } from "../../../lib/queries";
 import { assistedRow, coachKg, copiedWeights, freshLane, laneOfGym, lanesOf, ruleProgram, setLane, underSwap, type Source } from "../../../lib/targetRule";
 import { changeCount, changedWeeks, type ApplyFig, type ApplyItem, type ApplyPreview, type ApplySession, type ApplyWeek } from "./applyShape";
-import { cardioFieldsOf, cardioFigure, cardioTargetFigures, type CardioFieldDef } from "../../../lib/cardioFields";
+import { cardioFieldsOf, cardioFigure, cardioTargetFigures, ownExerciseFigures, type CardioFieldDef } from "../../../lib/cardioFields";
 
 /** A list of fields as one string, to tell two lists apart (key, label and unit, in order). */
 const cardioFieldsKey = (defs: CardioFieldDef[]) => JSON.stringify(defs.map((f) => [f.key, f.label.trim(), f.unit.trim()]));
@@ -168,6 +168,13 @@ function compare(sr: SetRows, clientId: number, gone: Set<number>) {
     push(out, "Rest", restOf(num(from.rest_seconds)), restOf(num(to.rest_seconds)));
     push(out, "Time", txt(from.time), txt(to.time));
     push(out, "Distance", txt(from.distance), txt(to.distance));
+    // The coach's own fields (2 Dec, Alex: Add a field on Exercises), each by its name, either side's.
+    const ownOf = (r: Row, key: string) => {
+      const v = r.own_values && Object.prototype.hasOwnProperty.call(r.own_values, key) ? r.own_values[key] : null;
+      return typeof v === "string" ? txt(v) : null;
+    };
+    const ownDefs = [...(to.own_fields ?? []), ...(from.own_fields ?? []).filter((f) => !(to.own_fields ?? []).some((t) => t.key === f.key))];
+    for (const f of ownDefs) push(out, f.label, ownOf(from, f.key), ownOf(to, f.key));
     push(out, "Note", txt(from.notes), txt(to.notes), { words: true });
     if (JSON.stringify(subs(from).map((x) => [x.exercise_id, txt(x.note)])) !== JSON.stringify(subs(to).map((x) => [x.exercise_id, txt(x.note)]))) {
       out.push({ label: "Substitutes", from: subsWords(from), to: subsWords(to) });
@@ -205,6 +212,7 @@ function compare(sr: SetRows, clientId: number, gone: Set<number>) {
     push(out, "Reps", null, txt(r.reps));
     push(out, "kg", null, kgv(r.target_weight_kg), { kg: true });
     push(out, "Rest", null, restOf(num(r.rest_seconds)));
+    for (const [label, value] of ownExerciseFigures(r)) push(out, label, null, value);
     return out;
   };
   const cardioBriefOf = (c: Cardio): ApplyFig[] => {

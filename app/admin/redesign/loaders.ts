@@ -558,6 +558,8 @@ function trainingParts(coachId: number, clientId: number, params: { program?: st
         rpe: a.rpe_target,
         tempo: a.tempo,
         rest: a.rest_seconds,
+        // The coach's own fields' figures by key (2 Dec, Alex: Add a field on Exercises).
+        own: { ...(a.own_values ?? {}) },
         note: a.notes,
         // Swapped: the sets belong to what they did instead (swapInfo), not to the prescription.
         logged: a.swap ? [] : logs.map((l) => ({ set: l.set_number, kg: l.weight_kg, reps: l.reps, rpe: l.rpe_actual, gym: l.gym_id != null ? gymName.get(l.gym_id) ?? null : null })),

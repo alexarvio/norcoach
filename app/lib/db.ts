@@ -617,6 +617,11 @@ type WorkoutAssignment = {
   // written before these columns existed have no key.
   distance?: string | null;
   time?: string | null;
+  // The coach's own fields on this row (2 Dec, Alex: Columns' Add a field on Exercises), in the programme's order, and
+  // their figures by key, as typed with their unit (`15 cm`, `Red`). Only a field with a figure is on the row, so the
+  // client sees what was filled in. Copied with the row; never shared (a write replaces the object). In `extra`.
+  own_fields?: { key: string; label: string; unit: string }[];
+  own_values?: Record<string, string>;
   // The coach's note on this exercise for this week. `notes` is the text and
   // long predates the rest; the three fields beside it turn that plain string
   // into something the client app can present properly — a labelled, dated,

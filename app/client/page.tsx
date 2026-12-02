@@ -2,6 +2,7 @@ import { isEventTypeId } from "../lib/eventTypes";
 import { warmClientPhotos } from "../lib/storage";
 import { coachQuietHours } from "../lib/coachPush";
 import { assistedRow } from "../lib/targetRule";
+import { ownExerciseFigures } from "../lib/cardioFields";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "../lib/auth";
 import { touchPresence } from "../lib/presence";
@@ -903,6 +904,8 @@ function TrainingTab({
                   rest: a.rest_seconds ?? null,
                   distance: a.distance ?? null,
                   time: a.time ?? null,
+                  // The coach's own fields filled in (2 Dec, Alex: Add a field on Exercises); none on a rogue session.
+                  own: rogue ? [] : ownExerciseFigures(a),
                   // The coach's demo for this prescription wins; the exercise
                   // library's own video is the fallback.
                   // Swapped (17 Oct): the substitute's own demo from the library, or none; the original's would show the wrong exercise.

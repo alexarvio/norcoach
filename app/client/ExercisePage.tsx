@@ -719,7 +719,7 @@ export default function ExercisePage({
       {/* The coach's targets, the purple band (12 Nov, Alex: C of docs/boards/workout-a2-mockup.html): the columns the
           coach filled in for this exercise, and only those, each figure over its word. One helper and one table for the
           session overview and the cardio page too (3 Nov, Alex). Swapped, a naked sheet (4 Nov, Alex): no table at all. */}
-      {!free && !swapped && <TargetTable cols={targetColumns({ sets: exercise.coachSets ?? exercise.sets, reps: exercise.reps, weightKg: targetWeight, unit, rpe: targetRpe, tempo: exercise.tempo, rest: exercise.rest, time: exercise.time, distance: exercise.distance })} />}
+      {!free && !swapped && <TargetTable cols={targetColumns({ sets: exercise.coachSets ?? exercise.sets, reps: exercise.reps, weightKg: targetWeight, unit, rpe: targetRpe, tempo: exercise.tempo, rest: exercise.rest, time: exercise.time, distance: exercise.distance, own: exercise.own })} />}
 
       {/* ---- The sets: done and upcoming sets as quiet lines, the set being logged the one big thing (12 Nov, Alex: A of
           docs/boards/workout-structure-mockup.html). */}

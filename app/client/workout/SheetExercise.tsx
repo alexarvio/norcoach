@@ -112,7 +112,7 @@ export default function SheetExercise({
   };
 
   // ---- The target line: one line in place of the band; a swap keeps it faint, as a guide for what it replaced.
-  const cols = targetColumns({ sets: exercise.coachSets ?? exercise.sets, reps: exercise.reps, weightKg: s.targetWeight, unit: s.unit, rpe: s.targetRpe, tempo: exercise.tempo, rest: exercise.rest, time: exercise.time, distance: exercise.distance });
+  const cols = targetColumns({ sets: exercise.coachSets ?? exercise.sets, reps: exercise.reps, weightKg: s.targetWeight, unit: s.unit, rpe: s.targetRpe, tempo: exercise.tempo, rest: exercise.rest, time: exercise.time, distance: exercise.distance, own: exercise.own });
   const guideCols = targetColumns({ sets: exercise.coachSets ?? exercise.sets, reps: exercise.reps });
   const showKg = s.askWeight || s.hasWarm;
   // No Last column with nothing to compare (15 Nov, Alex: the first week, or a swap): the slots take its room.

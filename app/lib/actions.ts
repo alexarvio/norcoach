@@ -3869,6 +3869,8 @@ export async function applyDayChangesAction(
         fields: payload.fields ?? {},
         custom: payload.custom ?? {},
         gyms: payload.gyms ?? {},
+        // The coach's own exercise fields (2 Dec); applyDayChanges takes each list as it is checked there.
+        own: payload.own && typeof payload.own === "object" ? payload.own : {},
         cardio: {
           fields: payload.cardio?.fields ?? {},
           removed: (payload.cardio?.removed ?? []).filter((id) => Number.isInteger(id)),
@@ -3876,13 +3878,13 @@ export async function applyDayChangesAction(
           order: Array.isArray(payload.cardio?.order) ? payload.cardio.order.filter((id) => Number.isInteger(id)) : null,
         },
         removed: (payload.removed ?? []).filter((id) => Number.isInteger(id)),
-        added: (payload.added ?? []).filter((a) => Number.isInteger(a.exerciseId)).map((a) => ({ exerciseId: a.exerciseId, fields: a.fields, variationId: Number.isInteger(a.variationId) ? a.variationId : null })),
+        added: (payload.added ?? []).filter((a) => Number.isInteger(a.exerciseId)).map((a) => ({ exerciseId: a.exerciseId, fields: a.fields, variationId: Number.isInteger(a.variationId) ? a.variationId : null, own: Array.isArray(a.own) ? a.own : [] })),
         order: Array.isArray(payload.order) ? payload.order.filter((id) => Number.isInteger(id)) : null,
         swap: payload.swap ?? {},
       });
       if (clientSeesProgramDay(payload.programDayId)) {
         const addedNames = (payload.added ?? []).map((a) => exerciseWords(a.exerciseId));
-        const changed = new Set([...Object.keys(payload.fields ?? {}), ...Object.keys(payload.custom ?? {}), ...Object.keys(payload.gyms ?? {}), ...Object.keys(payload.swap ?? {})]).size;
+        const changed = new Set([...Object.keys(payload.fields ?? {}), ...Object.keys(payload.custom ?? {}), ...Object.keys(payload.gyms ?? {}), ...Object.keys(payload.own ?? {}), ...Object.keys(payload.swap ?? {})]).size;
         const cardioTouched = Object.keys(payload.cardio?.fields ?? {}).length + (payload.cardio?.removed ?? []).length + (payload.cardio?.added ?? []).length;
         const parts = [
           addedNames.length ? `Added ${addedNames.join(", ")}` : null,

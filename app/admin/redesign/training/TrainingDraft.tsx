@@ -50,8 +50,8 @@ import { SaveStatus } from "../SaveStatus";
 import { useHoldRefresh } from "../holdRefresh";
 import { weekDue, type DotTrail } from "../dots";
 import { PopupTitle } from "../PopupWho";
-import { CARDIO_FIELD_PRESETS, LEGACY_CARDIO_FIELDS, LEGACY_CARDIO_KEYS, MAX_CARDIO_FIELDS, cardioFigure, isLegacyCardioKey, isSafeCardioKey, withCardioUnit, type CardioFieldDef, type ExerciseColumnKey, type ProgramColumns } from "../../../lib/cardioFields";
-import CardioColumns from "./CardioColumns";
+import { CARDIO_FIELD_PRESETS, LEGACY_CARDIO_FIELDS, LEGACY_CARDIO_KEYS, MAX_CARDIO_FIELDS, MAX_EXERCISE_COLUMNS, cardioFigure, isLegacyCardioKey, isSafeCardioKey, ownCardioFieldKey, withCardioUnit, type CardioFieldDef, type ExerciseColumnKey, type OwnExerciseField, type ProgramColumns } from "../../../lib/cardioFields";
+import CardioColumns, { AddFieldLine } from "./CardioColumns";
 
 // The calmer builder, as a draft on real data. Nothing here saves: every
 // action ends in a toast. What it settles, against the current builder:
@@ -88,6 +88,8 @@ export type DraftRow = {
   rpe: number | null;
   tempo: string | null;
   rest: number | null;
+  /** The coach's own fields' figures by key (2 Dec, Alex: Columns' Add a field on Exercises). */
+  own?: Record<string, string>;
   note: string | null;
   logged: { set: number; kg: number | null; reps: number | null; rpe: number | null; gym: string | null }[];
   video: { requestId: number; /** Ask every session (15 Oct). */ recurring?: boolean; state: "asked" | "in" | "replied"; note: string | null; reply: string | null; /** The file the client sent, and the one the coach sent back (9 Oct). */ src: string | null; replySrc: string | null; /** A photo or a video; sent unasked; about the swap; with the client's words (9 Oct). */ media: "video" | "photo"; fromClient: boolean; about: "swap" | null; clientNote: string | null; /** When it came in and when it was answered; a recorded review's length and drawings (12 Oct). */ sentAt?: string | null; repliedAt?: string | null; replyDurationMs?: number | null; replyAnnotations?: number | null } | null;
@@ -231,7 +233,10 @@ const MAX_SESSIONS = 7;
 const nowMs = () => Date.now();
 /** The session a save was last made in, kept for the tab: opened again when the page loads anew right after it. */
 const REOPEN_KEY = "trn-reopen";
-const MAX_COLS = 6;
+const MAX_COLS = MAX_EXERCISE_COLUMNS;
+/** A column of the coach's own as wide as its name in the heads' small caps (10.5px, .16em: about 8.2px a letter), so
+    `SEAT HEIGHT` stays on one line; 84px at the least, 140 at the most. */
+const ownColW = (f: { label: string }) => Math.min(140, Math.max(84, Math.ceil(f.label.length * 8.2 + 8)));
 /** Weeks in as few words as they take: "week 5", "weeks 5–6", "weeks 4 and 6", "weeks 2, 4 and 6". */
 const weeksWords = (indexes: number[]) => {
   const ws = [...indexes].sort((a, b) => a - b);
@@ -241,12 +246,12 @@ const weeksWords = (indexes: number[]) => {
   return `weeks ${ws.slice(0, -1).join(", ")} and ${ws[ws.length - 1]}`;
 };
 
-type AddedExercise = { kind: "exercise"; exerciseId: number | null; /** The exercise's variation picked with it; its name is already in `name`. */ variationId?: number | null; name: string; sets: number | string; reps: string; kg: number | null; rpe?: string; tempo?: string; rest?: string; note?: string };
+type AddedExercise = { kind: "exercise"; exerciseId: number | null; /** The exercise's variation picked with it; its name is already in `name`. */ variationId?: number | null; name: string; sets: number | string; reps: string; kg: number | null; rpe?: string; tempo?: string; rest?: string; note?: string; /** The coach's own fields typed, by key (2 Dec). */ own?: Record<string, string> };
 /** A cardio being added: its own fields (2 Dec, Alex: what the coach's latest cardio of the name asks, else Time and
  *  Distance) and their figures by key, as typed. */
 type AddedCardio = { kind: "cardio"; name: string; note: string; fields: CardioFieldDef[]; figures: Record<string, string> };
 type Added = { key: number } & (AddedExercise | AddedCardio);
-type Edits = { name?: string; note?: string; sets?: string; reps?: string; kg?: number | null; gymKg?: Record<string, number | null>; rpe?: string; tempo?: string; rest?: string };
+type Edits = { name?: string; note?: string; sets?: string; reps?: string; kg?: number | null; gymKg?: Record<string, number | null>; rpe?: string; tempo?: string; rest?: string; /** The coach's own fields typed, by key (2 Dec), merged key by key. */ own?: Record<string, string> };
 /** A cardio row's queued change: its name, note, its whole new list of fields (2 Dec) and figures by field key, as typed. */
 type CardioEdit = { name?: string; notes?: string; fields?: CardioFieldDef[]; figures?: Record<string, string> };
 /** Two queued changes on one cardio as one (the newer wins; figures key by key; a list never shared). */
@@ -351,11 +356,17 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
     for (const s of program.sessions) for (const c of s.cardio) for (const x of c.fields) if (!out.some((o) => o.key === x.key) && out.length < MAX_CARDIO_FIELDS) out.push({ ...x });
     return out;
   });
+  // The coach's own exercise fields (2 Dec, Alex: "Add a field" on Exercises, as on Cardio), kept with the programme; a
+  // column each while ticked on.
+  const [eown, setEown] = useState<OwnExerciseField[]>(() => (program.columns?.exerciseOwn ?? []).map((f) => ({ ...f })));
+  const ownOn = eown.filter((f) => !f.hidden);
   // Saved at once, as the after-workout check; the screen never waits on it.
   const exSaved = useRef<Partial<Record<ExerciseColumnKey, boolean>>>({ ...savedEx });
-  const saveColumns = (next: { exercise?: Partial<Record<ExerciseColumnKey, boolean>>; cardio?: CardioFieldDef[] }) => {
+  const ownSaved = useRef<OwnExerciseField[]>(eown);
+  const saveColumns = (next: { exercise?: Partial<Record<ExerciseColumnKey, boolean>>; cardio?: CardioFieldDef[]; exerciseOwn?: OwnExerciseField[] }) => {
     if (next.exercise) exSaved.current = next.exercise;
-    void saveProgramColumnsAction(program.id, { exercise: exSaved.current, cardio: next.cardio ?? ccols }).catch(() => toast.error("Columns not saved"));
+    if (next.exerciseOwn) ownSaved.current = next.exerciseOwn;
+    void saveProgramColumnsAction(program.id, { exercise: exSaved.current, cardio: next.cardio ?? ccols, exerciseOwn: ownSaved.current }).catch(() => toast.error("Columns not saved"));
   };
   const [sessions, setSessions] = useState<DraftSession[]>(program.sessions);
   const [, startTransition] = useTransition();
@@ -398,7 +409,8 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
     tempo: touched.tempo ? picked.tempo : picked.tempo || inUse.tempo,
     rest: touched.rest ? picked.rest : picked.rest || inUse.rest,
   };
-  const onCount = Object.values(cols).filter(Boolean).length;
+  // The coach's own count too: eight columns at most, so the table still fits a laptop.
+  const onCount = Object.values(cols).filter(Boolean).length + ownOn.length;
   const [gyms, setGyms] = useState<Gym[]>(program.gyms);
   const gymsKey = useMemo(() => JSON.stringify(program.gyms), [program.gyms]);
   const [seenGyms, setSeenGyms] = useState(gymsKey);
@@ -431,7 +443,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
   // Room for the figures: the name and the log stretch with the screen, the
   // figure columns keep a set width, so on a wide screen they get more air.
   const GAP = 24;
-  const exWidths = [cols.sets && 72, cols.weight && 92, cols.reps && 88, cols.rpe && 68, cols.tempo && 88, cols.rest && 84].filter((w): w is number => typeof w === "number");
+  const exWidths = [cols.sets && 72, cols.weight && 92, cols.reps && 88, cols.rpe && 68, cols.tempo && 88, cols.rest && 84, ...ownOn.map(ownColW)].filter((w): w is number => typeof w === "number");
   // The row's last column: its marks and ⋯ (112px), and the room its tools take on hover (16 Nov, Alex: B of
   // docs/boards/training-tools-mockup.html), kept always so nothing moves when they come: the video, the swap (not on a
   // done week) and the chat (live only), 30px each, 2px apart, 6px before the marks. The cardio table's matches it.
@@ -501,11 +513,30 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
     if (m[2]) return a * 60 + Number(m[2]);
     return /^m/i.test(m[3] ?? "") ? a * 60 : a;
   };
+  /** The coach's own figures typed, by key, as the server takes them: each with its field (label and unit). */
+  const ownFiguresOut = (typed: Record<string, string>) =>
+    Object.entries(typed)
+      .map(([k, value]) => {
+        const f = eown.find((x) => x.key === k);
+        return f ? { label: f.label, unit: f.unit, value } : null;
+      })
+      .filter((x): x is { label: string; unit: string; value: string } => !!x);
+  /** A row's own figures as they show with what was typed on them: a bare number its unit, an emptied one gone. */
+  const ownView = (was: Record<string, string> | undefined, typed: Record<string, string> | undefined) => {
+    const out = { ...(was ?? {}) };
+    for (const [k, v] of Object.entries(typed ?? {})) {
+      const shown = withCardioUnit(v.trim(), eown.find((x) => x.key === k)?.unit ?? "");
+      if (shown) out[k] = shown;
+      else delete out[k];
+    }
+    return out;
+  };
   /** The queued changes on a session, in the shape the server applies. */
   const payloadOf = (s: DraftSession, p: Pending): DayChangesPayload => {
     const str = (v: number | null | undefined) => (v == null ? "" : String(v));
     const fields: DayChangesPayload["fields"] = {};
     const gymsOut: NonNullable<DayChangesPayload["gyms"]> = {};
+    const own: NonNullable<DayChangesPayload["own"]> = {};
     for (const [id, e] of Object.entries(p.edits)) {
       const f: DayChangesPayload["fields"][string] = {};
       if (e.sets !== undefined) f.sets = e.sets;
@@ -516,6 +547,10 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
       if (e.rest !== undefined) f.rest = e.rest;
       if (e.note !== undefined) f.notes = e.note;
       if (Object.keys(f).length) fields[id] = f;
+      if (e.own) {
+        const figs = ownFiguresOut(e.own);
+        if (figs.length) own[id] = figs;
+      }
       if (e.gymKg) {
         const byGym: Record<string, string> = {};
         for (const [gymName, kg] of Object.entries(e.gymKg)) {
@@ -533,6 +568,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
       fields,
       custom: {},
       gyms: gymsOut,
+      own,
       cardio: {
         // A row's change (2 Dec): its name and note, its whole new list of fields when it changed, its figures by
         // field key with their units (the row's own list as it is now, for a row whose list didn't change).
@@ -553,7 +589,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
       removed: p.removed,
       added: p.added
         .filter((a): a is Added & AddedExercise => a.kind === "exercise" && a.exerciseId != null)
-        .map((a) => ({ exerciseId: a.exerciseId!, variationId: a.variationId ?? null, fields: { sets: String(a.sets).trim() || "3", reps: a.reps, targetWeight: str(a.kg), rpe: a.rpe ?? "", tempo: a.tempo ?? "", rest: a.rest ?? "", notes: a.note ?? "" } })),
+        .map((a) => ({ exerciseId: a.exerciseId!, variationId: a.variationId ?? null, fields: { sets: String(a.sets).trim() || "3", reps: a.reps, targetWeight: str(a.kg), rpe: a.rpe ?? "", tempo: a.tempo ?? "", rest: a.rest ?? "", notes: a.note ?? "" }, own: ownFiguresOut(a.own ?? {}) })),
       order: p.order,
       // An exercise replaced in its Edit dialog (by name, from the library): the row keeps its place and figures.
       swap: Object.fromEntries(
@@ -582,11 +618,12 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
             rpe: e.rpe !== undefined ? (e.rpe.trim() === "" ? null : Number(e.rpe) || r.rpe) : r.rpe,
             tempo: e.tempo !== undefined ? e.tempo.trim() || null : r.tempo,
             rest: e.rest !== undefined ? (e.rest.trim() === "" ? null : restSeconds(e.rest) ?? r.rest) : r.rest,
+            own: e.own ? ownView(r.own, e.own) : r.own,
           };
         });
         const addedRows: DraftRow[] = p.added
           .filter((a): a is Added & AddedExercise => a.kind === "exercise")
-          .map((a, i) => ({ id: -(Date.now() + i + 1), exerciseId: a.exerciseId ?? 0, name: a.name, sets: Math.max(1, parseInt(String(a.sets), 10) || 3), reps: a.reps, kg: a.kg, gymKg: gyms.map((g) => ({ gym: g.name, kg: a.kg })), rpe: Number(a.rpe) || null, tempo: a.tempo?.trim() || null, rest: restSeconds(a.rest ?? ""), note: a.note?.trim() || null, logged: [], video: null, demo: null, demoHidden: false, history: [], swap: null, swapInfo: null, exerciseChat: [], alternatives: [], librarySubstitutes: [], libraryOff: false, libraryHidden: [], variationLast: [], d7: null, d30: null, d7Since: null, d30Since: null }));
+          .map((a, i) => ({ id: -(Date.now() + i + 1), exerciseId: a.exerciseId ?? 0, name: a.name, sets: Math.max(1, parseInt(String(a.sets), 10) || 3), reps: a.reps, kg: a.kg, gymKg: gyms.map((g) => ({ gym: g.name, kg: a.kg })), rpe: Number(a.rpe) || null, tempo: a.tempo?.trim() || null, rest: restSeconds(a.rest ?? ""), own: ownView({}, a.own), note: a.note?.trim() || null, logged: [], video: null, demo: null, demoHidden: false, history: [], swap: null, swapInfo: null, exerciseChat: [], alternatives: [], librarySubstitutes: [], libraryOff: false, libraryHidden: [], variationLast: [], d7: null, d30: null, d7Since: null, d30Since: null }));
         const addedCardio: DraftCardio[] = p.added
           .filter((a): a is Added & AddedCardio => a.kind === "cardio")
           .map((a, i) => {
@@ -1445,6 +1482,11 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                     {cols.rpe && <span>RPE</span>}
                     {cols.tempo && <span>Tempo</span>}
                     {cols.rest && <span>Rest</span>}
+                    {ownOn.map((f) => (
+                      <span key={f.key} title={f.unit ? `${f.label} (${f.unit})` : f.label}>
+                        {f.label}
+                      </span>
+                    ))}
                     <span>Note</span>
                     <span>{firstName} did</span>
                     {/* Centred over their cells on one line (4 Nov, Alex: 7 days renamed Last session, which outgrows its 80px). */}
@@ -1465,7 +1507,11 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                   >
                   {rows.map((r) => {
                     const e = p.edits[r.id] ?? {};
-                    const edit = (f: Edits) => patch(s.id, (q) => ({ ...q, edits: { ...q.edits, [r.id]: { ...(q.edits[r.id] ?? {}), ...f } } }));
+                    const edit = (f: Edits) =>
+                      patch(s.id, (q) => {
+                        const was = q.edits[r.id] ?? {};
+                        return { ...q, edits: { ...q.edits, [r.id]: { ...was, ...f, ...(f.own ? { own: { ...(was.own ?? {}), ...f.own } } : {}) } } };
+                      });
                     const video = videos[r.id] ?? null;
                     const shownName = e.name ?? r.name;
                     const under = e.note !== undefined ? e.note : (r.note ?? "");
@@ -1565,6 +1611,9 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                           {cols.rpe && <Cell value={e.rpe ?? (r.rpe == null ? "" : String(r.rpe))} onChange={(v) => edit({ rpe: v })} label="RPE" width="sm" fixed={weekLocked} />}
                           {cols.tempo && <Cell value={e.tempo ?? (r.tempo ?? "")} onChange={(v) => edit({ tempo: v })} label="Tempo" fixed={weekLocked} />}
                           {cols.rest && <Cell value={e.rest ?? (restOf(r.rest) ?? "")} onChange={(v) => edit({ rest: v })} label="Rest" fixed={weekLocked} />}
+                          {ownOn.map((f) => (
+                            <Cell key={f.key} value={e.own?.[f.key] ?? r.own?.[f.key] ?? ""} onChange={(v) => edit({ own: { [f.key]: v } })} label={f.label} fixed={weekLocked} />
+                          ))}
                           <span className="rd-cell rd-notecol">
                             {weekLocked ? <Fixed value={under} /> : <input className="rd-cell-box" value={under} onChange={(ev) => edit({ note: ev.target.value })} placeholder="Add a note" aria-label={`Note on ${r.name}`} maxLength={300} />}
                           </span>
@@ -1789,6 +1838,9 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                         {cols.rpe && <Cell value={r.rpe ?? ""} onChange={(v) => editAdded({ rpe: v })} label="RPE" width="sm" />}
                         {cols.tempo && <Cell value={r.tempo ?? ""} onChange={(v) => editAdded({ tempo: v })} label="Tempo" />}
                         {cols.rest && <Cell value={r.rest ?? ""} onChange={(v) => editAdded({ rest: v })} label="Rest" />}
+                        {ownOn.map((f) => (
+                          <Cell key={f.key} value={r.own?.[f.key] ?? ""} onChange={(v) => editAdded({ own: { ...(r.own ?? {}), [f.key]: v } })} label={f.label} />
+                        ))}
                         <span className="rd-cell rd-notecol">
                           <input className="rd-cell-box" value={r.note ?? ""} onChange={(ev) => editAdded({ note: ev.target.value })} placeholder="Add a note" aria-label={`Note on ${r.name}`} maxLength={300} />
                         </span>
@@ -2311,7 +2363,8 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                   </div>
                   <div className={`rd-colmenu-body ${colTab}`}>
                   {colTab === "exercise" ? (
-                  <div className="rd-colmenu-grid" style={{ gridTemplateRows: "repeat(3, auto)" }}>
+                  <>
+                  <div className="rd-colmenu-grid" style={{ gridTemplateRows: `repeat(${Math.ceil((6 + eown.length) / 2)}, auto)` }}>
                   {(
                     [
                       ["sets", "Sets"],
@@ -2336,7 +2389,43 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                       {label}
                     </DropdownMenuCheckboxItem>
                   ))}
+                  {/* The coach's own (2 Dec, Alex: Add a field on Exercises too), ticked off to hide, nothing deleted. */}
+                  {eown.map((f) => (
+                    <DropdownMenuCheckboxItem
+                      key={f.key}
+                      checked={!f.hidden}
+                      disabled={!!f.hidden && onCount >= MAX_COLS}
+                      onCheckedChange={(v) => {
+                        const next = eown.map((x) => (x.key === f.key ? { key: x.key, label: x.label, unit: x.unit, ...(v ? {} : { hidden: true }) } : x));
+                        setEown(next);
+                        saveColumns({ exerciseOwn: next });
+                      }}
+                      onSelect={(e) => e.preventDefault()}
+                    >
+                      {f.label}
+                      {f.unit && <small className="rd-colmenu-unit">{f.unit}</small>}
+                    </DropdownMenuCheckboxItem>
+                  ))}
                   </div>
+                  <AddFieldLine
+                    full={onCount >= MAX_COLS}
+                    label="Add an exercise field of your own"
+                    onAdd={(label, unit) => {
+                      const key = ownCardioFieldKey(label);
+                      // A built-in by its name is that column turned on; one of theirs again, shown again.
+                      const builtin = (["sets", "weight", "reps", "rpe", "tempo", "rest"] as const).find((k) => k === label.trim().toLowerCase());
+                      if (builtin) {
+                        setCols((c) => ({ ...c, [builtin]: true }));
+                        setTouched((t) => ({ ...t, [builtin]: true }));
+                        saveColumns({ exercise: { ...exSaved.current, [builtin]: true } });
+                        return;
+                      }
+                      const next = eown.some((x) => x.key === key) ? eown.map((x) => (x.key === key ? { key, label: x.label, unit: x.unit } : x)) : [...eown, { key, label, unit }];
+                      setEown(next);
+                      saveColumns({ exerciseOwn: next });
+                    }}
+                  />
+                  </>
                   ) : (
                   <CardioColumns
                     cols={ccols}

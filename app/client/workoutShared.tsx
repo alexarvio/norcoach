@@ -49,6 +49,8 @@ export type SessionExercise = {
   rest: number | null;
   distance: string | null;
   time: string | null;
+  /** The coach's own fields filled in on it, label and figure, in their order (2 Dec, Alex: Add a field on Exercises). */
+  own?: [string, string][];
   videoUrl: string | null;
   logs: SessionSet[];
   /** The coach's note on this prescription. */
@@ -464,8 +466,9 @@ export function SkipReason({ dayId, text, onSaved }: { dayId: number; text: stri
 
 // The coach's targets as columns, one order everywhere (3 Nov, Alex: 1 of docs/boards/drawn-several-ways-mockup.html):
 // Sets, Reps (an en dash, 8–10), kg or lbs in the exercise's unit, RPE, Tempo, Rest (90s, or 2 min from 120s); a
-// cardio's Time, Pace, Incline, Distance. Only what the coach filled in.
-export function targetColumns(t: { sets?: number | null; reps?: string | null; weightKg?: number | null; unit?: WeightUnit | null; rpe?: number | string | null; tempo?: string | null; rest?: number | null; time?: string | null; pace?: string | null; incline?: string | null; distance?: string | null }): [string, string][] {
+// cardio's Time, Pace, Incline, Distance. Only what the coach filled in. Then the coach's own fields, each by its name
+// (2 Dec, Alex: Add a field on Exercises), only those filled in on the exercise.
+export function targetColumns(t: { sets?: number | null; reps?: string | null; weightKg?: number | null; unit?: WeightUnit | null; rpe?: number | string | null; tempo?: string | null; rest?: number | null; time?: string | null; pace?: string | null; incline?: string | null; distance?: string | null; own?: [string, string][] | null }): [string, string][] {
   const unit = t.unit ?? "kg";
   const reps = (t.reps ?? "").trim().replace(/\s*(?:-|–|to)\s*/i, "–");
   const rest = t.rest != null && t.rest > 0 ? (t.rest % 60 === 0 && t.rest >= 120 ? `${t.rest / 60} min` : `${t.rest}s`) : null;
@@ -482,6 +485,7 @@ export function targetColumns(t: { sets?: number | null; reps?: string | null; w
       text(t.pace) ? ["Pace", text(t.pace)!] : null,
       text(t.incline) ? ["Incline", text(t.incline)!] : null,
       text(t.distance) ? ["Distance", text(t.distance)!] : null,
+      ...(t.own ?? []).filter(([k, v]) => !!k.trim() && !!v.trim()),
     ] as ([string, string] | null)[]
   ).filter((c): c is [string, string] => !!c);
 }

@@ -151,7 +151,28 @@ export type ExerciseColumnKey = (typeof EXERCISE_COLUMN_KEYS)[number];
 /** A programme's Columns (2 Dec, Alex: the cardio fields are set in Columns, once for the programme, not on each row):
     the exercise columns the coach turned on or off (one not set follows the default and what is in use), and the cardio
     fields every cardio of the programme asks, in order (absent: the four, as before). */
-export type ProgramColumns = { exercise?: Partial<Record<ExerciseColumnKey, boolean>>; cardio?: CardioFieldDef[] };
+export type ProgramColumns = {
+  exercise?: Partial<Record<ExerciseColumnKey, boolean>>;
+  cardio?: CardioFieldDef[];
+  /** The coach's own exercise fields (2 Dec, Alex: "Add a field" on Exercises too), in order; `hidden` one ticked off,
+      its column gone from the table, nothing deleted. */
+  exerciseOwn?: OwnExerciseField[];
+};
+export type OwnExerciseField = CardioFieldDef & { hidden?: boolean };
+
+/** At most this many exercise columns on at once, the coach's own among them (the table's width on a laptop). */
+export const MAX_EXERCISE_COLUMNS = 8;
+
+/** A figure of the coach's own exercise field as it is saved: trimmed, cut, a bare number its unit. */
+export const ownExerciseFigure = (value: string, unit: string) => withCardioUnit(value.trim().slice(0, MAX_CARDIO_FIGURE), unit).slice(0, MAX_CARDIO_FIGURE);
+
+/** A row's own fields that have a figure, in their order, label and figure (the client's band and line). */
+export function ownExerciseFigures(row: { own_fields?: CardioFieldDef[] | null; own_values?: Record<string, string> | null }): [string, string][] {
+  const values = row.own_values ?? {};
+  return (row.own_fields ?? [])
+    .map((f): [string, string] => [f.label, Object.prototype.hasOwnProperty.call(values, f.key) && typeof values[f.key] === "string" ? values[f.key].trim() : ""])
+    .filter(([, v]) => !!v);
+}
 
 /** Columns as they are saved: known exercise keys only, the cardio list cleaned (cleanCardioFields). */
 export function cleanProgramColumns(raw: unknown): ProgramColumns {
@@ -167,5 +188,20 @@ export function cleanProgramColumns(raw: unknown): ProgramColumns {
   }
   const cardio = cleanCardioFields(r.cardio);
   if (cardio && cardio.length) out.cardio = cardio;
+  // The coach's own exercise fields: never a built-in column's key, an own key each (`own-…`).
+  if (Array.isArray(r.exerciseOwn)) {
+    const own: OwnExerciseField[] = [];
+    for (const x of r.exerciseOwn) {
+      if (!x || typeof x !== "object") continue;
+      const o = x as Record<string, unknown>;
+      const label = typeof o.label === "string" ? o.label.trim().slice(0, MAX_CARDIO_FIELD_LABEL) : "";
+      if (!label) continue;
+      const key = ownCardioFieldKey(label);
+      if (own.some((f) => f.key === key) || own.length >= 12) continue;
+      const unit = typeof o.unit === "string" ? o.unit.trim().slice(0, MAX_CARDIO_FIELD_UNIT) : "";
+      own.push(o.hidden === true ? { key, label, unit, hidden: true } : { key, label, unit });
+    }
+    if (own.length) out.exerciseOwn = own;
+  }
   return out;
 }
