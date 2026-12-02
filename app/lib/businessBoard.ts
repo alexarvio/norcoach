@@ -78,7 +78,7 @@ export type OwedRow = {
   daysLate: number | null;
 };
 
-/** A phase ending within 14 days with nothing after it on its track (phases/timeline.ts endingSoon). */
+/** A phase ending within a week with nothing after it on its track (phases/timeline.ts endingSoon). */
 export type EndingRow = {
   clientId: number;
   client: string;
