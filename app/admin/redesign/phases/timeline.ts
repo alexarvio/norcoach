@@ -33,8 +33,9 @@ export type OverviewEvent = { id: number; kind: string | null; title: string; st
 /** Lifestyle, Training, Nutrition (20 Oct, Alex): the order of the lanes everywhere. */
 export const TRACKS: PhaseTrack[] = ["lifestyle", "training", "nutrition"];
 
-/** A running phase with this many days left, or fewer, and nothing after it, is ending soon. */
-export const SOON_DAYS = 14;
+/** A running phase with this many days left, or fewer, and nothing after it, is ending soon: a week (2 Dec, Alex: "only
+    show when there is 1 week left not 2. it gets quite cramped"; was 14). */
+export const SOON_DAYS = 7;
 
 const DAY = 86400000;
 const parse = (d: string) => new Date(`${d}T00:00:00`);
@@ -64,7 +65,7 @@ export const daysLeft = (p: OverviewPhase, today: string) => daysBetween(today, 
 /** Something on the same track planned after it, drafts included. */
 export const followed = (p: OverviewPhase, all: OverviewPhase[]) => all.some((q) => q.track === p.track && q.id !== p.id && q.end > p.end);
 
-/** Running today, its last day within 14 days, nothing planned after it on the track. Never an indefinite one (29 Oct,
+/** Running today, its last day within a week (SOON_DAYS), nothing planned after it on the track. Never an indefinite one (29 Oct,
     Alex): its stored end is only this week's Sunday, and Monday takes on the next week, so it isn't ending. */
 export function endingSoon(p: OverviewPhase, all: OverviewPhase[], today: string): boolean {
   if (p.openEnded) return false;
