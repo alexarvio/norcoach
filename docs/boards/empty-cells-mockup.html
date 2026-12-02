@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empty cells</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#141a24; --body:#3a4250; --sec:#5b6474; --muted:#8b93a1; --line:#E1E5EB; --div:#EEF0F3; --page:#f4f7fc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font-family: Archivo, system-ui, sans-serif; color: var(--ink); padding: 28px 16px 64px; }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .lead { color: var(--sec); font-size: 14px; font-weight: 500; margin: 0 0 26px; }
+  .opt { margin: 0 0 30px; }
+  .opt h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+  .opt h2 b { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; }
+  .opt p { margin: 0 0 10px; color: var(--sec); font-size: 13.5px; font-weight: 500; }
+  .card { background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); padding: 4px 18px; }
+  .r { display: grid; grid-template-columns: minmax(110px,1.4fr) 44px 60px 60px 44px 60px 60px 96px minmax(80px,1fr); column-gap: 16px; align-items: center; height: 50px; border-top: 1px solid var(--div); }
+  .r.h { height: 38px; border-top: 0; }
+  .r.h span { font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); white-space: nowrap; }
+  .n { font-size: 15px; font-weight: 600; }
+  .c { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .note { font-size: 14px; font-weight: 500; color: #c3c9d2; white-space: nowrap; }
+  /* Now: the sample in grey, as a kg or 8-10 */
+  .now .e { color: #b0b6c0; font-weight: 500; }
+  /* A: one short dash, very faint */
+  .a .e, .cc .e { color: var(--ink); opacity: .16; font-weight: 500; }
+  /* B: an empty slot, a short dashed line */
+  .b .e { display: inline-block; width: 26px; border-bottom: 1.5px dashed #d3d8df; color: transparent; overflow: hidden; height: 10px; }
+  /* C: as A, and a column nobody filled in this session fades, its head too */
+  .cc .off { opacity: .32; }
+  .client { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; font-size: 12.5px; color: var(--sec); font-weight: 500; }
+  .client i { font-style: normal; display: inline-flex; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(58,51,144,.07); color: var(--ink); font-weight: 600; }
+  .client i em { font-style: normal; color: #3a3390; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Empty cells</h1>
+  <p class="lead">A figure left empty isn't shown to the client. Three ways to make that read at a glance on the Training tab.</p>
+  <div id="opts"></div>
+</div>
+<script>
+  const heads = ["Exercise", "Sets", "kg", "Reps", "RPE", "Tempo", "Rest", "Seat height", "Note"];
+  // null: left empty. The "now" row shows the samples the boxes carry today.
+  const rows = [
+    ["Back Squat", "3", "100", "8–10", null, null, "2 min", "4 cm"],
+    ["Leg Press", "3", "140", "10–12", "8", null, null, null],
+    ["Leg Curl", "3", null, null, null, null, null, null],
+  ];
+  const sample = { 2: "kg", 3: "8-10" };
+  const opts = [
+    { cls: "now", tag: "Now", title: "The grey sample", text: "An empty cell shows its sample in grey (—, kg, 8-10), close to a real figure." },
+    { cls: "a", tag: "A", title: "Faint dash", text: "Every empty cell is the same short dash, very faint, never a sample. A figure stays full ink." },
+    { cls: "b", tag: "B", title: "Empty slot", text: "An empty cell is a short dashed line where the figure would go: a slot waiting, nothing in it." },
+    { cls: "cc", tag: "C", title: "Faint dash, and a column nobody filled fades too", text: "As A; Tempo is empty on every row of this session, so its head fades with it: no one sees Tempo here.", client: true },
+  ];
+  const html = opts.map((o) => {
+    const emptyCol = (i) => rows.every((r) => r[i] == null);
+    const head = `<div class="r h">${heads.map((h, i) => `<span class="${o.cls === "cc" && i > 0 && i < 8 && emptyCol(i) ? "off" : ""}">${h}</span>`).join("")}</div>`;
+    const body = rows.map((r) => `<div class="r"><span class="n">${r[0]}</span>${r.slice(1).map((v, j) => {
+      const i = j + 1;
+      if (v != null) return `<span class="c">${v}</span>`;
+      const txt = o.cls === "now" ? (sample[i] ?? "—") : "—";
+      return o.cls === "b" ? `<span class="c"><i class="e">—</i></span>` : `<span class="c e">${txt}</span>`;
+    }).join("")}<span class="note">Add a note</span></div>`).join("");
+    const client = o.client ? `<div class="client">What Alex sees on Back Squat <i><em>Target</em> 3 × 8–10 | 100 kg | Rest 2 min | Seat height 4 cm</i></div>` : "";
+    return `<div class="opt ${o.cls}"><h2><b>${o.tag}</b> ${o.title}</h2><p>${o.text}</p><div class="card">${head}${body}</div>${client}</div>`;
+  }).join("");
+  document.getElementById("opts").innerHTML = html;
+</script>
+</body>
+</html>

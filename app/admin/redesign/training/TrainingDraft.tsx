@@ -1258,6 +1258,20 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
           const rows = orderOf(s)
             .map((id) => s.rows.find((r) => r.id === id)!)
             .filter((r) => r && !p.removed.includes(r.id));
+          // A column nobody filled in this session (2 Dec, Alex: C of docs/boards/empty-cells-mockup.html): its head fades,
+          // since the client sees it on none of them. As typed, the rows being added too.
+          const addedEx = p.added.filter((a): a is Added & AddedExercise => a.kind === "exercise");
+          const has = (v: unknown) => (typeof v === "number" ? true : typeof v === "string" ? v.trim() !== "" : false);
+          const exFilled = (k: "kg" | "reps" | "rpe" | "tempo" | "rest") =>
+            rows.some((r) => {
+              const e = p.edits[r.id] ?? {};
+              return has(e[k] !== undefined ? e[k] : r[k]);
+            }) || addedEx.some((a) => has(a[k]));
+          const ownFilled = (key: string) => rows.some((r) => has(p.edits[r.id]?.own?.[key] ?? r.own?.[key])) || addedEx.some((a) => has(a.own?.[key]));
+          const headOff = { weight: !exFilled("kg"), reps: !exFilled("reps"), rpe: !exFilled("rpe"), tempo: !exFilled("tempo"), rest: !exFilled("rest") };
+          const cardioRows = s.cardio.filter((c0) => !p.cardioRemoved.includes(c0.id)).map((c0) => cardioView(c0, p.cardioEdits[c0.id]));
+          const addedCa = p.added.filter((a): a is Added & AddedCardio => a.kind === "cardio");
+          const cardioFilled = (key: string) => cardioRows.some((c) => has(cardioFigure(c, key))) || addedCa.some((a) => has(a.figures[key]));
           // The icon columns on the rows (30 Sep): one for each kind some row
           // in this session has, so a lone swap sits beside the chat with no
           // empty video slot between, and each kind still lines up down the rows.
@@ -1477,13 +1491,13 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                     <span />
                     <span>Exercise</span>
                     {cols.sets && <span>Sets</span>}
-                    {cols.weight && <span>{unit}</span>}
-                    {cols.reps && <span>Reps</span>}
-                    {cols.rpe && <span>RPE</span>}
-                    {cols.tempo && <span>Tempo</span>}
-                    {cols.rest && <span>Rest</span>}
+                    {cols.weight && <span className={headOff.weight ? "rd-head-off" : undefined}>{unit}</span>}
+                    {cols.reps && <span className={headOff.reps ? "rd-head-off" : undefined}>Reps</span>}
+                    {cols.rpe && <span className={headOff.rpe ? "rd-head-off" : undefined}>RPE</span>}
+                    {cols.tempo && <span className={headOff.tempo ? "rd-head-off" : undefined}>Tempo</span>}
+                    {cols.rest && <span className={headOff.rest ? "rd-head-off" : undefined}>Rest</span>}
                     {ownOn.map((f) => (
-                      <span key={f.key} title={f.unit ? `${f.label} (${f.unit})` : f.label}>
+                      <span key={f.key} className={ownFilled(f.key) ? undefined : "rd-head-off"} title={f.unit ? `${f.label} (${f.unit})` : f.label}>
                         {f.label}
                       </span>
                     ))}
@@ -1607,7 +1621,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                               />
                             </span>
                           )}
-                          {cols.reps && <Cell value={e.reps ?? r.reps} onChange={(v) => edit({ reps: v })} label="Reps" placeholder="8-10" fixed={weekLocked} />}
+                          {cols.reps && <Cell value={e.reps ?? r.reps} onChange={(v) => edit({ reps: v })} label="Reps" fixed={weekLocked} />}
                           {cols.rpe && <Cell value={e.rpe ?? (r.rpe == null ? "" : String(r.rpe))} onChange={(v) => edit({ rpe: v })} label="RPE" width="sm" fixed={weekLocked} />}
                           {cols.tempo && <Cell value={e.tempo ?? (r.tempo ?? "")} onChange={(v) => edit({ tempo: v })} label="Tempo" fixed={weekLocked} />}
                           {cols.rest && <Cell value={e.rest ?? (restOf(r.rest) ?? "")} onChange={(v) => edit({ rest: v })} label="Rest" fixed={weekLocked} />}
@@ -1615,7 +1629,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                             <Cell key={f.key} value={e.own?.[f.key] ?? r.own?.[f.key] ?? ""} onChange={(v) => edit({ own: { [f.key]: v } })} label={f.label} fixed={weekLocked} />
                           ))}
                           <span className="rd-cell rd-notecol">
-                            {weekLocked ? <Fixed value={under} /> : <input className="rd-cell-box" value={under} onChange={(ev) => edit({ note: ev.target.value })} placeholder="Add a note" aria-label={`Note on ${r.name}`} maxLength={300} />}
+                            {weekLocked ? <Fixed value={under} /> : <input className="rd-cell-box" value={under} onChange={(ev) => edit({ note: ev.target.value })} placeholder={EMPTY} aria-label={`Note on ${r.name}`} maxLength={300} />}
                           </span>
                           <span className="rd-did">
                             {r.logged.length === 0 ? (
@@ -1842,7 +1856,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                           <Cell key={f.key} value={r.own?.[f.key] ?? ""} onChange={(v) => editAdded({ own: { ...(r.own ?? {}), [f.key]: v } })} label={f.label} />
                         ))}
                         <span className="rd-cell rd-notecol">
-                          <input className="rd-cell-box" value={r.note ?? ""} onChange={(ev) => editAdded({ note: ev.target.value })} placeholder="Add a note" aria-label={`Note on ${r.name}`} maxLength={300} />
+                          <input className="rd-cell-box" value={r.note ?? ""} onChange={(ev) => editAdded({ note: ev.target.value })} placeholder={EMPTY} aria-label={`Note on ${r.name}`} maxLength={300} />
                         </span>
                         <span className="rd-did">
                           <em />
@@ -1882,7 +1896,9 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                         <span>Cardio</span>
                         <span style={cardioFigGrid}>
                           {ccols.map((x) => (
-                            <span key={x.key}>{x.label}</span>
+                            <span key={x.key} className={cardioFilled(x.key) ? undefined : "rd-head-off"}>
+                              {x.label}
+                            </span>
                           ))}
                         </span>
                         <span>Note</span>
@@ -1926,6 +1942,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                                             const nf = withColumn(c.fields, x.key);
                                             editCardio(c.id, { figures: { [x.key]: ev.target.value }, ...(nf ? { fields: nf } : {}) });
                                           }}
+                                          placeholder={EMPTY}
                                           aria-label={`${x.label} of ${c.name}`}
                                           maxLength={40}
                                         />
@@ -1935,7 +1952,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                                 })}
                               </span>
                               <span className="rd-cell rd-notecol">
-                                {weekLocked ? <Fixed value={c.notes} /> : <input className="rd-cell-box" value={c.notes} onChange={(ev) => editCardio(c.id, { notes: ev.target.value })} placeholder="Add a note" aria-label={`Note on ${c.name}`} maxLength={300} />}
+                                {weekLocked ? <Fixed value={c.notes} /> : <input className="rd-cell-box" value={c.notes} onChange={(ev) => editCardio(c.id, { notes: ev.target.value })} placeholder={EMPTY} aria-label={`Note on ${c.name}`} maxLength={300} />}
                               </span>
                               <span className="rd-did">{c.done ? <span className="trn-state good">Done</span> : <em>{week.state === "ahead" ? "" : "Not done"}</em>}</span>
                               <span />
@@ -2032,6 +2049,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                                           added: q.added.map((y) => (y.key === r.key && y.kind === "cardio" ? { ...y, fields: withColumn(y.fields, x.key) ?? y.fields, figures: { ...y.figures, [x.key]: ev.target.value } } : y)),
                                         }))
                                       }
+                                      placeholder={EMPTY}
                                       aria-label={`${x.label} of ${r.name}`}
                                       maxLength={40}
                                     />
@@ -2039,7 +2057,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                                 ))}
                               </span>
                               <span className="rd-cell rd-notecol">
-                                <input className="rd-cell-box" value={r.note} onChange={(ev) => editNew(r.key, { note: ev.target.value })} placeholder="Add a note" aria-label={`Note on ${r.name}`} maxLength={300} />
+                                <input className="rd-cell-box" value={r.note} onChange={(ev) => editNew(r.key, { note: ev.target.value })} placeholder={EMPTY} aria-label={`Note on ${r.name}`} maxLength={300} />
                               </span>
                               <span className="rd-did">
                                 <em />
@@ -3376,10 +3394,14 @@ function Fixed({ value, sm }: { value: string; sm?: boolean }) {
 }
 
 /** One editable cell: reads as a figure, types like a box. fixed: a done week's, read only. */
-function Cell({ value, onChange, label, placeholder, width, fixed }: { value: string; onChange: (v: string) => void; label: string; placeholder?: string; width?: "sm"; fixed?: boolean }) {
+/** An empty cell's one mark (2 Dec, Alex: "there should never be a placeholder"; C of docs/boards/empty-cells-mockup.html):
+    a faint dash, never a sample such as `kg` or `8-10`, so it reads as nothing the client will see. */
+const EMPTY = "—";
+
+function Cell({ value, onChange, label, width, fixed }: { value: string; onChange: (v: string) => void; label: string; width?: "sm"; fixed?: boolean }) {
   return (
     <span className="rd-cell">
-      {fixed ? <Fixed value={value} sm={width === "sm"} /> : <input className={`rd-cell-box${width === "sm" ? " sm" : ""}`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder ?? "—"} aria-label={label} />}
+      {fixed ? <Fixed value={value} sm={width === "sm"} /> : <input className={`rd-cell-box${width === "sm" ? " sm" : ""}`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={EMPTY} aria-label={label} />}
     </span>
   );
 }
@@ -3432,7 +3454,7 @@ function WeightCell({ kg, lbs, label, onChange, fixed, raised, missed }: { kg: n
           // edges (13px: 9px in, 3px out, the 1px edge) on top. The cell's track is the column's, so nothing else moves.
           style={on ? { width: `calc(${Math.max(text.length, 2)}ch + 13px)` } : undefined}
           value={text}
-          placeholder={lbs ? "lbs" : "kg"}
+          placeholder={EMPTY}
           aria-label={label ? `Weight at ${label}` : "Weight"}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

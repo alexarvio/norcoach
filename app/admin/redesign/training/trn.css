@@ -213,6 +213,12 @@
 .rd.trn .trn-list .rd-row .rd-cell-ro { display: block; overflow: hidden; line-height: 29px; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
 .rd.trn .trn-list .rd-row .rd-cell-ro:hover { border-bottom-color: transparent; }
 .rd.trn .trn-list .rd-row .rd-cell-ro.none { font-weight: 500; color: #98a2b3; }
+/* An empty cell is one faint dash (2 Dec, Alex: C of docs/boards/empty-cells-mockup.html, "there should never be a
+   placeholder"): never a sample, the ink at 16%, so it reads as nothing the client sees; a done week's the same. A
+   column nobody filled in the session has its head faded too (.rd-head-off). */
+.rd.trn .trn-list .rd-row .rd-cell-box::placeholder, .rd.trn .trn-list .rd-row .rd-notecol .rd-cell-box::placeholder { color: rgba(20, 26, 36, 0.16); font-weight: 500; opacity: 1; }
+.rd.trn .trn-list .rd-row .rd-cell-ro.none { color: rgba(20, 26, 36, 0.16); }
+.rd.trn .rd-cols .rd-head-off { opacity: 0.32; }
 .rd.trn .trn-grip-slot { flex: none; width: 16px; }
 .rd.trn .trn-row-more-slot { flex: none; width: 30px; height: 30px; }
 .rd.trn .trn-add { display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; border: 1px dashed #c9cfd8; border-radius: 18px; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--trn-ink); cursor: pointer; }
