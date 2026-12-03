@@ -38,7 +38,7 @@ export async function switchNorcoachPlanAction(key: string, interval: NorcoachIn
   if (!b.subscription) return { error: "No subscription yet." };
   if (b.plan === plan.key && b.interval === every) return { ok: true };
   try {
-    // One key per press (a double tap answers the first), never per plan: Pro, Starter, Pro again in a day each switch.
+    // One key per press (a double tap answers the first), never per plan: Growth, Starter, Growth again in a day each switch.
     const tag = String(attempt ?? "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 40) || String(Date.now());
     const sub = await switchSubscriptionPrice(b.subscription, price, `switch-${coach.id}-${b.subscription}-${tag}`.slice(0, 200));
     applySubscription(coach.id, sub);

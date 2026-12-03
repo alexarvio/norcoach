@@ -15,7 +15,8 @@ export const PLAN_EVERY: { value: InvoiceEvery; label: string; per: string }[] =
 /** "€150", "€89.50": whole sums without their cents. */
 export function planMoney(n: number, currency: string): string {
   const whole = Math.round(n * 100) % 100 === 0;
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+  // Dollars as `$89.99`, never `US$89.99` (3 Dec: Norcoach's own plans are in USD); every other currency as before.
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency, currencyDisplay: currency === "USD" ? "narrowSymbol" : "symbol", minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 }
 
 /** Its price and rhythm as two facts ("€150", "month"), each left out when not set; parted by Sep where shown. */
