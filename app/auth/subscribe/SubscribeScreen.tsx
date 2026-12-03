@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { AuthShell } from "../../login/SignInScreens";
 import { startSubscriptionAction } from "../../lib/billingActions";
+import { planMoney } from "../../lib/planText";
 
 // The subscribe screen (28 Oct, Alex), in the sign-in screens' voice (docs/DESIGN-RULES.md §9, `.au-card`): the
 // title, Monthly | Yearly as the capsule (its pill slides, SlidePills), the price big with what it is per, the trial in
@@ -10,7 +11,8 @@ import { startSubscriptionAction } from "../../lib/billingActions";
 
 type Price = { amount: number; currency: string; interval: string } | null;
 
-const money = (p: NonNullable<Price>) => new Intl.NumberFormat("en-GB", { style: "currency", currency: p.currency, maximumFractionDigits: p.amount % 1 ? 2 : 0 }).format(p.amount);
+// One money format with Settings' (planMoney): dollars as `$89.99`, never `US$89.99` (3 Dec).
+const money = (p: NonNullable<Price>) => planMoney(p.amount, p.currency);
 
 export default function SubscribeScreen({ month, year, trialDays }: { month: Price; year: Price; trialDays: number }) {
   const [interval, setPicked] = useState<"month" | "year">("month");
