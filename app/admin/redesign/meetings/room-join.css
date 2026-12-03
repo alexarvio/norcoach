@@ -1,0 +1,78 @@
+/* A call's room on the Meetings tab's row (3 Dec, Alex: docs/boards/call-room-before-mockup.html, "The Meetings tab,
+   room open"; RoomJoin.tsx). Prefix .ccj- (coach call, join). In the row's link slot, where a link call's mark sits. */
+
+/* Before the room opens: its mark alone, a round 30px hairline mark with the video drawing, as the link's. */
+.ccj-mark {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #dce1e8;
+  color: #5b6474;
+}
+
+/* Open: Join, the screen's brand pill (docs/DESIGN-RULES-ADMIN.md §2: a new ink action takes the brand), 32px. */
+.ccj-join {
+  flex: none;
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--brand, #141a24);
+  color: var(--brand-ink, #fff);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ccj-join svg {
+  flex: none;
+  translate: 0 -0.5px;
+}
+.ccj-join:focus-visible {
+  outline: 2px solid var(--brand, #141a24);
+  outline-offset: 2px;
+}
+
+/* The client in the room: green words with a pulsing dot. */
+.ccj-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #2f7a3f;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ccj-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f7a3f;
+  animation: ccj-pulse 1.8s ease-out infinite;
+}
+@keyframes ccj-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(47, 122, 63, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgba(47, 122, 63, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ccj-dot {
+    animation: none;
+  }
+}
+
+/* Through the call the row is the board's `Alex is in | Join | ⋯` (3 Dec review): the next call's Mark completed waits
+   beside an open room until the booked end (RoomJoin's data-during), never two pills side by side mid-call. */
+.rt-linkslot:has(> .ccj-join[data-during]) > .trn-pill {
+  display: none;
+}

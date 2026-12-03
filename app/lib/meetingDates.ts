@@ -40,6 +40,22 @@ export function startingNow(startMs: number, durationMin: number, now: number): 
   return now >= startMs - 10 * 60000 && now <= startMs + durationMin * 60000;
 }
 
+// The call's own room (3 Dec, Alex: docs/calls-plan.md, phase 1a; lib/callRooms.ts): it opens 15 minutes before the
+// call and closes an hour after its booked end, unless the coach pressed End; once both are in it never ends by itself
+// (the hour after is that room). Pure, so the lobby, Home's row and the server read one window.
+export const ROOM_LEAD_MIN = 15;
+export const ROOM_TAIL_MIN = 60;
+export type RoomPhase = "before" | "open" | "closed";
+
+/** Where the room stands at `nowMs`: before it opens, open, or closed (its hour after the end gone by, or ended). */
+export function roomPhase(startMs: number, durationMin: number, nowMs: number, endedAt?: string | null): RoomPhase {
+  if (endedAt) return "closed";
+  if (!Number.isFinite(startMs)) return "closed";
+  if (nowMs < startMs - ROOM_LEAD_MIN * 60000) return "before";
+  if (nowMs > startMs + (durationMin + ROOM_TAIL_MIN) * 60000) return "closed";
+  return "open";
+}
+
 /** "18:00 – 18:30", 24-hour on every phone (3 Nov, Alex: the audit). */
 export function timeRange(startMs: number, durationMin: number): string {
   return clockRange(new Date(startMs), new Date(startMs + durationMin * 60000));

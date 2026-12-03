@@ -13,7 +13,9 @@ import { useEffect } from "react";
 // it slid, the logo was placed a keyboard's height too low once the slide ended, and stayed there until the next message
 // was added and read it again.
 
-const BOXES = ".app-content, .cm-body";
+// The call's layer too (3 Dec, Alex: docs/calls-plan.md; app/client/call): its dark draws the star at the same spot, so
+// going from Home into a call it never moves.
+const BOXES = ".app-content, .cm-body, .ccl-room";
 
 /** How far a box is moved by its own `translate` (px down), so its layout top can be read during a slide. */
 function ownSlide(box: HTMLElement): number {

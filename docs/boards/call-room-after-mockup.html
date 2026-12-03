@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calls: after the call</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #141a24; --body: #3a4250; --sec: #5b6474; --muted: #8b93a1; --faint: #98A2B3; --line: #E1E5EB; --btn: #DCE1E8; --div: #EEF0F3; --page: #f4f7fc; --green: #2f7a3f; --rust: #b8471f; --red: #b42318; --blue: #2f6fd6; --dark: #1c1c1e; --stage: #2a2d33; --tr: #3a3390; --nu: #1d7a70; --ls: #a08a5c; --fam: #7a3e8e; --trip: #2f5d8f; --fold: cubic-bezier(.22, 1, .36, 1); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font-family: Archivo, system-ui, sans-serif; color: var(--ink); font-weight: 500; }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
+  .lead { color: var(--body); font-size: 15px; line-height: 1.55; margin: 0 0 12px; max-width: 920px; }
+  .steps { display: flex; gap: 8px; margin: 0 0 34px; }
+  .steps span { height: 30px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--muted); background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+  .steps span.on { background: var(--ink); color: #fff; box-shadow: none; }
+  .opt { margin: 0 0 60px; }
+  .pick { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; }
+  .opt h2 { font-size: 20px; font-weight: 600; margin: 4px 0 4px; }
+  .opt .what { color: var(--body); font-size: 14px; line-height: 1.55; margin: 0 0 18px; max-width: 940px; }
+  .state { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); font-weight: 600; margin: 0 0 10px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .why { font-size: 13px; color: var(--muted); margin-top: 14px; line-height: 1.5; max-width: 940px; }
+  .why b { color: var(--body); font-weight: 600; }
+  .sc { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--sec); }
+  .sc.ink { color: var(--ink); }
+  .bar { display: inline-block; width: 1px; height: .8em; background: currentColor; opacity: .45; margin: 0 7px; vertical-align: -1px; }
+  .tab { font-variant-numeric: tabular-nums; }
+  .face { border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; font-weight: 600; color: var(--ink); flex: none; position: relative; }
+  .face.coach { background: #8a7b6c; color: #fff; box-shadow: none; }
+  .badge { position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: 0 0 0 2px var(--hb, #1c1c1e); }
+  .tag { height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; background: rgba(47,111,214,.12); color: var(--blue); }
+  .words { font-size: 13px; font-weight: 600; color: var(--sec); padding: 0 10px; height: 32px; display: inline-flex; align-items: center; }
+  .inkp { height: 36px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; white-space: nowrap; }
+
+  /* ---------- the deck (NotifPopup's frame) ---------- */
+  .phone { width: 350px; height: 660px; border-radius: 44px; background: #0e1116; padding: 9px; flex: none; }
+  .scr { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; position: relative; background: #F5F5F5; }
+  .sb { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 600; color: #fff; position: relative; z-index: 3; }
+  .home { position: absolute; inset: 0; }
+  .hhead { background: var(--dark); height: 214px; position: relative; overflow: hidden; padding: 0 22px; }
+  .hhead .star { position: absolute; width: 230px; right: -70px; top: -10px; opacity: .05; }
+  .hhead .bar1 { display: flex; justify-content: space-between; align-items: center; height: 40px; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: .14em; position: relative; }
+  .hhead .date { color: rgba(255,255,255,.5); font-size: 13px; margin-top: 26px; position: relative; }
+  .hhead .greet { color: #fff; font-size: 26px; font-weight: 600; margin-top: 4px; position: relative; }
+  .hpaper { position: absolute; top: 186px; left: 0; right: 0; bottom: 0; background: #F5F5F5; border-radius: 28px 28px 0 0; padding: 22px 8px 0; }
+  .hpaper > .sc { color: var(--ink); margin: 0 0 6px 12px; display: block; font-size: 11.5px; }
+  .td { display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 10px; }
+  .td .ic { width: 24px; display: grid; place-items: center; flex: none; }
+  .td .tx { flex: 1; min-width: 0; }
+  .td .tx b { display: block; font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .td .tx span { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .td .act { width: 84px; height: 34px; border-radius: 999px; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: #fff; box-shadow: inset 0 0 0 1px var(--line); flex: none; }
+  .td .act.ink { background: var(--ink); color: #fff; box-shadow: none; }
+  .tabbar { position: absolute; left: 16px; right: 16px; bottom: 18px; height: 60px; border-radius: 30px; background: rgba(255,255,255,.92); box-shadow: inset 0 0 0 1px var(--line); display: flex; justify-content: space-around; align-items: center; }
+  .tabbar i { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1.6px var(--muted); }
+  .tabbar i.on { box-shadow: inset 0 0 0 1.6px var(--ink); }
+  .home.blur { filter: blur(10px); transform: scale(1.04); }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.62); }
+  .edge { position: absolute; top: 78px; border-radius: 24px; background: #F5F5F5; }
+  .edge.e1 { left: 30px; right: 30px; height: 478px; opacity: .55; }
+  .edge.e2 { left: 42px; right: 42px; height: 486px; opacity: .3; }
+  .card { position: absolute; left: 18px; right: 18px; top: 78px; height: 470px; border-radius: 24px; overflow: hidden; background: #F5F5F5; display: flex; flex-direction: column; --hb: var(--brand, #1c1c1e); }
+  .dk-head { background: var(--brand, #1c1c1e); color: var(--brand-ink, #fff); padding: 10px 18px 40px; position: relative; overflow: hidden; flex: none; }
+  .dk-head .logo { position: absolute; width: 150px; right: -46px; top: -16px; opacity: .07; fill: currentColor; }
+  .seg { display: flex; gap: 4px; position: relative; }
+  .seg i { flex: 1; height: 2px; border-radius: 1px; background: currentColor; opacity: .22; }
+  .seg i.seen { opacity: .55; } .seg i.on { opacity: 1; }
+  .who { display: flex; gap: 12px; align-items: center; margin-top: 16px; position: relative; }
+  .kind { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; }
+  .ttl { font-size: 16.5px; font-weight: 600; line-height: 1.25; margin-top: 2px; }
+  .paper { flex: 1; background: #F5F5F5; margin-top: -26px; border-radius: 24px 24px 0 0; padding: 18px 18px 14px; position: relative; display: flex; flex-direction: column; min-height: 0; }
+  .body { flex: 1; overflow: hidden; }
+  .foot { display: flex; align-items: center; gap: 8px; flex: none; }
+  .foot .close { font-size: 13.5px; font-weight: 600; color: var(--sec); }
+  .foot .sp { flex: 1; }
+  .foot .prev { width: 34px; height: 34px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; font-size: 15px; color: var(--ink); }
+  .foot .next { height: 40px; padding: 0 20px; border-radius: 999px; background: var(--brand, var(--ink)); color: var(--brand-ink, #fff); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; }
+  .view { font-size: 13px; font-weight: 600; color: var(--ink); margin-top: 12px; display: inline-block; }
+  .card.full { left: 0; right: 0; top: 0; bottom: 0; height: auto; border-radius: 0; }
+  .card.full .dk-head { padding: 52px 20px 48px; }
+  .card.full .dk-head .logo { width: 220px; right: -70px; top: -10px; }
+  .card.full .who { margin-top: 18px; }
+  .card.full .ttl { font-size: 19px; }
+  .card.full .paper { margin-top: -28px; border-radius: 28px 28px 0 0; padding: 22px 20px 30px; }
+  .card.full .foot .next { height: 44px; padding: 0 24px; }
+  .card.full .foot .prev { width: 40px; height: 40px; }
+  .lime { --brand: #c3ec6e; --brand-ink: #141a24; }
+  .lime .sb { color: #141a24; }
+  .lime .kind { color: #3f5a12 !important; }
+  .lime .ttl { color: #141a24; }
+
+  /* card parts */
+  .dcall { display: flex; gap: 14px; align-items: center; }
+  .dtile { width: 48px; text-align: center; flex: none; }
+  .dtile small { display: block; font-size: 10px; letter-spacing: .16em; color: var(--blue); font-weight: 600; }
+  .dtile b { display: block; font-size: 32px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+  .dtile span { font-size: 12px; color: var(--muted); }
+  .dcall .t b { display: block; font-size: 17px; font-weight: 600; }
+  .dcall .t > span:not(.tag) { display: block; font-size: 12.5px; color: var(--muted); margin: 2px 0 6px; }
+  .mn { position: relative; padding-left: 22px; margin-top: 16px; }
+  .mn::before { content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 1px; background: var(--line); }
+  .mn div { position: relative; font-size: 14px; color: var(--body); line-height: 1.45; margin-bottom: 9px; }
+  .mn div::before { content: ""; position: absolute; left: -22px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: #F5F5F5; box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .sess { font-size: 17px; font-weight: 600; }
+  .sess + span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .exn { font-size: 15px; font-weight: 600; margin: 14px 0 6px; display: flex; align-items: center; gap: 8px; }
+  .exn em { font-style: normal; font-size: 10.5px; letter-spacing: .16em; color: var(--green); font-weight: 600; }
+  .band { background: rgba(58,51,144,.07); border-radius: 10px; padding: 9px 10px 8px 16px; position: relative; display: grid; grid-template-columns: auto repeat(3, 1fr); column-gap: 14px; align-items: end; }
+  .band::before { content: ""; position: absolute; left: 6px; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--tr); }
+  .band .tl { font-size: 10.5px; letter-spacing: .14em; color: var(--tr); font-weight: 600; align-self: center; }
+  .band .c { white-space: nowrap; }
+  .band .c b { display: inline-block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .band .c small { display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-top: 1px; }
+  .strk { position: relative; display: inline-block; font-size: 13px !important; color: var(--faint); font-weight: 500 !important; margin-right: 6px; }
+  .strk::after { content: ""; position: absolute; left: -1px; right: -1px; top: 54%; height: 1.5px; background: var(--faint); transform-origin: left; }
+  .newf { display: inline-block; }
+  .fold { display: grid; grid-template-rows: 1fr; }
+  .fold > div { overflow: hidden; min-height: 0; }
+  .kcal { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 12px; }
+  .kcal b { font-size: 36px; font-weight: 300; font-variant-numeric: tabular-nums; }
+  .kcal small { font-size: 10.5px; letter-spacing: .14em; color: var(--muted); font-weight: 600; }
+  .kcal .was { position: relative; font-size: 15px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .kcal .was::after { content: ""; position: absolute; left: -1px; right: -1px; top: 54%; height: 1.5px; background: var(--faint); }
+  .mac { display: flex; align-items: center; gap: 10px; padding: 4px 0 4px 10px; position: relative; margin-bottom: 6px; font-size: 14px; }
+  .mac::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 2px; border-radius: 2px; background: var(--mc); }
+  .mac .l { width: 62px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .mac b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fact { font-size: 12.5px; color: var(--muted); margin: 10px 0 8px; }
+  .says { font-size: 14.5px; color: var(--ink); line-height: 1.45; }
+  .itin { position: relative; margin-top: 4px; }
+  .itin::before { content: ""; position: absolute; left: 47px; top: 26px; bottom: 26px; width: 1px; background: var(--line); }
+  .ir { display: grid; grid-template-columns: 36px 22px 1fr 22px; column-gap: 12px; align-items: center; height: 56px; position: relative; }
+  .ir .dt { text-align: center; }
+  .ir .dt b { display: block; font-size: 22px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ir .dt small { font-size: 9.5px; letter-spacing: .14em; color: var(--sec); font-weight: 600; }
+  .ir .rg { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #F5F5F5; position: relative; z-index: 1; }
+  .ir .tx b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ir .tx span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .goal { display: grid; grid-template-columns: 26px 1fr; align-items: baseline; margin: 4px 0 12px; }
+  .goal b { font-size: 22px; font-weight: 300; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .goal span { font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+
+  /* the two moments, played when a card has .play (the board loops them; the phone plays each once) */
+  @keyframes strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes greyed { from { color: var(--ink); font-size: 18px; font-weight: 600; } to { color: var(--faint); font-size: 13px; font-weight: 500; } }
+  @keyframes slidein { from { transform: translateX(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes foldopen { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+  @keyframes fadeup { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes slidedown { from { transform: translateY(-56px); } to { transform: none; } }
+  @keyframes drop { from { opacity: 0; transform: translateY(-16px) scale(.7); } to { opacity: 1; transform: none; } }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .play .strk::after { animation: strike 240ms var(--fold) 360ms both; }
+  .play .strk { animation: greyed 240ms var(--fold) 360ms both; }
+  .play .newf { animation: slidein 340ms var(--fold) 520ms both; }
+  .play .fold { animation: foldopen 340ms var(--fold) 960ms both; }
+  .play .fold > div { animation: fadeup 220ms var(--fold) 1060ms both; }
+  .play .kcal .was { animation: fadein 220ms var(--fold) 960ms both; }
+  .play .later { animation: slidedown 340ms var(--fold) 360ms both; }
+  .play .lands .rg { animation: drop 420ms var(--fold) 480ms both; }
+  .play .lands .dt, .play .lands .tx, .play .lands .face { animation: fadeup 220ms var(--fold) 640ms both; }
+  .play .goal { animation: rise 320ms var(--fold) both; }
+  .play .goal:nth-child(1) { animation-delay: 360ms; } .play .goal:nth-child(2) { animation-delay: 500ms; } .play .goal:nth-child(3) { animation-delay: 640ms; }
+  .play .goal span { animation: rise 320ms var(--fold) both; }
+  .play .goal:nth-child(1) span { animation-delay: 420ms; } .play .goal:nth-child(2) span { animation-delay: 560ms; } .play .goal:nth-child(3) span { animation-delay: 700ms; }
+  @media (prefers-reduced-motion: reduce) { .play *, .play *::after { animation: none !important; } }
+
+  /* ---------- the coach's wrap-up ---------- */
+  .room { width: 1440px; height: 900px; background: var(--dark); position: relative; overflow: hidden; border-radius: 16px; box-shadow: 0 30px 60px -30px rgba(16,24,40,.45); flex: none; }
+  .room > .star { position: absolute; width: 520px; right: -170px; top: -60px; opacity: .06; }
+  .back { position: absolute; left: 22px; top: 0; height: 56px; display: flex; align-items: center; gap: 8px; color: rgba(255,255,255,.75); font-size: 14px; font-weight: 600; }
+  .ended { position: absolute; top: 12px; left: 484px; transform: translateX(-50%); height: 32px; padding: 0 14px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); display: inline-flex; align-items: center; gap: 2px; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .ended .t { color: rgba(255,255,255,.6); }
+  .ended .bar { opacity: .3; }
+  .room .pv { position: absolute; left: 309px; top: 92px; }
+  .room .pvl { position: absolute; left: 309px; width: 350px; top: 768px; text-align: center; }
+  .room .pvl .sc { color: rgba(255,255,255,.45); }
+  .stepper { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: #fff; font-size: 13px; font-weight: 600; }
+  .stepper i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.7); font-style: normal; font-size: 15px; }
+  .pn { position: absolute; left: 968px; top: 64px; width: 460px; height: 824px; background: #fff; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; }
+  .pn-head { padding: 20px 20px 0; flex: none; }
+  .pn-title { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; }
+  .st { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .pn-fact { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .pn-body { flex: 1; overflow: hidden; padding: 18px 20px 6px; }
+  .pn-foot { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 12px 20px 18px; }
+  .part { margin-bottom: 22px; }
+  .part > .sc { display: block; margin-bottom: 6px; }
+  .tcr { display: grid; grid-template-columns: 44px 22px 1fr 76px; column-gap: 10px; align-items: center; height: 52px; border-radius: 10px; }
+  .tcr.hov { background: #fafbfd; }
+  .tcr .tm { font-size: 13.5px; color: var(--body); font-variant-numeric: tabular-nums; }
+  .ring { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .tcr .l1 { font-size: 15px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+  .tcr .l1 s { color: var(--faint); font-weight: 500; }
+  .tcr .l2 { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .tcr .k { text-align: right; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .tcr.out > :not(.k) { opacity: .4; }
+  .cl { font-size: 15px; font-weight: 500; border-bottom: 1px solid var(--line); padding: 7px 0; color: var(--ink); }
+  .cl.typing { border-bottom: 1px solid var(--ink); }
+  .caret { display: inline-block; width: 1.5px; height: 17px; background: var(--ink); vertical-align: -3px; margin-left: 1px; }
+  .dl { display: grid; grid-template-columns: 18px 1fr; align-items: center; }
+  .dl i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); display: block; }
+  .crow { display: flex; align-items: center; gap: 14px; }
+  .crow .tile { width: 36px; text-align: center; }
+  .crow .tile small { display: block; font-size: 10px; letter-spacing: .16em; color: var(--sec); font-weight: 600; }
+  .crow .tile b { font-size: 24px; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .crow .t { flex: 1; }
+  .crow .t b { font-size: 15px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+  .crow .t span { font-size: 13px; color: var(--muted); }
+  .notes { font-size: 14px; color: var(--body); line-height: 1.45; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+
+  /* admin fragments */
+  .frag { background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); padding: 16px 20px; }
+  .crop { background: var(--dark); border-radius: 16px; padding: 12px; }
+  .crop .frag { box-shadow: none; border-radius: 20px; }
+  .pcard { background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .prow { display: grid; grid-template-columns: 110px 20px 1fr auto; column-gap: 12px; align-items: center; height: 52px; padding: 0 18px; }
+  .prow .d { font-size: 13.5px; color: var(--body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .prow b { font-size: 15px; font-weight: 600; }
+  .lit { background: rgba(20,26,36,.05); }
+  .pbody { padding: 0 18px 18px 160px; }
+  .pbody .mn { margin-top: 4px; }
+  .pbody .mn div::before { background: #fff; }
+  .recapline { margin-top: 12px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .todo { width: 520px; background: #fff; border-radius: 16px; box-shadow: 0 12px 28px rgba(20,30,50,.16); padding: 18px 20px 12px; }
+  .todo h4 { margin: 0 0 14px; font-size: 15px; font-weight: 600; }
+  .trow { display: grid; grid-template-columns: 1fr auto 30px; align-items: center; column-gap: 6px; min-height: 52px; }
+  .trow b { display: block; font-size: 14px; font-weight: 600; }
+  .trow span { font-size: 12.5px; color: var(--muted); }
+  .chk { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--btn); display: grid; place-items: center; color: var(--muted); font-size: 11px; }
+
+  /* the client's end of the call, the push, Home */
+  .endcall { position: absolute; inset: 0; background: var(--dark); }
+  .endcall .star { position: absolute; width: 260px; right: -86px; top: 10px; opacity: .05; }
+  .endcall .mid { position: absolute; left: 0; right: 0; top: 190px; text-align: center; }
+  .endcall .mid b { display: block; color: #fff; font-size: 17px; font-weight: 600; margin-top: 16px; }
+  .endcall .mid > span { display: block; color: rgba(255,255,255,.6); font-size: 13px; margin-top: 4px; }
+  .endcall .writing { position: absolute; left: 0; right: 0; top: 352px; text-align: center; color: rgba(255,255,255,.45); font-size: 13px; }
+  .endcall .done { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); height: 40px; padding: 0 26px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.7); color: #fff; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; }
+  .lock { background: #2a3140; height: 100%; }
+  .lock .clock { text-align: center; color: #fff; margin-top: 30px; }
+  .lock .clock small { font-size: 15px; opacity: .85; }
+  .lock .clock b { display: block; font-size: 72px; font-weight: 300; line-height: 1; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .note { margin: 230px 10px 0; background: rgba(245,246,248,.9); border-radius: 20px; padding: 12px 14px; display: flex; gap: 10px; }
+  .appic { width: 34px; height: 34px; border-radius: 8px; background: #f8f9fb; display: grid; place-items: center; flex: none; box-shadow: inset 0 0 0 1px var(--line); }
+  .note .nt { flex: 1; font-size: 13.5px; line-height: 1.35; }
+  .note .nt .hd { display: flex; justify-content: space-between; }
+  .note .nt .hd span { color: var(--muted); font-size: 12.5px; }
+  .lf { display: flex; gap: 12px; padding: 14px 12px 0; }
+  .lf .k { display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: .14em; font-weight: 600; }
+  .lf .k span { color: var(--faint); letter-spacing: 0; font-size: 12px; font-weight: 500; }
+  .lf .h { font-size: 15px; font-weight: 600; margin-top: 3px; }
+  .lf .g { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .lf .a { font-size: 13px; font-weight: 600; margin-top: 8px; display: flex; gap: 16px; }
+  .mtop { height: 44px; display: flex; align-items: center; justify-content: center; position: relative; font-size: 15px; font-weight: 600; letter-spacing: .16em; color: var(--ink); }
+  .mtop i { position: absolute; left: 18px; font-style: normal; font-size: 20px; letter-spacing: 0; }
+  .mpill { margin: 10px 16px 0; height: 44px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; }
+  .mnext { margin: 10px 16px 0; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); padding: 12px 16px; display: flex; gap: 14px; align-items: center; }
+  .mnext .t b { display: block; font-size: 15px; font-weight: 600; }
+  .mnext .t span { font-size: 12.5px; color: var(--muted); }
+  .mpast { margin: 22px 16px 0; position: relative; }
+  .mpast::before { content: ""; position: absolute; left: 47px; top: 34px; bottom: 10px; width: 1px; background: var(--line); }
+  .mrow { display: grid; grid-template-columns: 36px 22px 1fr 14px; column-gap: 12px; align-items: center; min-height: 58px; position: relative; }
+  .mrow .dt { text-align: center; }
+  .mrow .dt b { display: block; font-size: 22px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .mrow .dt small { font-size: 9.5px; letter-spacing: .14em; color: var(--faint); font-weight: 600; }
+  .mrow .rg { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #F5F6F8; box-shadow: inset 0 0 0 1.5px #C9CFD8; color: #9aa3b0; position: relative; z-index: 1; }
+  .mrow .tx b { display: block; font-size: 15px; font-weight: 600; color: var(--body); }
+  .mrow .tx span { font-size: 12.5px; color: var(--muted); }
+  .mopen { margin: 0 0 6px 70px; }
+  .mopen .mn { margin-top: 4px; }
+  .mopen .mn div { font-size: 13.5px; }
+  .mopen .mn div::before { background: #F5F6F8; }
+  .bandmini { width: 230px; }
+  .settle { background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); padding: 6px 22px; max-width: 980px; }
+  .settle > div { padding: 14px 0; font-size: 14px; color: var(--body); line-height: 1.5; }
+  .settle > div + div { border-top: 1px solid var(--div); }
+  .settle b { color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="star" viewBox="197.07 200.13 640.9 614.88"><path d="M829.97,514.19L593.43,553.12L561.88,484.19Z"/><path d="M447.37,447.42L407.36,208.13L523.47,456.35Z"/><path d="M205.07,514.47L475.5,554.53A11.63,11.63 0 0 1 484.17,560.78L609.01,807.01L533.83,482.9Z"/></symbol>
+  <symbol id="vid" viewBox="0 0 24 24"><path d="M3 7h12v10H3zM15 10.5l6-3.5v10l-6-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="db" viewBox="0 0 24 24"><path d="M2.5 9h.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-.5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM6 6h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM8 12h8M17 6h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM21 9h.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H21a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="apple" viewBox="0 0 24 24"><path d="M15.5 8.5c2.8 0 4.5 2.4 4.5 5.5 0 4-2.7 7.5-5.5 7.5-1 0-1.5-.5-2.5-.5s-1.5.5-2.5.5c-2.8 0-5.5-3.5-5.5-7.5 0-3.1 1.9-5.5 4.7-5.5 1.3 0 2.1.6 3.3.6s1.9-.6 3.5-.6ZM12 8.5V6a2.2 2.2 0 0 1 2-2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="fam" viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17.5 14.2c2 .6 3.5 2.9 3.5 5.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="trip" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.5M4.5 12h.5M4.5 17.5h.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h16M14.5 5.5l3 3L9.5 16.5l-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="wrap">
+  <h1>Calls in Norcoach</h1>
+  <p class="lead">After the call. Finlay ends it, and the room turns into the wrap-up: what changed in the call, the summary for Alex, To focus on and the next call, with Alex's phone beside it showing exactly what he will get. <b style="font-weight:600">Complete</b> sends it. Alex gets one push, and the recap opens as a short deck on the whole screen, drawn as the notification pop-up he already knows: Finlay's words, a card for each part of his plan that changed, To focus on, the next call. Each card has one small moment: a figure struck and the new one sliding in, in its track's colour, or a new thing landing where it lives.</p>
+  <div class="steps"><span>1 Before the call</span><span>2 In the call</span><span class="on">3 After the call</span></div>
+
+  <!-- A: THE WRAP-UP -->
+  <section class="opt">
+    <div class="pick">The coach</div>
+    <h2>The wrap-up: check what changed, write the summary, Complete</h2>
+    <p class="what">On End, Alex's video shrinks into a phone on the stage and the panel's body becomes the wrap-up; the panel itself doesn't move. <b style="font-weight:600">This call</b> is every change Finlay made from Join to now, net (100 → 97.5 → 95 is one row; a change taken back has none). Hovering a row shows its card on the phone and <b style="font-weight:600">Leave out</b>, for a slip or something internal: the change stays in Alex's app, only the card goes. Then the summary (it starts empty), To focus on as agreed in the call, the next call, and Finlay's own notes, which are never sent. Everything saves itself. <b style="font-weight:600">Later</b> keeps it all and leaves the call To complete.</p>
+    <div class="state">18:32 | The wrap-up, the summary being typed</div>
+    <div style="zoom:.84">
+    <div class="room">
+      <svg class="star" viewBox="197.07 200.13 640.9 614.88" fill="#fff"><use href="#star"/></svg>
+      <div class="back">‹ <span>Alex Arvio</span></div>
+      <div class="ended"><span>Call ended</span><span class="bar"></span><span class="t tab">18:00 – 18:31</span></div>
+      <div class="pv" data-deck="2" data-time="18:32"></div>
+      <div class="pvl"><div class="sc">What Alex gets</div><div class="stepper"><i>‹</i><span class="tab">2 of 6</span><i>›</i></div></div>
+      <div class="pn">
+        <div class="pn-head">
+          <div class="pn-title">How did the call go? <span class="st">✓ All changes saved</span></div>
+          <div class="pn-fact">Monthly check-in<span class="bar"></span>2/12<span class="bar"></span>18:00 – 18:31</div>
+        </div>
+        <div class="pn-body">
+          <div class="part"><span class="sc ink">This call <span style="color:var(--muted)"><span class="bar"></span>4 changes</span></span>
+            <div class="tcr hov"><span class="tm">18:07</span><span class="ring" style="box-shadow:inset 0 0 0 1.5px var(--tr);color:var(--tr)"><svg width="12" height="12"><use href="#pen"/></svg></span><span><span class="l1">Back Squat <s>100</s><span style="color:var(--tr)">95 kg</span></span><span class="l2">Lower B<span class="bar"></span>weeks 4–6</span></span><span class="k">Leave out</span></div>
+            <div class="tcr"><span class="tm">18:09</span><span class="ring" style="box-shadow:inset 0 0 0 1.5px var(--green);color:var(--green)"><svg width="12" height="12"><use href="#plus"/></svg></span><span><span class="l1">Pause Squat <span style="color:var(--tr);font-weight:500">2 × 5<span class="bar"></span>80 kg</span></span><span class="l2">Lower B<span class="bar"></span>weeks 4–6</span></span><span class="k"></span></div>
+            <div class="tcr"><span class="tm">18:12</span><span class="ring" style="box-shadow:inset 0 0 0 1.5px var(--nu);color:var(--nu)"><svg width="12" height="12"><use href="#apple"/></svg></span><span><span class="l1">Carbs, training days <s>300</s><span style="color:var(--nu)">260 g</span><svg width="13" height="13" style="color:var(--muted)"><use href="#pen"/></svg></span><span class="l2">Maintenance<span class="bar"></span>2,730 → 2,570 kcal</span></span><span class="k"></span></div>
+            <div class="tcr"><span class="tm">18:24</span><span class="ring" style="box-shadow:inset 0 0 0 1.5px var(--fam);color:var(--fam)"><svg width="12" height="12"><use href="#fam"/></svg></span><span><span class="l1">Christmas with family <span style="color:var(--green)">Added</span></span><span class="l2">24/12 – 27/12<span class="bar"></span>4 days</span></span><span class="k"></span></div>
+          </div>
+          <div class="part"><span class="sc ink">Summary for Alex</span>
+            <div class="cl">Reset the squat, sleep first</div>
+            <div class="cl" style="line-height:1.5">Good month, 13 of 16 sessions.<br>The squat stalled on the knee, not on strength: three lighter weeks with pauses and it comes back.</div>
+            <div class="cl typing">Sleep first, then the c<span class="caret"></span></div>
+          </div>
+          <div class="part"><span class="sc ink">To focus on</span>
+            <div class="dl"><i></i><div class="cl">Sleep 7 hours on weekdays</div></div>
+            <div class="dl"><i></i><div class="cl">Pause squats on Saturday, film set 1</div></div>
+            <div class="dl"><i></i><div class="cl">Carbs 260 on training days</div></div>
+          </div>
+          <div class="part"><span class="sc ink">Next call</span>
+            <div class="crow"><div class="tile"><small>JAN</small><b>06</b></div><div class="t"><b>Monthly check-in <span class="tag">Check-in</span></b><span>Wed 18:00 – 18:30<span class="bar"></span>In 5 weeks</span></div><span style="color:var(--faint)">⋯</span></div>
+          </div>
+          <div class="part"><span class="sc ink">Meeting notes <span style="color:var(--muted)"><span class="bar"></span>Only you</span></span>
+            <div class="notes">Sleep 6 h since the new job, in bed 23:30, up 6:30. Knee caves on squat rep 5: pause squats to the end of the block. Cut from 28/12, about 0.5 kg a week. Skiing 9/1 – 16/1.</div>
+          </div>
+        </div>
+        <div class="pn-foot"><span class="words" style="padding:0">Later</span><span class="inkp">Complete</span></div>
+      </div>
+    </div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <p class="why" style="flex:1;min-width:280px;max-width:440px"><b>The phone follows the panel.</b> Pointing at a row shows its card (Back Squat, card 2, here); typing the summary shows card 1, drawn as it is typed; a To focus on line shows card 5. ‹ 2 of 6 › steps through it, and a click on the phone does what Alex's swipe does. It is Alex's real deck, in Finlay's colour.</p>
+      <p class="why" style="flex:1;min-width:280px;max-width:440px"><b>Why on Complete, never on End.</b> The summary is written after End, and End is a button beside the mic: it must never also send something to a client. The wrap-up opens by itself with everything filled in, so Complete usually comes a minute or two after the call, while Alex still has his phone in his hand.</p>
+    </div>
+  </section>
+
+  <!-- A2: LEAVE OUT, AFTER COMPLETE, LATER -->
+  <section class="opt">
+    <div class="pick">The coach</div>
+    <h2>Leaving a change out, after Complete, and Later</h2>
+    <p class="what">A row left out drops to 40% with <b style="font-weight:600">Put back</b>; its card goes from the deck (6 cards become 5) but the change stays in Alex's plan. Complete completes the call, puts To focus on on Alex's Home, freezes the recap as it stands and sends it; the room fades onto Alex's Meetings tab with the call opened and lit in Past calls, <b style="font-weight:600">Recap sent 18:33</b> under it and Watch to see what Alex got. Later leaves the call To complete, and Alex's To do keeps it, with Mark completed opening the same wrap-up as a pop-up. Until the call is completed nothing reaches Alex: the recap and every note of the call's changes wait for Complete.</p>
+    <div class="row">
+      <div>
+        <div class="state">Christmas left out</div>
+        <div class="crop" style="width:484px"><div class="frag">
+          <span class="sc ink">This call <span style="color:var(--muted)"><span class="bar"></span>4 changes</span></span>
+          <div class="tcr"><span class="tm">18:07</span><span class="ring" style="box-shadow:inset 0 0 0 1.5px var(--tr);color:var(--tr)"><svg width="12" height="12"><use href="#pen"/></svg></span><span><span class="l1">Back Squat <s>100</s><span style="color:var(--tr)">95 kg</span></span><span class="l2">Lower B<span class="bar"></span>weeks 4–6</span></span><span class="k"></span></div>
+          <div class="tcr"><span class="tm">18:09</span><span class="ring" style="box-shadow:inset 0 0 0 1.5px var(--green);color:var(--green)"><svg width="12" height="12"><use href="#plus"/></svg></span><span><span class="l1">Pause Squat <span style="color:var(--tr);font-weight:500">2 × 5<span class="bar"></span>80 kg</span></span><span class="l2">Lower B<span class="bar"></span>weeks 4–6</span></span><span class="k"></span></div>
+          <div class="tcr"><span class="tm">18:12</span><span class="ring" style="box-shadow:inset 0 0 0 1.5px var(--nu);color:var(--nu)"><svg width="12" height="12"><use href="#apple"/></svg></span><span><span class="l1">Carbs, training days <s>300</s><span style="color:var(--nu)">260 g</span></span><span class="l2">Maintenance<span class="bar"></span>2,730 → 2,570 kcal</span></span><span class="k"></span></div>
+          <div class="tcr out"><span class="tm">18:24</span><span class="ring" style="box-shadow:inset 0 0 0 1.5px var(--fam);color:var(--fam)"><svg width="12" height="12"><use href="#fam"/></svg></span><span><span class="l1">Christmas with family <span style="color:var(--muted);font-weight:500">Left out</span></span><span class="l2">24/12 – 27/12<span class="bar"></span>4 days</span></span><span class="k">Put back</span></div>
+        </div></div>
+      </div>
+      <div style="flex:1;min-width:520px">
+        <div class="state">18:33 | After Complete: Alex's Meetings tab</div>
+        <div style="font-size:20px;font-weight:600;margin:0 0 10px">Past calls</div>
+        <div class="pcard">
+          <div class="lit" style="border-radius:12px;margin:6px"><div class="prow" style="padding:0 12px"><span class="d">Wed, 2 Dec <span style="color:var(--muted);display:inline-block;transform:rotate(90deg)">›</span></span><span style="color:var(--blue)"><svg width="18" height="18"><use href="#vid"/></svg></span><b>Reset the squat, sleep first</b><span></span></div>
+          <div class="pbody" style="padding-left:154px">
+            <div class="mn"><div>Good month, 13 of 16 sessions.</div><div>The squat stalled on the knee, not on strength: three lighter weeks with pauses and it comes back.</div><div>Sleep first, then the cut.</div></div>
+            <div class="sc" style="margin:10px 0 4px">To focus on</div>
+            <div style="font-size:14px;color:var(--body);line-height:1.8"><div class="dl"><i></i>Sleep 7 hours on weekdays</div><div class="dl"><i></i>Pause squats on Saturday, film set 1</div><div class="dl"><i></i>Carbs 260 on training days</div></div>
+            <div class="recapline">Recap sent 18:33 <span class="words" style="color:var(--ink);margin-left:6px">Watch</span></div>
+          </div></div>
+          <div class="prow" style="border-top:1px solid var(--div)"><span class="d">Wed, 4 Nov <span style="color:var(--muted)">›</span></span><span style="color:var(--blue)"><svg width="18" height="18"><use href="#vid"/></svg></span><b>Sleep and protein</b><span></span></div>
+        </div>
+        <div class="state" style="margin-top:24px">After Later: a row of Alex's To do</div>
+        <div class="todo">
+          <h4>To do</h4>
+          <div class="sc" style="color:var(--blue);display:flex;align-items:center;gap:6px"><svg width="13" height="13"><use href="#vid"/></svg>Meetings <span style="color:var(--muted)">1</span></div>
+          <div class="trow"><div><b>Monthly check-in</b><span>Recap not sent<span class="bar"></span>18:31</span></div><span class="words" style="color:var(--ink)">Mark completed</span><span class="chk"><svg width="12" height="12"><use href="#check"/></svg></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B: THE DECK -->
+  <section class="opt">
+    <div class="pick">The client</div>
+    <h2>The recap: six cards, a couple of moments</h2>
+    <p class="what">The whole screen, in the anatomy of the notification pop-up he knows: the coach's dark head with his face and the kind's badge, the paper rising with the thing itself, Close and Next at the foot. Six segments across the head say where he is. A sideways swipe, ‹ and Next move; nothing moves on by itself. Two moments only, each played once as its card comes on: <b style="font-weight:600">the change</b> (the old figure struck, the new one sliding in; a worked-out figure like the kcal counts) and <b style="font-weight:600">the arrival</b> (something new landing where it lives). Each card's View closes the deck and lands on the thing in his app, lit. On this board the moments loop; on the phone each plays once.</p>
+    <div class="row" style="gap:20px">
+      <div><div class="state">1 | Finlay's words</div><div data-deck="1" style="zoom:.85"></div></div>
+      <div><div class="state">2 | Training</div><div data-deck="2" style="zoom:.85"></div></div>
+      <div><div class="state">3 | Nutrition</div><div data-deck="3" style="zoom:.85"></div></div>
+      <div><div class="state">4 | Timeline</div><div data-deck="4" style="zoom:.85"></div></div>
+      <div><div class="state">5 | To focus on</div><div data-deck="5" style="zoom:.85"></div></div>
+      <div><div class="state">6 | The next call</div><div data-deck="6" style="zoom:.85"></div></div>
+      <div><div class="state">2 | In Finlay's colour</div><div data-deck="2" data-lime style="zoom:.85"></div></div>
+      <div style="flex:1;min-width:280px;max-width:300px">
+        <p class="why" style="margin-top:22px"><b>One card a part of the plan.</b> Up to three exercises on a card, then <i>2 more in Lower B</i>; a second session gets its own card; eight cards at most. Order: Finlay's words, the tracks (Lifestyle, Training, Nutrition), the Timeline, To focus on, the next call.</p>
+        <p class="why"><b>A snapshot.</b> The deck plays as it was at Complete; View opens the thing as it is now. A call with no change, no summary and no goals sends no recap at all.</p>
+        <p class="why"><b>The brand.</b> The head and Next take the coach's colour, its words white or ink as it reads (here Finlay's lime, ink words). Reduced motion: every card drawn finished.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- C: HOW IT REACHES ALEX -->
+  <section class="opt">
+    <div class="pick">The client</div>
+    <h2>How it reaches Alex</h2>
+    <p class="what">When the call ends his screen says so, and that Finlay is writing the recap (in the chat's typing voice). That line stays, on the end screen and on Home's call row, until Finlay completes the call and the recap comes. On Complete: one push, and the deck opens with a tap. Every note his changes would have made since Join is folded into the recap, so the bell has one row, not five. Home's Today keeps the call's row as <b style="font-weight:600">Recap from Finlay</b> with Watch until he reaches the end (a day at most), Latest from shows it, and Meetings keeps Watch on that call for good; before the next call, the lobby offers last time's recap under Join.</p>
+    <div class="row" style="gap:16px">
+      <div>
+        <div class="state">18:31 | The call ends</div>
+        <div class="phone" style="zoom:.85"><div class="scr"><div class="endcall">
+          <svg class="star" viewBox="197.07 200.13 640.9 614.88" fill="#fff"><use href="#star"/></svg>
+          <div class="sb"><span>18:31</span><span>●●● ▮</span></div>
+          <div class="mid"><div class="face coach" style="width:72px;height:72px;font-size:26px;margin:0 auto">F</div><b>Monthly check-in</b><span>Ended<span class="bar"></span>31 min</span></div>
+          <div class="writing">Finlay is writing your recap</div>
+          <span class="done">Done</span>
+        </div></div></div>
+      </div>
+      <div>
+        <div class="state">18:32 | Home, the recap on its way</div>
+        <div class="phone" style="zoom:.85"><div class="scr">
+          <div class="hhead">
+            <svg class="star" viewBox="197.07 200.13 640.9 614.88" fill="#fff"><use href="#star"/></svg>
+            <div class="sb" style="padding:0"><span>18:32</span><span>●●● ▮</span></div>
+            <div class="bar1"><span>☰</span><span>NORCOACH</span><span>🔔︎</span></div>
+            <div class="date">Wednesday 2 December</div>
+            <div class="greet">Good evening, Alex</div>
+          </div>
+          <div class="hpaper">
+            <span class="sc">Today</span>
+            <div class="td"><span class="ic" style="color:var(--blue)"><svg width="20" height="20"><use href="#vid"/></svg></span><span class="tx"><b>Monthly check-in</b><span>Finlay is writing your recap</span></span></div>
+            <div class="td"><span class="ic" style="color:var(--ls)"><svg width="20" height="20"><use href="#heart"/></svg></span><span class="tx"><b>Check-in</b><span>4 to fill</span></span><span class="act">Fill in</span></div>
+          </div>
+          <div class="tabbar"><i class="on"></i><i></i><i></i><i></i></div>
+        </div></div>
+      </div>
+      <div>
+        <div class="state">18:33 | The push</div>
+        <div class="phone" style="zoom:.85"><div class="scr"><div class="lock">
+          <div class="sb"><span></span><span>●●● ▮</span></div>
+          <div class="clock"><small>Wednesday 2 December</small><b>18:33</b></div>
+          <div class="note">
+            <div class="appic"><svg width="20" height="20" viewBox="197.07 200.13 640.9 614.88" fill="#141a24"><use href="#star"/></svg></div>
+            <div class="nt"><div class="hd"><b style="font-weight:600">Norcoach</b><span>now</span></div><b style="font-weight:600">Finlay sent your call recap</b><br>Monthly check-in, 4 changes and 3 goals</div>
+          </div>
+        </div></div></div>
+      </div>
+      <div>
+        <div class="state">18:40 | Home, not watched yet</div>
+        <div class="phone" style="zoom:.85"><div class="scr">
+          <div class="hhead">
+            <svg class="star" viewBox="197.07 200.13 640.9 614.88" fill="#fff"><use href="#star"/></svg>
+            <div class="sb" style="padding:0"><span>18:40</span><span>●●● ▮</span></div>
+            <div class="bar1"><span>☰</span><span>NORCOACH</span><span>🔔︎</span></div>
+            <div class="date">Wednesday 2 December</div>
+            <div class="greet">Good evening, Alex</div>
+          </div>
+          <div class="hpaper">
+            <span class="sc">Today</span>
+            <div class="td"><span class="ic" style="color:var(--blue)"><svg width="20" height="20"><use href="#vid"/></svg></span><span class="tx"><b>Monthly check-in</b><span>Recap from Finlay</span></span><span class="act">Watch</span></div>
+            <div class="td"><span class="ic" style="color:var(--ls)"><svg width="20" height="20"><use href="#heart"/></svg></span><span class="tx"><b>Check-in</b><span>4 to fill</span></span><span class="act">Fill in</span></div>
+            <span class="sc" style="margin-top:18px">Latest from Finlay</span>
+            <div class="lf">
+              <div class="face coach" style="width:36px;height:36px;font-size:14px;--hb:#F5F5F5">F<span class="badge" style="background:var(--blue)"><svg width="9" height="9"><use href="#vid"/></svg></span></div>
+              <div style="flex:1">
+                <div class="k" style="color:var(--blue)">MEETING <span>18:33</span></div>
+                <div class="h">Finlay sent your call recap</div>
+                <div class="g">Reset the squat, sleep first</div>
+                <div class="a"><span>Open chat</span><span>Watch</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="tabbar"><i class="on"></i><i></i><i></i><i></i></div>
+        </div></div>
+      </div>
+      <div style="flex:1;min-width:240px;max-width:260px">
+        <p class="why" style="margin-top:22px"><b>Watch is the one word</b> for opening the recap everywhere: Today's white pill (Start stays the one ink pill), Latest from, the bell, the Meetings screen, the next call's lobby. A tap on the push opens the deck straight away.</p>
+        <p class="why"><b>Closed halfway</b>, it waits where it was and opens on that card again. Replayed after the end, it starts from card 1 with every moment.</p>
+        <p class="why"><b>A locked app</b> gets nothing over the lock sheet: the recap comes once <i>Your app is ready</i> has.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- D: WATCH AGAIN, AND A CALL WITH ONLY WORDS -->
+  <section class="opt">
+    <div class="pick">The client</div>
+    <h2>Watch again, from Meetings; and a call with only words</h2>
+    <p class="what">Every recap stays with its call. On the Meetings screen a past call opens on its chevron to Finlay's notes, with <b style="font-weight:600">Watch</b> under them to play the recap again, as it was sent. A call where nothing in the plan changed, only Finlay's words and goals, gets a short recap too: his words, To focus on, the next call.</p>
+    <div class="row" style="gap:20px">
+      <div>
+        <div class="state">Meetings, 2 Dec opened</div>
+        <div class="phone" style="zoom:.85"><div class="scr" style="background:#F5F6F8">
+          <div class="sb" style="color:var(--ink)"><span>19:05</span><span>●●● ▮</span></div>
+          <div class="mtop"><i>‹</i>MEETINGS</div>
+          <div class="mpill">Request a meeting</div>
+          <div class="mnext"><div class="dtile" style="width:40px"><small>WED</small><b style="font-size:26px">6</b><span>Jan</span></div><div class="t"><b>Monthly check-in</b><span>18:00 – 18:30<span class="bar"></span>In 5 weeks</span></div></div>
+          <div class="mpast">
+            <div class="sc" style="color:var(--faint);margin:0 0 6px">Past</div>
+            <div class="mrow"><span class="dt"><b>02</b><small>DEC</small></span><span class="rg"><svg width="12" height="12"><use href="#vid"/></svg></span><span class="tx"><b>Monthly check-in</b><span>Reset the squat, sleep first</span></span><span class="chev" style="color:var(--muted);transform:rotate(90deg)">›</span></div>
+            <div class="mopen">
+              <div class="mn"><div>Good month, 13 of 16 sessions.</div><div>The squat stalled on the knee, not on strength: three lighter weeks with pauses and it comes back.</div><div>Sleep first, then the cut.</div></div>
+              <span class="view" style="margin-top:2px">Watch</span>
+            </div>
+            <div class="mrow"><span class="dt"><b>04</b><small>NOV</small></span><span class="rg"><svg width="12" height="12"><use href="#vid"/></svg></span><span class="tx"><b>Monthly check-in</b><span>Sleep and protein</span></span><span class="chev" style="color:var(--muted)">›</span></div>
+            <div class="mrow"><span class="dt"><b>07</b><small>OCT</small></span><span class="rg"><svg width="12" height="12"><use href="#vid"/></svg></span><span class="tx"><b>First check-in</b><span>Where we start</span></span><span class="chev" style="color:var(--muted)">›</span></div>
+          </div>
+        </div></div>
+      </div>
+      <div><div class="state">4 Nov | a call with only words, 1 of 3</div><div data-deck="w1" data-total="3" data-pos="1" data-time="19:06" style="zoom:.85"></div></div>
+      <div style="flex:1;min-width:240px;max-width:300px">
+        <p class="why" style="margin-top:22px"><b>Watch, as it was sent.</b> The cards play as they were at Complete; each View opens the thing as it is now.</p>
+        <p class="why"><b>Three cards</b> for a call with no plan changes: Finlay's words, To focus on, the next call. A call with no words, no goals and no changes sends nothing.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <div class="pick">Settled 3 Dec</div>
+    <h2>What Alex decided</h2>
+    <div class="settle">
+      <div><b>Nothing reaches Alex until the call is completed.</b> The recap, and every note the call's changes would make, wait for Complete; they are never let out on their own.</div>
+      <div><b>Finlay is writing your recap</b> stays on Alex's end screen and Home's call row until the call is completed.</div>
+      <div><b>No Seen.</b> Finlay isn't shown whether Alex watched it.</div>
+      <div><b>The deck fills the whole screen.</b></div>
+      <div><b>Every recap stays in Meetings</b> to watch again.</div>
+      <div><b>A call with only words</b> gets a short recap too.</div>
+      <div><b>No recording</b> of the call.</div>
+      <div><b>Only Norcoach rooms,</b> no Zoom or Meet links, so every call can end in a recap.</div>
+      <div><b>A changed figure on Alex's cards is in its track's colour,</b> the old one struck grey: 95 kg in training purple, 260 g and 2,570 kcal in nutrition teal. An exercise added keeps its figures in ink, its ADDED in green.</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // The deck's cards, drawn into each [data-deck] as a phone (or the room's preview).
+  const KIND = {
+    meet: { c: "#2f6fd6", l: "#8fb3f0", icon: "vid", k: "Meeting" },
+    tr:   { c: "#3a3390", l: "#aaa5ea", icon: "db", k: "Training" },
+    nu:   { c: "#1d7a70", l: "#7fcbc1", icon: "apple", k: "Nutrition" },
+    fam:  { c: "#7a3e8e", l: "#c79bd6", icon: "fam", k: "Family" },
+    foc:  { c: "#2f6fd6", l: "#8fb3f0", icon: "list", k: "To focus on" },
+  };
+  const band = (cols) => `<div class="band"><span class="tl">TARGET</span>${cols.map(([fig, w]) => `<span class="c"><b>${fig}</b><small>${w}</small></span>`).join("")}</div>`;
+  const CARDS = {
+    1: { kind: "meet", title: "Reset the squat, sleep first", body: `
+      <div class="dcall"><div class="dtile"><small>WED</small><b>2</b><span>Dec</span></div><div class="t"><b>Monthly check-in</b><span>18:00 – 18:31<span class="bar"></span>31 min</span><span class="tag">Check-in</span></div></div>
+      <div class="mn"><div>Good month, 13 of 16 sessions.</div><div>The squat stalled on the knee, not on strength: three lighter weeks with pauses and it comes back.</div><div>Sleep first, then the cut.</div></div>` },
+    2: { kind: "tr", title: "Finlay changed Lower B", body: `
+      <div class="sess">Lower B</div><span>Strength block 2<span class="bar"></span>Weeks 4–6</span>
+      <div class="exn">Back Squat</div>
+      ${band([["3", "Sets"], ["6–8", "Reps"], [`<b class="strk">100</b><b class="newf" style="color:var(--tr)">95</b>`, "kg"]])}
+      <div class="fold"><div><div class="exn">Pause Squat <em>ADDED</em></div>${band([["2", "Sets"], ["5", "Reps"], ["80", "kg"]])}</div></div>
+      <span class="view">View Lower B ›</span>` },
+    3: { kind: "nu", title: "Finlay changed your targets", body: `
+      <div class="sc" style="color:var(--faint)">Training days</div>
+      <div class="kcal"><b data-count style="color:var(--nu)">2,570</b><small>KCAL</small><span class="was">2,730</span></div>
+      <div class="mac" style="--mc:#334EAC"><span class="l">Protein</span><b>180 g</b></div>
+      <div class="mac" style="--mc:#D99A2B"><span class="l">Carbs</span><b class="strk" style="font-size:13px">300</b><b class="newf" style="color:var(--nu)">260 g</b></div>
+      <div class="mac" style="--mc:#2E8B7A"><span class="l">Fat</span><b>90 g</b></div>
+      <div class="fact">Maintenance<span class="bar"></span>From today</div>
+      <div class="says">Carbs 260 on training days from today. The cut starts 28/12.</div>
+      <span class="view">View targets ›</span>` },
+    4: { kind: "fam", title: "Finlay added Christmas with family", body: `
+      <div class="itin">
+        <div class="ir"><span class="dt"><b>02</b><small>DEC</small></span><span class="rg" style="box-shadow:inset 0 0 0 1.5px var(--ink)"></span><span class="tx"><b style="font-weight:500;color:var(--muted)">Today</b></span><span></span></div>
+        <div class="ir lands"><span class="dt"><b>24</b><small>DEC</small></span><span class="rg" style="box-shadow:inset 0 0 0 1.5px var(--fam);color:var(--fam)"><svg width="12" height="12"><use href="#fam"/></svg></span><span class="tx"><b>Christmas with family</b><span>24 Dec – 27 Dec<span class="bar"></span>4 days</span></span><span class="face coach" style="width:22px;height:22px;font-size:10px">F</span></div>
+        <div class="ir later" style="opacity:.55"><span class="dt"><b>09</b><small>JAN</small></span><span class="rg" style="box-shadow:inset 0 0 0 1.5px var(--trip);color:var(--trip)"><svg width="12" height="12"><use href="#trip"/></svg></span><span class="tx"><b>Ski trip, Val Thorens</b><span>9 Jan – 16 Jan<span class="bar"></span>8 days</span></span><span class="face" style="width:22px;height:22px;font-size:10px">A</span></div>
+      </div>
+      <span class="view">View on Timeline ›</span>` },
+    5: { kind: "foc", title: "Finlay set what to focus on", body: `
+      <div><div class="goal"><b>1</b><span>Sleep 7 hours on weekdays</span></div><div class="goal"><b>2</b><span>Pause squats on Saturday, film set 1</span></div><div class="goal"><b>3</b><span>Carbs 260 on training days</span></div></div>
+      <span class="view">View on Home ›</span>` },
+    w1: { kind: "meet", title: "Sleep and protein", body: `
+      <div class="dcall"><div class="dtile"><small>WED</small><b>4</b><span>Nov</span></div><div class="t"><b>Monthly check-in</b><span>18:00 – 18:28<span class="bar"></span>28 min</span><span class="tag">Check-in</span></div></div>
+      <div class="mn"><div>Training is on track, keep the weights where they are.</div><div>Protein is the gap: 160 g every day, rest days too.</div><div>Two short walks after dinner.</div></div>` },
+    6: { kind: "meet", title: "Next call with Finlay", body: `
+      <div class="dcall"><div class="dtile"><small>WED</small><b>6</b><span>Jan</span></div><div class="t"><b>Monthly check-in</b><span>18:00 – 18:30<span class="bar"></span>In 5 weeks</span><span class="tag">Check-in</span></div></div>
+      <span class="view" style="display:flex;align-items:center;gap:6px;margin-top:18px"><svg width="15" height="15"><use href="#cal"/></svg>Add to calendar</span>` },
+  };
+  const homeBehind = (time) => `<div class="home blur"><div class="hhead"><svg class="star" viewBox="197.07 200.13 640.9 614.88" fill="#fff"><use href="#star"/></svg><div class="sb" style="padding:0"><span>${time}</span><span>●●● ▮</span></div><div class="bar1"><span>☰</span><span>NORCOACH</span><span>🔔︎</span></div><div class="date">Wednesday 2 December</div><div class="greet">Good evening, Alex</div></div><div class="hpaper"><span class="sc">Today</span><div class="td"><span class="ic" style="color:var(--blue)"><svg width="20" height="20"><use href="#vid"/></svg></span><span class="tx"><b>Monthly check-in</b><span>Recap from Finlay</span></span><span class="act">Watch</span></div><div class="td"><span class="ic" style="color:var(--ls)"><svg width="20" height="20"><use href="#heart"/></svg></span><span class="tx"><b>Check-in</b><span>4 to fill</span></span><span class="act">Fill in</span></div></div><div class="tabbar"><i class="on"></i><i></i><i></i><i></i></div></div>`;
+  function deck(key, lime, time, total, pos) {
+    const c = CARDS[key], k = KIND[c.kind];
+    const segs = Array.from({ length: total }, (_, i) => `<i class="${i + 1 < pos ? "seen" : i + 1 === pos ? "on" : ""}"></i>`).join("");
+    const foot = pos === total ? `<span class="sp"></span>${pos > 1 ? `<span class="prev">‹</span>` : ""}<span class="next">Done</span>` : `<span class="close">Close</span><span class="sp"></span>${pos > 1 ? `<span class="prev">‹</span>` : ""}<span class="next">Next</span>`;
+    return `<div class="phone"><div class="scr${lime ? " lime" : ""}">
+      <div class="card full anim"><div class="dk-head"><div class="sb" style="position:absolute;left:0;right:0;top:0"><span>${time}</span><span>●●● ▮</span></div><svg class="logo" viewBox="197.07 200.13 640.9 614.88"><use href="#star"/></svg><div class="seg">${segs}</div>
+        <div class="who"><div class="face coach" style="width:44px;height:44px;font-size:17px">F<span class="badge" style="background:${k.c}"><svg width="9" height="9"><use href="#${k.icon}"/></svg></span></div><div><div class="kind" style="color:${k.l}">${k.k}</div><div class="ttl">${c.title}</div></div></div></div>
+        <div class="paper"><div class="body">${c.body}</div><div class="foot">${foot}</div></div></div></div></div>`;
+  }
+  document.querySelectorAll("[data-deck]").forEach(el => { const key = el.dataset.deck; el.innerHTML = deck(key, el.hasAttribute("data-lime"), el.dataset.time || "18:34", +(el.dataset.total || 6), +(el.dataset.pos || key)); });
+
+  // The moments, looped on the board: restart every 4.6 s; the kcal counts 2,730 → 2,570 with the strike.
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function play() {
+    document.querySelectorAll(".card.anim").forEach(c => { c.classList.remove("play"); void c.offsetWidth; c.classList.add("play"); });
+    if (still) return;
+    document.querySelectorAll("[data-count]").forEach(el => {
+      el.textContent = "2,730";
+      const t0 = performance.now() + 360;
+      const step = (t) => {
+        const p = Math.min(1, Math.max(0, (t - t0) / 600)), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(2730 - 160 * e).toLocaleString("en-GB");
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  play();
+  if (!still) setInterval(play, 4600);
+</script>
+</body>
+</html>

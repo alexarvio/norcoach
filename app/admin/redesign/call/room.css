@@ -1,0 +1,637 @@
+/* The coach's room (3 Dec, Alex: docs/calls-plan.md, phase 1a; docs/boards/call-room-before-mockup.html, "The lobby", and
+   call-room-in-mockup.html, the room with the panel shut). Prefix .ccr- (coach call room). The dark, the star, the
+   controls, the device list and the mic's level are the call's shared parts (app/components/call/call.css, .crm-); this
+   is the room's own layout: the window's whole size, the lobby's camera and paper card, the call's stage and clock.
+   Archivo 500/600, ink #141a24, the paper's greys; on the dark, white and its see-through steps. */
+
+/* ---- The window -------------------------------------------------------------------------------------------- */
+.ccr.crm-room {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1.5;
+}
+/* The drawn bar between facts (Sep), as training/draft.css draws it; a softer white on the dark. */
+.ccr .rd-sep {
+  display: inline-block;
+  flex: none;
+  width: 1.5px;
+  height: 0.85em;
+  margin: 0 0.55em;
+  border-radius: 1px;
+  background: #b0b7c3;
+  vertical-align: -0.1em;
+}
+.ccr-top .rd-sep {
+  margin: 0 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* The top: ‹ and the client's name on the left, the clock (or how the call ended) in the middle. */
+.ccr-top {
+  position: relative;
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+}
+.ccr-back {
+  height: 36px;
+  margin-left: -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.75);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+@media (hover: hover) {
+  .ccr-back:hover {
+    color: #fff;
+  }
+}
+.ccr-back:focus-visible {
+  color: #fff;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* ‹ mid-call asks in place: the question, Cancel in words, Leave as the rust pill (the call's own ask, smaller). */
+.ccr-leave {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ccr-leave .crm-ask-cancel {
+  height: 32px;
+}
+.ccr-leave .crm-ask-go {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.ccr-clock,
+.ccr-capsule {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ccr-capsule {
+  gap: 2px;
+}
+.ccr-capsule-t,
+.ccr-left {
+  color: rgba(255, 255, 255, 0.6);
+}
+.ccr-left {
+  font-size: 13px;
+  font-weight: 500;
+}
+/* The last 5 minutes and past the end: soft rust (nothing ends by itself). */
+.ccr-left.ccr-late {
+  color: #f2a888;
+  font-weight: 600;
+}
+.ccr-tab {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A green dot, pulsing: the clock (on the dark) and In the room (on paper). */
+.ccr-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f7a3f;
+}
+.ccr-pulse {
+  animation: ccr-pulse-dark 1.8s ease-out infinite;
+}
+.ccr-pulse-paper {
+  animation: ccr-pulse-paper 1.8s ease-out infinite;
+}
+@keyframes ccr-pulse-dark {
+  0% {
+    box-shadow: 0 0 0 0 rgba(123, 211, 137, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 7px rgba(123, 211, 137, 0);
+  }
+}
+@keyframes ccr-pulse-paper {
+  0% {
+    box-shadow: 0 0 0 0 rgba(47, 122, 63, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgba(47, 122, 63, 0);
+  }
+}
+
+/* A face: the picture, else the initial on white with the hairline. */
+.ccr-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.ccr-face-none {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e1e5eb;
+  color: #141a24;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* ---- The lobby (board 1): the camera on the left, the paper card on the right ----------------------------------- */
+.ccr-lobby {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: center;
+  gap: 28px;
+  padding: 6px 28px 28px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.ccr-prev {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+/* 16:9 as wide as the column lets it, never taller than the window leaves (the top, the padding, the level). */
+.ccr-camwrap {
+  width: min(100%, calc((100dvh - 56px - 34px - 30px) * 16 / 9));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ccr-cam {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #2a2d33;
+}
+.ccr-cam > .crm-video {
+  position: absolute;
+  inset: 0;
+}
+.ccr-cam-tools {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+}
+.ccr-cam-off {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.ccr-cam-msg {
+  position: absolute;
+  inset: 0 0 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 24px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.ccr-cam-retry {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #141a24;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ccr-cam-retry:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The paper card: who, the call, Join, the devices, the prep and last time's To focus on. */
+.ccr-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 22px 18px;
+  border-radius: 20px;
+  background: #fff;
+  color: #141a24;
+}
+.ccr-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ccr-who b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ccr-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 2px;
+  color: #2f7a3f;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ccr-title {
+  margin: 18px 0 6px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+/* A call with no topic of its own: the kind's name, faint (as the Meetings tab's). */
+.ccr-untitled {
+  color: #8b93a1;
+}
+.ccr-kind {
+  flex: none;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+.ccr-facts {
+  color: #8b93a1;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ccr-joinbtn.crm-join {
+  flex: none;
+  width: 100%;
+  margin: 18px 0 20px;
+}
+.ccr-err {
+  margin: -12px 0 16px;
+  color: #b8471f;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ccr-devs {
+  display: flex;
+  flex-direction: column;
+}
+.ccr-dev {
+  position: relative;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #3a4250;
+  font-size: 13.5px;
+}
+.ccr-dev > svg {
+  flex: none;
+  color: #5b6474;
+}
+.ccr-dev > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ccr-dev > span.ccr-none {
+  color: #98a2b3;
+}
+.ccr-dev-dd {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  display: grid;
+  place-items: center;
+  color: #5b6474;
+  cursor: pointer;
+}
+.ccr-dev-dd[aria-expanded="true"] {
+  background: #f5f6f8;
+  color: #141a24;
+}
+@media (hover: hover) {
+  .ccr-dev-dd:hover {
+    background: #f5f6f8;
+  }
+}
+.ccr-dev-dd:focus-visible {
+  outline: 2px solid #141a24;
+  outline-offset: 1px;
+}
+.ccr-label {
+  display: flex;
+  align-items: center;
+  margin: 16px 0 8px;
+  color: #5b6474;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+/* The prep notes on their underline, ink while typing; as tall as the words, eight lines before they scroll. */
+.ccr-prep {
+  display: block;
+  width: 100%;
+  min-height: calc(1.5em * 3 + 8px);
+  max-height: calc(1.5em * 8 + 8px);
+  field-sizing: content;
+  resize: none;
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 1px solid #e1e5eb;
+  border-radius: 0;
+  background: none;
+  color: #3a4250;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color 200ms ease;
+}
+.ccr-prep:focus {
+  border-bottom-color: #141a24;
+}
+/* The prep notes' save status after their label, the tabs' one (SaveStatus; its styles in training/trn.css sit under
+   .rd.trn, so the room draws them the same here): after the drawn bar, `✓ All changes saved` green, `Saving…` grey,
+   `Not saved | Retry` red, in words, never the label's small caps (3 Dec review: the room drew its own). */
+.ccr-label .trn-allsaved {
+  position: relative;
+  margin-left: 10px;
+  padding-left: 11.5px;
+  color: #2f7a3f;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.ccr-label .trn-allsaved::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1.5px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 1px;
+  background: #b0b7c3;
+}
+.ccr-label .trn-allsaved::before {
+  content: "✓ ";
+}
+.ccr-label .trn-allsaved.saving {
+  color: #8b93a1;
+}
+.ccr-label .trn-allsaved.failed {
+  display: inline-flex;
+  align-items: center;
+  color: #b42318;
+}
+.ccr-label .trn-allsaved.saving::before,
+.ccr-label .trn-allsaved.failed::before {
+  content: none;
+}
+.ccr-label .trn-allsaved.failed button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ccr-focus {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #98a2b3;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.ccr-focus i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 12px 0 2px;
+  border-radius: 50%;
+  background: #c9cfd8;
+  vertical-align: 2px;
+}
+
+/* ---- The call (board 2, the panel shut) ------------------------------------------------------------------------ */
+/* Three columns, the client in the middle and centred on the window, the coach's own camera in the right one, beside
+   them and never over their face; the controls under them. */
+.ccr-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 192px minmax(0, 1fr) 192px;
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 32px;
+  padding: 8px 32px 0;
+}
+.ccr-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+/* The client's video in its own shape (--ccr-ar, width over height), as large as the stage holds, never cropped. */
+.ccr-remote {
+  position: relative;
+  aspect-ratio: var(--ccr-ar);
+  width: min(100cqw, calc(100cqh * var(--ccr-ar)));
+  max-height: 100cqh;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #2a2d33;
+}
+.ccr-remote > .crm-video {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+}
+.ccr-remote-off {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.ccr-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ccr-chips {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+.ccr-chip {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.ccr-chip-go {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.ccr-chip-go:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.ccr-self {
+  position: relative;
+  align-self: end;
+  width: 192px;
+  height: 108px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #3a3d44;
+}
+.ccr-self > .crm-video {
+  position: absolute;
+  inset: 0;
+}
+.ccr-self-off {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.ccr-ctrlrow {
+  position: relative;
+  flex: none;
+  height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 16px;
+}
+.ccr-endfail {
+  color: #f2a888;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- Over: Call ended (or the room closed), the way back to the Meetings tab ------------------------------------- */
+.ccr-over {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding-bottom: 56px;
+}
+
+/* ---- A narrow window: the card under the camera, the coach's camera in the stage's corner ---------------------- */
+@media (max-width: 899px) {
+  .ccr-lobby {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding: 6px 16px 24px;
+  }
+  .ccr-camwrap {
+    width: 100%;
+  }
+  .ccr-stage {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 16px 0;
+  }
+  .ccr-spacer {
+    display: none;
+  }
+  .ccr-self {
+    position: absolute;
+    right: 28px;
+    bottom: 12px;
+    z-index: 1;
+    width: 144px;
+    height: 81px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ccr-pulse,
+  .ccr-pulse-paper {
+    animation: none;
+  }
+  .ccr-back,
+  .ccr-prep {
+    transition: none;
+  }
+}

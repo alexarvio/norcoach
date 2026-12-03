@@ -58,6 +58,17 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Calls with the coach in the app (3 Dec, Alex: docs/calls-plan.md, phase 1a), and the chat's voice messages: the
+         web view asks for the camera and microphone the moment a page opens them (Capacitor's BridgeWebChromeClient),
+         which it can only do for permissions declared here. MODIFY_AUDIO_SETTINGS lets a call route its sound (WebRTC).
+         None of the hardware is required, so Play never hides the app from a phone without it. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- Health Connect: the app reads steps, weight, sleep, resting heart rate,
          HRV and workouts (16 Nov), and the calories eaten a food app such as
          MyFitnessPal writes there (nutrition, 17 Nov; app/client/HealthSync.tsx). The health

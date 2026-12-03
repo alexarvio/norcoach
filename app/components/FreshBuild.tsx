@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { QUIET_COOKIE } from "../lib/quietLoad";
 import { isAdminPath } from "../admin/redesign/paths";
+import { afterCall as whenCallEnds } from "../lib/callLive";
+import { arriveInPlace } from "../lib/workoutArrive";
 
 // A page left open across a deploy calls saves the new server no longer has, and every save fails until the app is
 // opened afresh (30 Oct, Alex: a client couldn't save his check-in; the server answered "not found" seven times in a
@@ -16,14 +18,35 @@ const quiet = () => {
   document.cookie = `${QUIET_COOKIE}=1; path=/; max-age=60; samesite=lax`;
 };
 const onAdmin = () => isAdminPath(window.location.pathname);
+// A call going on (3 Dec, Alex: docs/calls-plan.md, "Nothing reloads the app during a call"): the room sets
+// <html data-call-live> while it is connected (app/components/call/useCallRoom.ts). A reload or a full load would drop
+// the call, so neither happens then: a reload owed waits for the call to end and happens once it has, and the admin's
+// stale click stays an ordinary click until then.
+const callLive = () => !!document.documentElement.dataset.callLive;
+// A web push tapped (public/sw.js) asks the open window first (3 Dec review: the worker's own navigate is a full load,
+// and dropped a call). In a call the window keeps it, answering held, and opens it once the call is over, as the phone
+// apps' pushes do (NativePush, lib/callLive.ts); with no call it answers not held and the worker goes on as it always
+// did. Its own message type, nothing else from the worker is read here.
+const SW_OPEN = "norcoach:open";
 
 export default function FreshBuild({ build }: { build: string }) {
   useEffect(() => {
     // The page's build, for the admin's read on coming back (RefreshOnReturn), which never reads across a deploy.
     document.documentElement.dataset.build = build;
     let reloading = false;
+    let afterCall: MutationObserver | null = null;
     const reload = () => {
       if (reloading) return;
+      if (callLive()) {
+        afterCall ??= new MutationObserver(() => {
+          if (callLive()) return;
+          afterCall?.disconnect();
+          afterCall = null;
+          reload();
+        });
+        afterCall.observe(document.documentElement, { attributes: true, attributeFilter: ["data-call-live"] });
+        return;
+      }
       reloading = true;
       quiet();
       window.location.reload();
@@ -31,7 +54,7 @@ export default function FreshBuild({ build }: { build: string }) {
     // The admin on an older build: the next click on a link to another of its screens is a full load onto the new one.
     let stale = false;
     const onClick = (e: MouseEvent) => {
-      if (!stale || reloading || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!stale || reloading || callLive() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
       const to = new URL(a.href, window.location.href);
@@ -75,7 +98,31 @@ export default function FreshBuild({ build }: { build: string }) {
     window.addEventListener("pageshow", check);
     window.addEventListener("focus", check);
     window.addEventListener("online", check);
+
+    const sw = "serviceWorker" in navigator ? navigator.serviceWorker : null;
+    const onPushOpen = (e: MessageEvent) => {
+      const d = e.data as { type?: unknown; url?: unknown } | null;
+      if (!d || d.type !== SW_OPEN || typeof d.url !== "string") return;
+      let to: URL;
+      try {
+        to = new URL(d.url, window.location.origin);
+      } catch {
+        return;
+      }
+      const held = callLive() && to.origin === window.location.origin;
+      e.ports[0]?.postMessage({ held });
+      if (!held) return;
+      whenCallEnds(() => {
+        if (arriveInPlace(to)) return;
+        window.location.assign(to.toString());
+      });
+    };
+    sw?.addEventListener("message", onPushOpen);
+    sw?.startMessages?.();
     return () => {
+      sw?.removeEventListener("message", onPushOpen);
+      afterCall?.disconnect();
+      afterCall = null;
       if (window.fetch === patched) window.fetch = original;
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("visibilitychange", check);

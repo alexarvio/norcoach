@@ -16,6 +16,9 @@ a.hm-td-row { text-decoration: none; }
 .hm-td-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hm-td-title { font-size: 15px; font-weight: 500; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-td-fact { font-size: 12px; font-weight: 500; line-height: 16px; color: #8b93a1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+/* A call's room with the coach in it (3 Dec, Alex: docs/boards/call-room-before-mockup.html, "Home, Finlay in"):
+   `18:00 – 18:30 | Finlay is in`, the coach's part in green. */
+.hm-td-fact .hm-td-in { color: #2f7a3f; font-weight: 600; }
 /* Every action one pill of one width, its word centred, so the three line up down the right (3 Nov, Alex: option A of
    docs/boards/today-actions-mockup.html, Today only): the session's Start or Resume the ink one, the rest the white
    hairline pill. */

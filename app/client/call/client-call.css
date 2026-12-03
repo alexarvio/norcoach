@@ -1,0 +1,557 @@
+/* The client's call (3 Dec, Alex: docs/calls-plan.md phase 1a; docs/boards/call-room-before-mockup.html, "The lobby,
+   Finlay in the room"; call-room-in-mockup.html, "Alex in the call"): one layer over the whole app, the lock too, on the
+   room's dark with the faint star (.crm-room, app/components/call/call.css; MarkAnchor puts it at Home's spot). The
+   lobby: CALL as a pushed screen's title, their own camera big with the mic and camera on it, the paper rising with
+   the coach's face and Join. The call: the coach full screen, their own camera in a corner, the time since it started
+   over the controls. Prefix .ccl- (client call). */
+
+/* ---- The layer --------------------------------------------------------------------------------------------------- */
+/* The clock's room: the phone mock's island on a laptop, the phone's own inset in a phone's browser, the app's (--sat)
+   in the phone app, as the pushed screens' tops take it. */
+.ccl-room.crm-room {
+  --ccl-top: 44px;
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-archivo), "Archivo", system-ui, sans-serif;
+  font-weight: 500;
+  outline: none;
+  animation: ccl-in 200ms ease both;
+}
+@media (max-width: 480px), (max-height: 760px) {
+  .ccl-room.crm-room {
+    --ccl-top: env(safe-area-inset-top, 0px);
+  }
+}
+html.native-app .ccl-room.crm-room {
+  --ccl-top: var(--sat, 0px);
+}
+@keyframes ccl-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- The lobby --------------------------------------------------------------------------------------------------- */
+.ccl-lobby {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* A pushed screen's top: ‹ on the left, its title in capitals, 15px at 600, centred (docs/DESIGN-RULES.md §3). */
+.ccl-top {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  margin-top: var(--ccl-top);
+  padding: 0 60px;
+}
+.ccl-back {
+  position: absolute;
+  left: 8px;
+  top: 1px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ccl-back:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.ccl-title {
+  margin: 0 -0.16em 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fff;
+  line-height: 1.2;
+}
+
+/* Their own camera, big, the mic and camera on it. */
+.ccl-cam {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 180px;
+  margin: 6px 14px 0;
+  border-radius: 22px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #2a2d33;
+}
+.ccl-cam .crm-video {
+  position: absolute;
+  inset: 0;
+}
+.ccl-cam-tools {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  z-index: 1;
+}
+/* What stands in for the camera: a fact, or the camera to start (a tap, as an iPhone wants). */
+.ccl-cam-fact {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 24px 76px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+}
+.ccl-cam-fact svg {
+  color: rgba(255, 255, 255, 0.35);
+}
+.ccl-cam-on {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  color: #141a24;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ccl-cam-on svg {
+  color: #141a24;
+  translate: 0 -0.5px;
+}
+.ccl-words {
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ccl-cam-on:focus-visible,
+.ccl-words:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The paper rising over the dark's foot: the coach, the call, Join. */
+.ccl-paper {
+  flex: none;
+  position: relative;
+  margin-top: 14px;
+  padding: 22px 22px calc(env(safe-area-inset-bottom, 0px) + 22px);
+  border-radius: 28px 28px 0 0;
+  background: #fff;
+  color: #141a24;
+  text-align: center;
+}
+.ccl-who {
+  margin: 12px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #8b93a1;
+}
+.ccl-who.in {
+  color: #2f7a3f;
+}
+.ccl-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f7a3f;
+}
+.ccl-name {
+  margin: 6px 0 4px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #141a24;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ccl-facts {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #8b93a1;
+  font-variant-numeric: tabular-nums;
+}
+.crm-join.ccl-join {
+  display: flex;
+  width: 100%;
+  height: 48px;
+  margin-top: 18px;
+  font-size: 15px;
+}
+.ccl-join[aria-busy="true"] {
+  opacity: 0.6;
+}
+/* Over: Done, the white pill with the hairline, no shadow. */
+.ccl-paper-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e1e5eb;
+  color: #141a24;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ccl-paper-done:focus-visible {
+  outline: 2px solid #141a24;
+  outline-offset: 2px;
+}
+.ccl-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #8b93a1;
+}
+.ccl-note.rust {
+  color: #b8471f;
+}
+
+/* ---- Join on the lock sheet (LockCallJoin) ------------------------------------------------------------------------ */
+/* While a call's room is open, a row on the lock's dark (app/client/locked.css): the call's name white, its time in the
+   dark's grey with `Finlay is in` green after the drawn bar, and Join the main pill on its right: the coach's colour, else
+   white with ink words (an ink pill would vanish on the dark). */
+.ccl-lockcall {
+  align-self: stretch;
+  margin-top: 26px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ccl-lockcall-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ccl-lockcall-text b {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ccl-lockcall-fact {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #8e8e93;
+  font-variant-numeric: tabular-nums;
+}
+.ccl-lockcall-in {
+  color: #7bd389;
+  font-weight: 600;
+}
+.ccl-lockcall-join {
+  flex: none;
+  min-width: 84px;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #141a24;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+body[style*="--brand"] .ccl-lockcall-join {
+  background: var(--brand);
+  color: var(--brand-ink, #fff);
+}
+.ccl-lockcall-join:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ---- The coach's face (the lobby's paper, the wait and the end on the dark) ----------------------------------------- */
+.ccl-face {
+  position: relative;
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+  flex: none;
+}
+.ccl-face-in {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  /* A face with no picture is one drawing (docs/DESIGN-RULES-ADMIN.md §8): white, the hairline, the initial in ink at
+     600, about 45% of its size (3 Dec review: it was the lifestyle beige). */
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #e1e5eb;
+  color: #141a24;
+  font-size: 25px;
+  font-weight: 600;
+}
+.ccl-face-in:has(img) {
+  background: none;
+  box-shadow: none;
+}
+.ccl-face-in img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ccl-face.big {
+  width: 72px;
+  height: 72px;
+}
+.ccl-face.big .ccl-face-in {
+  font-size: 32px;
+}
+/* In the room: the join screen's ring breathing out of the face, green on the paper (the board's). */
+.ccl-face.in::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  animation: ccl-breathe 2.4s ease-out infinite;
+}
+@keyframes ccl-breathe {
+  0% {
+    box-shadow: 0 0 0 0 rgba(47, 122, 63, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(47, 122, 63, 0);
+  }
+}
+
+/* ---- The call ---------------------------------------------------------------------------------------------------- */
+.ccl-call {
+  position: absolute;
+  inset: 0;
+}
+.ccl-call .crm-video.ccl-big {
+  position: absolute;
+  inset: 0;
+  background: #33363c;
+}
+/* Nobody to show (the coach not in yet, or their camera off): their face, and when they join. */
+.ccl-wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 28px 140px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+}
+.ccl-wait b {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+}
+/* Their own camera in the top right corner, mirrored as a mirror is. */
+.ccl-self {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--ccl-top) + 12px);
+  right: 14px;
+  width: 92px;
+  height: 124px;
+  border-radius: 14px;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  background: #3a3d44;
+  color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.ccl-self .crm-video {
+  position: absolute;
+  inset: 0;
+}
+/* A glass chip over the video: Reconnecting…, or the sound to start. */
+.ccl-chip {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--ccl-top) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(20, 22, 26, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ccl-chip.ccl-sound {
+  top: calc(var(--ccl-top) + 58px);
+  cursor: pointer;
+}
+.ccl-chip.ccl-sound:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* The time since it started, over the controls; no countdown on the client's side. */
+.ccl-clock {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 118px);
+  text-align: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+/* Mic, camera, flip and Leave: 56px rounds, 18px apart, 34px over the bottom; Leave asks there. */
+.ccl-ctrls {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 34px);
+}
+.ccl-ctrls.crm-ctrls {
+  gap: 18px;
+}
+.ccl-ctrls.crm-ctrls.crm-ask {
+  gap: 14px;
+}
+/* Android's back during the call (app/lib/androidBack.ts): this asks Leave the call? (or takes the question back), never
+   leaving by itself. Out of sight. */
+.ccl-backkey {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  background: none;
+}
+
+/* ---- Ended (the coach's End) ------------------------------------------------------------------------------------- */
+.ccl-end {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ccl-top) 28px env(safe-area-inset-bottom, 0px);
+  text-align: center;
+}
+.ccl-end-title {
+  margin: 18px 0 6px;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.ccl-end-facts {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+.ccl-end-facts .cl-sep,
+.ccl-wait .cl-sep {
+  background: currentColor;
+  opacity: 0.45;
+}
+/* Done: the outlined white pill, back to the app. */
+.ccl-done {
+  margin-top: 28px;
+  min-width: 160px;
+  height: 44px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ccl-done:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ccl-room.crm-room {
+    animation: none;
+  }
+  /* Still in the room, said by a still green ring. */
+  .ccl-face.in::before {
+    animation: none;
+    box-shadow: 0 0 0 2px #2f7a3f;
+  }
+}

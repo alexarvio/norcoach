@@ -63,6 +63,9 @@ import NotifPopup, { useLastInStamp, type PopupNote } from "./NotifPopup";
 import VideoReplySheet, { type VideoReplyView } from "./VideoReplySheet";
 import { workoutArrivalAction } from "../lib/liveSessionActions";
 import { listenWorkoutArrive } from "../lib/workoutArrive";
+import { CallLayer, CallProvider } from "./call/CallLayer";
+import LockCallJoin from "./call/LockCallJoin";
+import type { ClientCallRooms } from "./call/types";
 
 /** The app locked until the coach's first phase goes live, or they open it (19 Nov, Alex: B of
     docs/boards/locked-app-mockup.html; lib/appLock.ts). */
@@ -151,7 +154,9 @@ export type Arrival =
   | { notificationId: number; category: NotificationCategory; actionTab: string | null; actionRef: number | null; link: LinkView | null }
   | { meetingId: number }
   /** A "still going" reminder (19 Nov, Alex): into the workout while it runs, as the resume pill; once over, its overview. */
-  | { workoutDayId: number; week: number; live: boolean; /** The lock-screen pill's Finish (19 Nov, Alex: C): its wrap-up open. */ finish?: boolean };
+  | { workoutDayId: number; week: number; live: boolean; /** The lock-screen pill's Finish (19 Nov, Alex: C): its wrap-up open. */ finish?: boolean }
+  /** A call's link, /client?call=<id> (3 Dec, Alex: docs/calls-plan.md): its lobby, over the lock too (CallLayer). */
+  | { callId: number };
 
 export default function AppShell({
   clientName,
@@ -182,7 +187,12 @@ export default function AppShell({
   liveNow = null,
   lock = null,
   popup = null,
+  callRooms = null,
 }: {
+  /** The calls with a room this client can join from the app (3 Dec, Alex: docs/calls-plan.md, phase 1a; page.tsx
+      clientCallRooms). Null with rooms off, for a coach looking at the app and in the coach's phone preview: nothing of
+      the call layer then. */
+  callRooms?: ClientCallRooms | null;
   /** A push's notification as the pop-up (19 Nov, Alex: A of docs/boards/notification-popup-mockup.html): the one tapped,
       then the other unread ones that buzzed (app/lib/notifPopup.ts). Null in the coach's preview and while locked. */
   popup?: PopupNote[] | null;
@@ -570,6 +580,8 @@ export default function AppShell({
     arrived.current = true;
     const t = setTimeout(() => {
       window.history.replaceState(null, "", "/client");
+      // A call's link (3 Dec, Alex): the call layer opens its lobby itself (CallProvider's arriveAt), over the lock too.
+      if ("callId" in arrival) return;
       // Locked (19 Nov, Alex: B): only a message from the coach opens, on the chat; the rest waits for the app.
       if (lockNow) {
         if ("notificationId" in arrival && (arrival.actionTab === "chat" || arrival.actionTab === "video")) openMessages();
@@ -826,6 +838,17 @@ export default function AppShell({
     ) : null;
 
   return (
+    // The call layer (3 Dec, Alex: docs/calls-plan.md, phase 1a): its way in for Home's row, its lobby and call drawn
+    // over everything below (CallLayer). The client's own app alone: never the coach's phone preview or a coach looking.
+    <CallProvider
+      rooms={readOnly ? null : callRooms}
+      coachPhoto={coachAvatarPath}
+      arriveAt={!readOnly && arrival && "callId" in arrival ? arrival.callId : null}
+      // Never Meetings over the lock: only the chat and Settings open over it (3 Dec review).
+      onNotRoom={(id) => {
+        if (!lockNow) openMeetingsAt?.(id);
+      }}
+    >
     <CoachIdentityProvider value={{ name: coachMessages.coachName, photoPath: coachAvatarPath }}>
       <LinkProvider value={openLink}>
       {!readOnly && <HealthAutoSync sessionStartedMs={liveNow?.session?.startedMs ?? null} />}
@@ -992,6 +1015,8 @@ export default function AppShell({
                 <p className="jn-facts lk-facts">
                   <Bars parts={[<b key="n">{lockNow.coachName}</b>, lockNow.business ? <span key="b">{lockNow.business}</span> : null]} />
                 </p>
+                {/* A call's room open now: Join over the lock (3 Dec review; nothing with rooms off). */}
+                <LockCallJoin />
                 <button type="button" className="jn-ghost lk-msg" onClick={() => openMessages()}>
                   <ChatIcon />
                   Message {lockNow.coachFirst}
@@ -1141,9 +1166,13 @@ export default function AppShell({
               </nav>
             </>
           )}
+          {/* A call's lobby and the call (3 Dec, Alex): outside the inert layers, so a locked client can join, and last,
+              over everything, the lock and the menu included. */}
+          <CallLayer />
         </div>
       </div>
       </LinkProvider>
     </CoachIdentityProvider>
+    </CallProvider>
   );
 }

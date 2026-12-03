@@ -168,6 +168,8 @@ import { trainingBests } from "../lib/homeBoardData";
 import { cache } from "react";
 import { workoutSheetOn } from "../lib/workoutSheet";
 import { coachBrandInline, coachMarkInline } from "../lib/brandMark";
+import { callRoomsOn, roomCall, roomOf } from "../lib/callRooms";
+import type { ClientCallRooms } from "./call/types";
 
 // Reads live from the JSON store on every request — without this, Next
 // statically prerenders this page at build time (before any real data
@@ -242,7 +244,7 @@ function weekStats(sr: SetRows, CLIENT_ID: number, week: number) {
 
 // A booked call as its card shows it: on Home (the next one) and on the
 // Meetings screen (every one still to come).
-function meetingCardView(m: ReturnType<typeof listMeetings>[number], today: string, phoneTz: string | null = null): NonNullable<UpcomingMeeting> {
+function meetingCardView(m: ReturnType<typeof listMeetings>[number], today: string, phoneTz: string | null = null, rooms = false): NonNullable<UpcomingMeeting> {
   const when = new Date(`${m.date}T00:00:00`);
   const days = Math.round((when.getTime() - new Date(`${today}T00:00:00`).getTime()) / 86400000);
   // The start as a real moment, from the timezone the coach typed the time
@@ -253,6 +255,9 @@ function meetingCardView(m: ReturnType<typeof listMeetings>[number], today: stri
   const nowMs = new Date().getTime();
   const startingNow = !!startAt && nowMs >= startAt.getTime() - 10 * 60000 && nowMs <= startAt.getTime() + m.duration_minutes * 60000;
   return {
+    id: m.id,
+    // Its own room (3 Dec, Alex: docs/calls-plan.md): rooms on for the client in their own app, and no link of its own.
+    room: rooms && roomCall(m),
     link: m.link ?? null,
     provider: meetingProvider(m.link),
     startingNow,
@@ -273,6 +278,23 @@ function meetingCardView(m: ReturnType<typeof listMeetings>[number], today: stri
     // words them, so nothing changes once the page is on screen.
     ...(phoneTz && startAt ? meetingLabelsIn(startAt.toISOString(), m.duration_minutes, phoneTz, nowMs) : {}),
   };
+}
+
+/**
+ * The calls with a room the client can join from the app (3 Dec, Alex: docs/calls-plan.md, phase 1a), for the call
+ * layer (app/client/call): their room calls (lib/callRooms.ts roomOf, so rooms on and no link of its own) still
+ * scheduled, whose room is open now or opens within a day; none ended, completed or over. Called only with rooms on for
+ * the client in their own app.
+ */
+function clientCallRooms(clientId: number): ClientCallRooms {
+  const now = Date.now();
+  const calls = listMeetings(clientId)
+    .filter((m) => m.status === "scheduled" && roomCall(m))
+    .map((m) => roomOf(m.id, now))
+    .filter((r): r is NonNullable<typeof r> => !!r && r.phase !== "closed" && Date.parse(r.opensAt) <= now + 86400000)
+    .sort((a, b) => a.startMs - b.startMs)
+    .map((r) => ({ id: r.meetingId, title: r.meeting.topic || "Check-in call", startIso: r.startIso, endIso: r.endIso }));
+  return { coachFirst: getCoachFirstName(clientId), calls };
 }
 
 // A call for the Meetings screen (9 Oct): its kind, its start as a moment
@@ -399,14 +421,14 @@ function isoPlusDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-function HomeTab({ CLIENT_ID, chat, notes, photos, food, phoneTz, foodRows, ck, sr }: { CLIENT_ID: number; chat: ChatThread; notes: ClientNotes; photos: ProgressPics; food: PhaseFoodToday; phoneTz: string | null; /** The client's food diary (app/lib/food/rows.ts): the coach's meal links' labels. */ foodRows: FoodRows; /** Their check-in figures (app/lib/checkins/rows.ts). */ ck: CheckInRows; /** The client's logged sets (app/lib/sets/rows.ts). */ sr: SetRows }) {
+function HomeTab({ CLIENT_ID, chat, notes, photos, food, phoneTz, foodRows, ck, sr, rooms = false }: { CLIENT_ID: number; chat: ChatThread; notes: ClientNotes; photos: ProgressPics; food: PhaseFoodToday; phoneTz: string | null; /** The client's food diary (app/lib/food/rows.ts): the coach's meal links' labels. */ foodRows: FoodRows; /** Their check-in figures (app/lib/checkins/rows.ts). */ ck: CheckInRows; /** The client's logged sets (app/lib/sets/rows.ts). */ sr: SetRows; /** Rooms on for the client in their own app (3 Dec, Alex: docs/calls-plan.md): the next call's Join opens its room. */ rooms?: boolean }) {
   const client = getClient(CLIENT_ID);
   const today = localDateStr();
 
   const upcomingMeeting = listMeetings(CLIENT_ID)
     .filter((m) => m.status === "scheduled" && m.date >= today)
     .sort((a, b) => (a.date === b.date ? (a.time < b.time ? -1 : 1) : a.date < b.date ? -1 : 1))[0];
-  const upcoming: UpcomingMeeting = upcomingMeeting ? meetingCardView(upcomingMeeting, today, phoneTz) : null;
+  const upcoming: UpcomingMeeting = upcomingMeeting ? meetingCardView(upcomingMeeting, today, phoneTz, rooms) : null;
 
   // ---- The check-in, counted the way its screen shows it (today's, plus
   // the week's on its day or while still owed), for the lifestyle card. ----
@@ -1313,7 +1335,7 @@ function progressPicturesData(CLIENT_ID: number): ProgressPicturesProps {
 export default async function ClientPage({
   searchParams,
 }: {
-  searchParams: Promise<{ client?: string; open?: string; phone?: string; screen?: string; /** A push's notification (24 Oct). */ n?: string; /** A meeting reminder's call. */ meeting?: string; /** A "still going" reminder's session (19 Nov). */ workout?: string; /** The lock-screen pill's Finish: "1" (19 Nov, Alex: C). */ finish?: string }>;
+  searchParams: Promise<{ client?: string; open?: string; phone?: string; screen?: string; /** A push's notification (24 Oct). */ n?: string; /** A meeting reminder's call. */ meeting?: string; /** A "still going" reminder's session (19 Nov). */ workout?: string; /** The lock-screen pill's Finish: "1" (19 Nov, Alex: C). */ finish?: string; /** A call's room (3 Dec): its lobby. */ call?: string }>;
 }) {
   const params = await searchParams;
   const CLIENT_ID = await resolveClientId(params.client);
@@ -1343,6 +1365,9 @@ export default async function ClientPage({
   // the fallback for a phone that has not marked itself yet).
   if (viewer?.role === "coach" && !phone && jar.get(NATIVE_COOKIE)?.value === "1") redirect("/coach");
   const viewerIsClient = viewer?.role === "client";
+  // Calls in their own rooms (3 Dec, Alex: docs/calls-plan.md, phase 1a): the client in their own app with rooms on
+  // (lib/callRooms.ts callRoomsOn), never a coach looking or the coach's phone preview; off, every call as before.
+  const roomsOn = viewerIsClient && !phone && CLIENT_ID != null && callRoomsOn(CLIENT_ID);
   // A coach sees whose app this is, and can switch to another of theirs.
   const preview =
     viewer?.role === "coach" && CLIENT_ID != null && !phone
@@ -1554,7 +1579,7 @@ export default async function ClientPage({
 
   const tabs: AppTab[] = [
     // Draws its own light banner (name and main goal); the top bar floats over it.
-    { id: "home", label: "Home", icon: <HomeIcon />, bare: true, darkBanner: true, content: <HomeTab CLIENT_ID={CLIENT_ID} chat={chatThread} foodRows={foodRows} ck={ck} sr={sr} notes={notes} phoneTz={phoneTz} photos={homePhotos}food={{ eaten: foodDiary.eaten.kcal, target: foodDiary.target?.kcal ?? null, mealsLogged: foodDiary.meals.filter((m) => m.entries.length > 0).length, mealsTotal: foodDiary.meals.length }} /> },
+    { id: "home", label: "Home", icon: <HomeIcon />, bare: true, darkBanner: true, content: <HomeTab CLIENT_ID={CLIENT_ID} chat={chatThread} foodRows={foodRows} ck={ck} sr={sr} notes={notes} phoneTz={phoneTz} rooms={roomsOn} photos={homePhotos}food={{ eaten: foodDiary.eaten.kcal, target: foodDiary.target?.kcal ?? null, mealsLogged: foodDiary.meals.filter((m) => m.entries.length > 0).length, mealsTotal: foodDiary.meals.length }} /> },
     {
       id: "training",
       label: "Training",
@@ -1629,13 +1654,16 @@ export default async function ClientPage({
       foodDiary={foodDiary}
       meetings={meetings}
       invoices={invoices}
-      arrival={phone ? null : arrivalFrom(CLIENT_ID, notes, params.n, params.meeting, params.workout, params.finish === "1")}
+      arrival={phone ? null : arrivalFrom(CLIENT_ID, notes, params.n, params.meeting, params.workout, params.finish === "1", params.call)}
       initialPush={phone ? (PHONE_TAB_SCREENS.has(phoneScreen) ? null : (phoneScreen as Exclude<PhoneScreen, "home" | "training" | "nutrition">)) : params.open === "invoices" ? "invoices" : params.open === "messages" ? "messages" : null}
       initialTab={initialTab}
       readOnly={phone}
       // The session going, for the lock-screen pill (19 Nov, Alex): the client's own app alone.
       liveNow={phone || !viewerIsClient ? null : liveNowFor(sr, CLIENT_ID)}
       lock={lockView}
+      // The calls with a room the client can join from the app (3 Dec, Alex: docs/calls-plan.md, phase 1a): rooms on for
+      // the client in their own app alone (roomsOn); null, the call layer draws nothing.
+      callRooms={roomsOn ? clientCallRooms(CLIENT_ID) : null}
       // A push's notification as the pop-up (19 Nov, Alex: A of docs/boards/notification-popup-mockup.html): never in the
       // coach's phone preview, a coach looking, or while locked (the locked sheet stays).
       popup={phone || !viewerIsClient || lockView ? null : popupNotesFor(CLIENT_ID, params.n, notes, phoneTz, ck)}
@@ -1654,7 +1682,10 @@ export default async function ClientPage({
  * pill's Finish (19 Nov, Alex: C), its wrap-up open too while it runs; over, as ?workout= alone. Null for anything else
  * or another client's.
  */
-function arrivalFrom(clientId: number, notes: ClientNotes, n: string | undefined, meeting: string | undefined, workout?: string, finish = false): Arrival | null {
+function arrivalFrom(clientId: number, notes: ClientNotes, n: string | undefined, meeting: string | undefined, workout?: string, finish = false, call?: string): Arrival | null {
+  // A call's room (3 Dec, Alex: docs/calls-plan.md): its lobby, opened by the call layer, which checks it is this
+  // client's and has a room; else Meetings on it, as a meeting reminder lands.
+  if (call && Number.isInteger(Number(call)) && Number(call) > 0) return { callId: Number(call) };
   if (meeting && Number.isInteger(Number(meeting))) return { meetingId: Number(meeting) };
   if (workout && Number.isInteger(Number(workout))) {
     const day = getData().program_days.find((pd) => pd.id === Number(workout) && pd.client_id === clientId);

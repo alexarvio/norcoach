@@ -1,0 +1,373 @@
+/* The call's shared parts (3 Dec, Alex: docs/boards/call-room-before-mockup.html, call-room-in-mockup.html; docs/calls-plan.md
+   phase 1a): the video, the round controls, the device list and the mic's level, for the coach's room and the client's
+   call alike. Prefix .crm- (call room). The screens' own layout lives with them. */
+
+/* ---- The room ------------------------------------------------------------------------------------------------ */
+/* The room's dark, whatever the brand (a call reads best on it): #1c1c1e with the logo's star (or the coach's own mark)
+   white and very faint, cropped off the top right at the spot Home's dark has it, so going from Home into a call it
+   never moves. `.crm-wide` is the laptop's room, the star bigger as the board draws it. The screen sets position and
+   size; this gives the colour, the star and its own stacking. */
+.crm-room {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #1c1c1e;
+  color: #fff;
+}
+.crm-room::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #fff;
+  opacity: 0.05;
+  -webkit-mask: var(--bg-mark, url("/brand/mark.svg")) right -120px top var(--mark-y, 6px) / 448px 430px no-repeat;
+  mask: var(--bg-mark, url("/brand/mark.svg")) right -120px top var(--mark-y, 6px) / 448px 430px no-repeat;
+}
+.crm-room.crm-wide::before {
+  opacity: 0.06;
+  -webkit-mask: var(--bg-mark, url("/brand/mark.svg")) right -170px top -60px / 520px 500px no-repeat;
+  mask: var(--bg-mark, url("/brand/mark.svg")) right -170px top -60px / 520px 500px no-repeat;
+}
+/* A coach's own logo is never the star's crop (3 Dec review; docs/DESIGN-RULES.md §2, 21 Nov, Alex: "it shows like 25%
+   of that"): its own shape, never squashed into the star's square (one length and auto). The client's call as Home's
+   dark draws it, so going from Home into the call it doesn't move: whole on the right, from 22px down to about where
+   Home's dark meets the paper (its banner less 52px: the top bar, the greeting and the date, about 125px under the clock's
+   room), white at 14%. The coach's room as the admin's dark heads draw it: big, a third past the right edge, 12%. */
+.has-coach-logo .crm-room::before {
+  opacity: 0.14;
+  -webkit-mask: var(--bg-mark) right 14px top 22px / auto calc(var(--ccl-top, 0px) + 125px) no-repeat;
+  mask: var(--bg-mark) right 14px top 22px / auto calc(var(--ccl-top, 0px) + 125px) no-repeat;
+}
+.has-coach-logo .crm-room.crm-wide::before {
+  opacity: 0.12;
+  -webkit-mask: var(--bg-mark) right -160px top 40px / 480px auto no-repeat;
+  mask: var(--bg-mark) right -160px top 40px / 480px auto no-repeat;
+}
+/* A name over a video ("Alex"): see-through dark, white words. */
+.crm-glass {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+/* Join: the screen's one main pill, the coach's brand colour (docs/DESIGN-RULES.md §4), its words white or ink. */
+.crm-join {
+  height: 44px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--brand, #141a24);
+  color: var(--brand-ink, #fff);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.crm-join:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.crm-join:focus-visible {
+  outline: 2px solid var(--brand, #141a24);
+  outline-offset: 2px;
+}
+
+/* ---- A video ------------------------------------------------------------------------------------------------- */
+.crm-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #2a2d33;
+}
+.crm-video.crm-cover {
+  object-fit: cover;
+}
+/* A portrait phone stays whole on a landscape stage: never cropped. */
+.crm-video.crm-contain {
+  object-fit: contain;
+}
+/* Your own front camera, as a mirror. */
+.crm-video.crm-mirrored {
+  transform: scaleX(-1);
+}
+
+/* ---- The controls --------------------------------------------------------------------------------------------- */
+.crm-ctrls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: inherit;
+}
+.crm-slot {
+  position: relative;
+  display: inline-flex;
+}
+/* On: white, the icon in ink. */
+.crm-rb {
+  position: relative;
+  flex: none;
+  width: var(--crm-size, 48px);
+  height: var(--crm-size, 48px);
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #141a24;
+  cursor: pointer;
+  font: inherit;
+  transition: background-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Off: dark glass with a soft white edge, the icon slashed (the drawing says it). */
+.crm-rb.crm-off {
+  background: rgba(20, 22, 26, 0.55);
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35);
+}
+/* An action, not a toggle (flip). */
+.crm-rb.crm-act {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.crm-rb:active {
+  transform: scale(0.96);
+}
+.crm-rb:focus-visible,
+.crm-end:focus-visible,
+.crm-dd:focus-visible,
+.crm-ask-cancel:focus-visible,
+.crm-ask-go:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.crm-rb:disabled,
+.crm-end:disabled,
+.crm-ask-go:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* The small ⌄ on mic and camera: their devices. */
+.crm-dd {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #2c2f35;
+  color: #fff;
+  box-shadow: 0 0 0 2px #1c1c1e;
+  cursor: pointer;
+}
+/* The coach's End: the one red thing on the screen. */
+.crm-end {
+  height: var(--crm-size, 48px);
+  min-width: 96px;
+  padding: 0 18px;
+  margin-left: 12px;
+  border-radius: 999px;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #b42318;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.crm-end svg {
+  translate: 0 -0.5px;
+}
+/* The client's Leave: rust, round. */
+.crm-rb.crm-leave {
+  background: #b8471f;
+  color: #fff;
+}
+
+/* Asked in place: the question, Cancel in words, the action as its pill. */
+.crm-ask {
+  gap: 12px;
+}
+.crm-ask-q {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  margin-right: 6px;
+  white-space: nowrap;
+}
+.crm-ask-leave .crm-ask-q {
+  font-size: 15px;
+}
+.crm-ask-cancel {
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.7);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.crm-ask-leave .crm-ask-cancel {
+  font-size: 14px;
+}
+.crm-ask-go {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.crm-ask-go.crm-red {
+  background: #b42318;
+}
+/* End keeps its size as it asks (3 Dec review; the board's `End the call?`): the one red thing never shrinks. */
+.crm-ask-end .crm-ask-go {
+  height: var(--crm-size, 48px);
+  min-width: 96px;
+}
+.crm-ask-go.crm-rust {
+  background: #b8471f;
+}
+
+/* ---- The device list (the admin's floating lists' look) -------------------------------------------------------- */
+.crm-picker {
+  position: absolute;
+  z-index: 40;
+  min-width: 220px;
+  max-width: 300px;
+  max-height: calc(6 * 34px + 10px);
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(20, 30, 50, 0.16);
+  text-align: left;
+}
+.crm-picker.crm-below {
+  top: calc(100% + 6px);
+}
+.crm-picker.crm-above {
+  bottom: calc(100% + 10px);
+}
+.crm-picker.crm-align-left {
+  left: 0;
+}
+.crm-picker.crm-align-right {
+  right: 0;
+}
+.crm-picker.crm-align-center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.crm-pick-row {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #141a24;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.crm-pick-row span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-pick-row svg {
+  flex: none;
+}
+.crm-pick-row:focus-visible {
+  outline: none;
+  background: #fafbfd;
+}
+@media (hover: hover) {
+  .crm-pick-row:hover {
+    background: #fafbfd;
+  }
+}
+
+/* ---- The mic's level ------------------------------------------------------------------------------------------ */
+.crm-level {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12.5px;
+}
+.crm-level svg {
+  flex: none;
+}
+.crm-bars {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+}
+.crm-bars i {
+  display: inline-block;
+  width: 3px;
+  height: 5px;
+  margin-right: 3px;
+  border-radius: 2px;
+  background: #7bd389;
+}
+.crm-bars i.crm-q {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.crm-level.crm-light {
+  color: #5b6474;
+}
+.crm-level.crm-light .crm-bars i.crm-q {
+  background: #e1e5eb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crm-rb {
+    transition: none;
+  }
+  .crm-rb:active {
+    transform: none;
+  }
+}

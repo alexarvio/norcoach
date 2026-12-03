@@ -46,6 +46,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/clients", destination: "/admin/redesign/tabs" },
       { source: "/clients/:client(\\d+)", destination: "/admin/redesign/tabs?client=:client&tab=home" },
+      // A call's room (3 Dec, Alex: docs/calls-plan.md, phase 1a): the whole window, no rail. Before the tabs' rule, so
+      // nothing of a client's tabs is ever read for it.
+      { source: "/clients/:client(\\d+)/call/:meeting(\\d+)", destination: "/admin/redesign/call/:meeting?client=:client" },
       { source: `/clients/:client(\\d+)/:tab(${TABS})`, destination: "/admin/redesign/tabs?client=:client&tab=:tab" },
       { source: "/invoices/:id(\\d+)", destination: "/admin/redesign/invoices/:id" },
       { source: `/:view(${VIEWS})/:rest*`, destination: "/admin/redesign/:view/:rest*" },

@@ -47,6 +47,16 @@ export function clientTab(tab: string, clientId: number | string, rest = ""): st
   return `/clients/${clientId}/${CLIENT_TAB_SLUG[key]}${tail(rest)}`;
 }
 
+/** A call's room (3 Dec, Alex: docs/calls-plan.md, phase 1a): /clients/1/call/12, the lobby and the call in the whole
+ *  window. Not one of the client's tabs (clientScreenOf reads it as none), so the rail's frame leaves it alone. */
+export const callRoom = (clientId: number | string, meetingId: number | string) => `/clients/${clientId}/call/${meetingId}`;
+
+/** A call's room in an address: its client and its call; null for any other. */
+export function callRoomOf(pathname: string | null | undefined): { clientId: number; meetingId: number } | null {
+  const m = /^\/clients\/(\d+)\/call\/(\d+)\/?$/.exec(pathname ?? "");
+  return m ? { clientId: Number(m[1]), meetingId: Number(m[2]) } : null;
+}
+
 /** A view over every client: /feed, /settings. */
 export const adminView = (view: CoachView | (typeof OTHER_VIEWS)[number], rest = "") => `/${view}${rest}`;
 
@@ -84,6 +94,7 @@ export function pageKeyOf(pathname: string | null | undefined): string {
 export function isAdminPath(pathname: string): boolean {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return true;
   if (clientScreenOf(pathname)) return true;
+  if (callRoomOf(pathname)) return true;
   if (/^\/invoices\/\d+\/?$/.test(pathname)) return true;
   const first = /^\/([a-z-]+)/.exec(pathname)?.[1];
   return !!first && ((COACH_VIEWS as readonly string[]).includes(first) || (OTHER_VIEWS as readonly string[]).includes(first));
@@ -115,6 +126,12 @@ export function oldAdminAddress(pathname: string, search: string): string | null
   }
   // The invoice as it prints.
   if (first === "invoices") return withQuery(`/invoices/${more.join("/")}`);
+  // A call's room, its client moving into the path as a tab's does.
+  if (first === "call" && /^\d+$/.test(more[0] ?? "") && /^\d+$/.test(q.get("client") ?? "")) {
+    const client = q.get("client")!;
+    q.delete("client");
+    return withQuery(callRoom(client, more[0]));
+  }
   // Your profile is Settings' first section.
   if (first === "profile") return `${withQuery("/settings")}#profile`;
   return withQuery(`/${rest}`);

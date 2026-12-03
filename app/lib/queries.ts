@@ -27,6 +27,7 @@ import { inViewZone, viewZone } from "./viewZone";
 import { isTimezone, SERVER_TZ, zonedToUtc } from "./timezones";
 import { meetingTypeOf } from "./meetingTypes";
 import { callLink, isClientCall, takesClient } from "./calendarKinds";
+import { resetRoom, roomPlace } from "./callRoomReset";
 import { dayMonth } from "./dayMonth";
 import { clock, dayWords, monthWords } from "./clientDates";
 import { countryOf, invoicingFor } from "./countries";
@@ -7340,6 +7341,7 @@ export function moveMeetingSeriesFrom(
   const rows = [first, ...later];
   const weeks = [1, 2, 4].includes(move.repeatWeeks) ? move.repeatWeeks : 1;
   rows.forEach((m, i) => {
+    const was = roomPlace(m);
     m.date = addDaysIso(move.date, i * weeks * 7);
     m.time = move.time;
     if (move.tz) m.tz = move.tz;
@@ -7348,6 +7350,8 @@ export function moveMeetingSeriesFrom(
     if (i === 0 || (m.link ?? null) === oldLink) m.link = move.link || null;
     if (move.meetingType) Object.assign(m, { meeting_type: move.meetingType });
     if (i === 0 || m.topic === oldTopic) m.topic = move.topic;
+    // A call moved to another time starts its room afresh (lib/callRoomReset.ts).
+    if (roomPlace(m) !== was) resetRoom(m);
   });
   persist();
   return rows.map((m) => m.id);
@@ -7417,9 +7421,12 @@ export function updateCalendarEntry(coachId: number, id: number, v: CalendarEntr
   const c = cleanEntry(v);
   if (!row || !entryOk(c)) return;
   const clientId = entryClient(v, c);
+  const was = roomPlace(row);
   Object.assign(row, c, { client_id: clientId, coach_id: clientId == null ? coachId : null });
   const link = entryLink(v, c);
   if (link !== undefined) row.link = link;
+  // Moved to another time or client: its room starts afresh (lib/callRoomReset.ts).
+  if (roomPlace(row) !== was) resetRoom(row);
   persist();
 }
 
@@ -13402,7 +13409,10 @@ export function updateMeeting(
   const data = getData();
   const m = data.meetings.find((x) => x.id === id);
   if (!m) return;
+  const was = roomPlace(m);
   Object.assign(m, patch);
+  // A reschedule to another time starts the call's room afresh (lib/callRoomReset.ts); a note or a new length doesn't.
+  if (roomPlace(m) !== was) resetRoom(m);
   persist();
 }
 

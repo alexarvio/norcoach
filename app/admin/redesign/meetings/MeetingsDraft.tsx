@@ -30,6 +30,7 @@ import { useHoldWhile, useSaveQueue } from "../useSaveQueue";
 import { SaveStatus } from "../SaveStatus";
 import KindMark from "../KindMark";
 import { PopupTitle } from "../PopupWho";
+import { RoomJoin, type RowRoom } from "./RoomJoin";
 
 // The calmer Meetings tab, as a draft on real data, in the Training draft's
 // sheet. The next call with everything to prepare it, the calls after it,
@@ -81,6 +82,9 @@ export type DraftMeeting = {
   over?: boolean;
   /** Over within the week it stays owed (callToComplete): `To complete` in rust in Past calls, its Mark completed on the strip. */
   toComplete?: boolean;
+  /** A call with its own room (3 Dec, Alex: docs/calls-plan.md, phase 1a; rooms on for the client, a call with no link):
+      Join on its row in the link mark's place (RoomJoin). Absent: as before. */
+  room?: RowRoom;
 };
 type FocusSet = { text: string; done: boolean }[];
 export type DraftDot = { id?: number; date: string; time: string; durationMinutes: number; name: string; topic: string; mine: boolean; completed: boolean };
@@ -100,6 +104,9 @@ export type DraftMeetings = {
   /** To focus on (23 Oct, Alex; lib/focus.ts): the client's live list until the next call, with their ticks, and the call
       it came from; null, never set. */
   focus?: CoachFocus | null;
+  /** Rooms on for this client (3 Dec, Alex: docs/calls-plan.md, "The switch"): every new call is a room, so Add a link and
+      the schedule's link field are not offered. Absent: off, every call as before. */
+  rooms?: boolean;
 };
 
 /** As lib/focus.ts keeps them (a client file can't read it): three goals, 80 characters each. */
@@ -414,9 +421,13 @@ function MeetingsBoard({ clientId, firstName, plan }: MeetingsProps) {
   // The tile, the title (its time after it), the link, ⋯ (23 Oct, Alex: no length or how soon on the right).
   const aGrid = { gridTemplateColumns: "44px minmax(200px, 1fr) auto 32px", columnGap: 24 } as const;
   /** The call's link on its row: the link's mark, which joins the call (2 Nov, Alex: it shows there is a link; no URL on
-   *  the page, 25 Oct); none yet, nothing, Add a link being in ⋯ with Edit link (2 Nov, Alex: a pill on every row was too much). */
+   *  the page, 25 Oct); none yet, nothing, Add a link being in ⋯ with Edit link (2 Nov, Alex: a pill on every row was too much).
+   *  A call with its own room in its place (3 Dec, Alex: docs/boards/call-room-before-mockup.html): the room's mark until
+   *  it opens, then Join (and "Alex is in"). */
   const linkControl = (m: DraftMeeting) =>
-    m.link ? (
+    m.room && !m.link ? (
+      <RoomJoin clientId={clientId} firstName={firstName} m={{ id: m.id, date: m.date, time: m.time, tz: m.tz, durationMinutes: m.durationMinutes, status: m.status, room: m.room }} />
+    ) : m.link ? (
       <a className="rt-linkmark" href={m.link} target="_blank" rel="noopener noreferrer" title="Join call" aria-label="Join call">
         <LinkIcon />
       </a>
@@ -595,9 +606,13 @@ function MeetingsBoard({ clientId, firstName, plan }: MeetingsProps) {
               <DropdownMenuItem onSelect={() => setDlg({ kind: "schedule", date: m.date, reschedule: m })}>
                 <CalendarIcon /> Reschedule
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setDlg({ kind: "link", meetingId: m.id })}>
-                {m.link ? <PencilIcon /> : <PlusIcon />} {m.link ? "Edit link" : "Add a link"}
-              </DropdownMenuItem>
+              {/* Rooms on for the client (3 Dec, Alex: docs/calls-plan.md, "The switch"): every new call is a room, so no Add
+                  a link; a call booked with one keeps Edit link, where taking it off makes it a room. */}
+              {(!plan.rooms || m.link) && (
+                <DropdownMenuItem onSelect={() => setDlg({ kind: "link", meetingId: m.id })}>
+                  {m.link ? <PencilIcon /> : <PlusIcon />} {m.link ? "Edit link" : "Add a link"}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setDlg({ kind: "delete", meetingId: m.id })}>
                 <TrashIcon /> Delete
@@ -840,6 +855,7 @@ function MeetingsBoard({ clientId, firstName, plan }: MeetingsProps) {
             onDelete={dlg.reschedule ? () => setDlg({ kind: "delete", meetingId: dlg.reschedule!.id }) : undefined}
             initialTopic={dlg.topic ?? ""}
             lastLink={plan.lastLink}
+            rooms={!!plan.rooms}
             coachTz={plan.coachTz ?? null}
             dots={dots}
             today={today}
@@ -1266,7 +1282,7 @@ function MiniCalendar({ today, selected, dots, onPick, series = [], moving = nul
 
 /** Booking a call, or moving one: the day, a 24-hour time, how long, what about, the way in. The event pop-up's pattern
  *  (21 Oct): the kind as tiles, a clean line for the words, the month on the left with the fields on the right, Cancel and one black pill. */
-function ScheduleDialog({ date: initialDate, reschedule, rest = null, onDelete, initialTopic = "", lastLink, coachTz, dots, today, onSave }: { date: string; reschedule: DraftMeeting | null; /** Rescheduling a call of a series: how many of it come after this one, its rhythm in weeks, and whether it is the first still to come. */ rest?: { count: number; every: number; first: boolean } | null; /** Rescheduling: Delete in red words on the footer's left, asking first. */ onDelete?: () => void; initialTopic?: string; lastLink: string | null; coachTz: string | null; dots: DraftDot[]; today: string; onSave: (v: { date: string; time: string; tz: string; durationMinutes: number; topic: string; link: string | null; repeatWeeks: number; count: number; meetingType: MeetingTypeId; /** Rescheduling: this call alone, or it and the later ones of its series. */ scope: "one" | "rest" }) => void }) {
+function ScheduleDialog({ date: initialDate, reschedule, rest = null, onDelete, initialTopic = "", lastLink, rooms = false, coachTz, dots, today, onSave }: { date: string; reschedule: DraftMeeting | null; /** Rescheduling a call of a series: how many of it come after this one, its rhythm in weeks, and whether it is the first still to come. */ rest?: { count: number; every: number; first: boolean } | null; /** Rescheduling: Delete in red words on the footer's left, asking first. */ onDelete?: () => void; initialTopic?: string; lastLink: string | null; /** Rooms on for the client (3 Dec, Alex: docs/calls-plan.md): no link field, so every new call is a room; a call moved keeps the link it had. */ rooms?: boolean; coachTz: string | null; dots: DraftDot[]; today: string; onSave: (v: { date: string; time: string; tz: string; durationMinutes: number; topic: string; link: string | null; repeatWeeks: number; count: number; meetingType: MeetingTypeId; /** Rescheduling: this call alone, or it and the later ones of its series. */ scope: "one" | "rest" }) => void }) {
   const [date, setDate] = useState(reschedule?.date ?? initialDate);
   const [time, setTime] = useState(reschedule?.time ?? "");
   // The time is in the coach's own timezone unless they pick another; a
@@ -1479,17 +1495,19 @@ function ScheduleDialog({ date: initialDate, reschedule, rest = null, onDelete, 
               ))}
             </div>
           </div>
-          <label className="npd-field">
-            <span className="npd-label rt-label-row">
-              Meeting link
-              {lastLink && !link && (
-                <button type="button" className="npd-act" onClick={() => setLink(lastLink)}>
-                  Reuse last
-                </button>
-              )}
-            </span>
-            <input className="npd-line" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" />
-          </label>
+          {!rooms && (
+            <label className="npd-field">
+              <span className="npd-label rt-label-row">
+                Meeting link
+                {lastLink && !link && (
+                  <button type="button" className="npd-act" onClick={() => setLink(lastLink)}>
+                    Reuse last
+                  </button>
+                )}
+              </span>
+              <input className="npd-line" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" />
+            </label>
+          )}
           {/* The series said back at the column's foot, beside the month, its room kept on Once so nothing moves. */}
           {(!reschedule || rest) && (
             <div className={`rt-series${repeating && date ? "" : " off"}`} aria-live="polite" aria-hidden={!(repeating && date)}>

@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calls: in the call</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #141a24; --body: #3a4250; --sec: #5b6474; --muted: #8b93a1; --faint: #98A2B3; --line: #E1E5EB; --btn: #DCE1E8; --div: #EEF0F3; --page: #f4f7fc; --green: #2f7a3f; --rust: #b8471f; --red: #b42318; --blue: #2f6fd6; --body-blue: #2f5d8f; --dark: #1c1c1e; --stage: #2a2d33; --soft-rust: #f2a888; --tr: #3a3390; --nu: #1d7a70; --ls: #a08a5c; --fam: #7a3e8e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font-family: Archivo, system-ui, sans-serif; color: var(--ink); font-weight: 500; }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
+  .lead { color: var(--body); font-size: 15px; line-height: 1.55; margin: 0 0 12px; max-width: 900px; }
+  .steps { display: flex; gap: 8px; margin: 0 0 34px; }
+  .steps span { height: 30px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--muted); background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+  .steps span.on { background: var(--ink); color: #fff; box-shadow: none; }
+  .opt { margin: 0 0 60px; }
+  .pick { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; }
+  .opt h2 { font-size: 20px; font-weight: 600; margin: 4px 0 4px; }
+  .opt .what { color: var(--body); font-size: 14px; line-height: 1.55; margin: 0 0 18px; max-width: 920px; }
+  .state { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); font-weight: 600; margin: 0 0 10px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .why { font-size: 13px; color: var(--muted); margin-top: 14px; line-height: 1.5; max-width: 920px; }
+  .why b { color: var(--body); font-weight: 600; }
+  .sc { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--sec); }
+  .sc.ink { color: var(--ink); }
+  .bar { display: inline-block; width: 1px; height: .8em; background: currentColor; opacity: .45; margin: 0 7px; vertical-align: -1px; }
+  .tab { font-variant-numeric: tabular-nums; }
+  .z84 { zoom: .84; } .z85 { zoom: .85; } .z55 { zoom: .55; } .z42 { zoom: .42; } .z80 { zoom: .8; }
+
+  /* faces, dots */
+  .face { border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; font-weight: 600; color: var(--ink); flex: none; position: relative; }
+  .face.coach { background: #8a7b6c; color: #fff; box-shadow: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; flex: none; }
+  .due { width: 6px; height: 6px; border-radius: 50%; background: var(--rust); display: inline-block; flex: none; }
+  .pulse { animation: pulse 1.8s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(123,211,137,.55); } 100% { box-shadow: 0 0 0 7px rgba(123,211,137,0); } }
+  .pulse-b { animation: pulseb 1.8s ease-out infinite; }
+  @keyframes pulseb { 0% { box-shadow: 0 0 0 0 rgba(47,93,143,.45); } 100% { box-shadow: 0 0 0 7px rgba(47,93,143,0); } }
+  @media (prefers-reduced-motion: reduce) { .pulse, .pulse-b { animation: none !important; } }
+
+  /* the room */
+  .room { width: 1440px; height: 900px; background: var(--dark); position: relative; overflow: hidden; border-radius: 16px; box-shadow: 0 30px 60px -30px rgba(16,24,40,.45); flex: none; }
+  .room > .star { position: absolute; width: 520px; right: -170px; top: -60px; opacity: .06; }
+  .back { position: absolute; left: 22px; top: 0; height: 56px; display: flex; align-items: center; gap: 8px; color: rgba(255,255,255,.75); font-size: 14px; font-weight: 600; }
+  .timer { position: absolute; top: 12px; height: 32px; padding: 0 14px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); display: inline-flex; align-items: center; gap: 8px; color: #fff; font-size: 14px; font-weight: 600; transform: translateX(-50%); white-space: nowrap; }
+  .timer .left { color: rgba(255,255,255,.6); font-size: 13px; font-weight: 500; }
+  .timer .left.late { color: var(--soft-rust); font-weight: 600; }
+  .timer .bar { opacity: .3; margin: 0 2px; }
+  .tabs { display: flex; gap: 2px; align-items: center; }
+  .tabs span { height: 32px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; color: rgba(255,255,255,.82); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .tabs span.on { background: #fff; color: var(--ink); }
+  .tabs .due { background: var(--soft-rust); }
+  .room > .tabs { position: absolute; top: 12px; left: 968px; }
+  .vid { position: absolute; background: var(--stage); border-radius: 20px; overflow: hidden; }
+  .vid svg.sil { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); }
+  .glass { position: absolute; left: 12px; top: 12px; height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(0,0,0,.35); color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .ctrls { position: absolute; top: 812px; display: flex; align-items: center; gap: 12px; transform: translateX(-50%); }
+  .rb { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--ink); position: relative; flex: none; }
+  .rb.off { background: rgba(20,22,26,.55); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35); }
+  .rb.act { background: rgba(255,255,255,.14); color: #fff; }
+  .rb .dd { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: #2c2f35; color: #fff; display: grid; place-items: center; font-size: 9px; box-shadow: 0 0 0 2px var(--dark); }
+  .end { height: 48px; width: 96px; border-radius: 999px; background: var(--red); color: #fff; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-left: 12px; }
+  .room > .pn { position: absolute; left: 968px; top: 64px; }
+
+  /* the panel */
+  .pn { width: 460px; height: 824px; background: #fff; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  .pn.tall { height: auto; overflow: visible; }
+  .pn-head { padding: 20px 20px 0; flex: none; }
+  .pn-title { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; min-height: 32px; white-space: nowrap; }
+  .pn-back { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .pn-fact { font-size: 13px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; justify-content: space-between; }
+  .pn-body { flex: 1; overflow: hidden; padding: 16px 20px 8px; position: relative; }
+  .pn.tall .pn-body { overflow: visible; }
+  .pn-foot { flex: none; padding: 12px 20px 18px; }
+  .pn-foot .txt { font-size: 15px; color: var(--body); line-height: 1.45; border-bottom: 1px solid #C9CFD8; padding: 6px 0 6px; margin-top: 6px; }
+  .pn-foot .txt.empty { height: 34px; }
+  .st { font-size: 13px; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+  .st.in { color: var(--green); font-weight: 600; }
+  .stag { height: 20px; padding: 0 7px; border-radius: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; display: inline-flex; align-items: center; color: var(--green); background: rgba(47,122,63,.12); }
+  .wkn { display: inline-flex; align-items: center; gap: 2px; color: var(--ink); font-weight: 600; font-size: 13px; }
+  .wkn i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; color: var(--sec); }
+  .blk { margin-bottom: 22px; }
+  .blk > .sc { display: block; margin-bottom: 8px; }
+
+  /* recap */
+  .who { display: flex; align-items: center; gap: 12px; }
+  .who .nm { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
+  .who .ff { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .prep { font-size: 14px; color: var(--body); line-height: 1.5; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  .fl13 { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .cons { display: grid; grid-template-columns: 18px 1fr; gap: 6px 8px; align-items: center; }
+  .cons .sq { display: flex; gap: 3px; }
+  .cons .sq i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; box-shadow: inset 0 0 0 1px #E8EBF0; }
+  .ph { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; margin-bottom: 14px; }
+  .ph .t { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .ph .n { font-size: 15px; font-weight: 600; margin-top: 2px; }
+  .ph .w { font-size: 12.5px; color: var(--muted); text-align: right; }
+  .ph .line { grid-column: 1 / -1; height: 2px; background: #EEF0F3; border-radius: 2px; margin-top: 6px; position: relative; }
+  .ph .line b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+  .ph .fig { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+  .wt { display: flex; align-items: flex-start; justify-content: space-between; }
+  .wt .big { font-size: 28px; font-weight: 300; line-height: 1.1; }
+  .wt .big small { font-size: 14px; color: var(--muted); font-weight: 500; }
+  .wt .ch { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .cap3 { display: inline-flex; height: 28px; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--btn); background: #fff; }
+  .cap3 span { padding: 0 9px; display: grid; place-items: center; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--sec); }
+  .cap3 span.on { background: var(--ink); color: #fff; }
+  .cap { display: inline-flex; height: 36px; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--btn); background: #fff; }
+  .cap span { padding: 0 13px; display: grid; place-items: center; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--sec); }
+  .cap span.on { background: var(--ink); color: #fff; }
+  .pill-w { height: 28px; padding: 0 11px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--btn); font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; color: var(--ink); white-space: nowrap; }
+  .goalroom { height: 18px; font-size: 12.5px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+  .lift { display: grid; grid-template-columns: 1fr 72px 56px; height: 26px; align-items: center; font-size: 13.5px; font-weight: 600; }
+  .lift .k { text-align: right; display: inline-flex; justify-content: flex-end; align-items: center; gap: 4px; }
+  .lift .c { text-align: right; font-size: 12.5px; }
+  .up { color: var(--green); } .down { color: var(--red); } .zero { color: var(--muted); }
+  .miss { color: var(--rust); }
+  .quote { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: flex-start; margin-top: 4px; line-height: 1.45; }
+  .figs { display: grid; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
+  .figs div { padding: 10px 12px; border-right: 1px solid var(--div); }
+  .figs div:last-child { border-right: 0; }
+  .figs small { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--sec); font-weight: 600; white-space: nowrap; }
+  .figs b { display: block; font-size: 17px; font-weight: 600; margin-top: 3px; white-space: nowrap; }
+  .figs b em { font-style: normal; font-size: 12px; color: var(--muted); font-weight: 500; }
+  .tc { display: grid; grid-template-columns: 44px 18px 1fr; align-items: center; column-gap: 8px; height: 34px; font-size: 14px; font-weight: 600; }
+  .tc .tm { font-size: 13.5px; font-weight: 500; color: var(--body); }
+  .tc .x { display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; }
+  .tc .x s { color: var(--faint); font-weight: 500; }
+  .tc .x .g { color: var(--muted); font-weight: 500; }
+
+  /* training */
+  .ses { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); margin-bottom: 8px; background: #fff; }
+  .ses-row { height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 14px; }
+  .ses-row .n { font-size: 15px; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .ses-row .f { font-size: 12.5px; color: var(--muted); white-space: nowrap; flex: 1; overflow: hidden; }
+  .chev { color: var(--muted); font-size: 12px; display: inline-block; }
+  .chev.dn { transform: rotate(90deg); }
+  .ring { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 8.5px; font-weight: 600; flex: none; }
+  .ring.pb { box-shadow: inset 0 0 0 1.5px var(--green); color: var(--green); }
+  .ring.pen { box-shadow: inset 0 0 0 1.5px var(--tr); color: var(--tr); }
+  .ring.plus { box-shadow: inset 0 0 0 1.5px var(--green); color: var(--green); }
+  .sp { height: 24px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); flex: none; min-width: 86px; }
+  .sp.done { color: var(--green); box-shadow: inset 0 0 0 1px rgba(47,122,63,.35); }
+  .ex-h, .ex-r { display: grid; grid-template-columns: 1fr 34px 62px 56px 66px 22px; align-items: center; column-gap: 4px; padding: 0 12px 0 14px; }
+  .ex-h { height: 26px; }
+  .ex-h span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--sec); font-weight: 600; text-align: right; }
+  .ex-r { height: 44px; border-top: 1px solid var(--div); font-size: 14px; font-weight: 600; }
+  .ex-r > span { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ex-r > span:first-child { text-align: left; overflow: hidden; text-overflow: ellipsis; }
+  .ex-h span.tc5 { text-align: center; }
+  .ex-r .c { justify-self: center; display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 8px; font-size: 12.5px; font-weight: 600; }
+  .ex-r .c.up { background: #dff3ea; color: #1b7a4b; }
+  .ex-r .c.down { background: #fdf3ee; color: #b8471f; }
+  .ex-r .c.same { background: #eceff3; color: #5b6474; }
+  .ex-r .c.none { color: #98a2b3; font-weight: 500; }
+  .kgf { position: relative; }
+  .kgf svg { position: absolute; left: 100%; top: 50%; translate: 2px -50%; color: var(--green); }
+  .sets { display: flex; gap: 6px; padding: 0 12px 10px 14px; flex-wrap: wrap; }
+  .set { padding: 3px 8px; border-radius: 7px; background: #eceff3; font-size: 12px; font-weight: 600; color: #313851; font-variant-numeric: tabular-nums; }
+  .set.up { background: #dff3ea; color: #1b7a4b; }
+  .set.down { background: #fdf3ee; color: #b8471f; }
+  .cnote { margin: 0 12px 10px 14px; padding: 10px 0 2px; font-size: 13.5px; color: var(--body); display: flex; gap: 8px; align-items: flex-start; }
+  .cnote em { font-style: normal; color: var(--muted); }
+  .ex-r .more { color: var(--faint); font-size: 13px; text-align: center; }
+  .ex-r.new { opacity: .5; }
+  .ex-r.lit { background: rgba(20,26,36,.05); border-radius: 12px; }
+  .addbar { margin: 10px 12px 12px 14px; height: 40px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--ink); display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 14px; font-weight: 500; position: relative; }
+  .addbar .caret { width: 1.5px; height: 18px; background: var(--ink); display: inline-block; margin-left: -6px; }
+  .addbar .cv { margin-left: auto; color: var(--muted); font-size: 11px; }
+  .float { position: absolute; left: 0; right: 0; top: 46px; background: #fff; border-radius: 10px; padding: 5px; box-shadow: 0 12px 28px rgba(20,30,50,.16); z-index: 4; }
+  .float div { height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-radius: 7px; font-size: 13.5px; font-weight: 600; }
+  .float div span { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+  .float div.on { background: #fafbfd; }
+  .float .foot { border-top: 1px solid var(--div); margin-top: 4px; padding-top: 4px; height: auto; display: block; }
+  .float .foot div { color: var(--sec); }
+  .apl { display: grid; grid-template-columns: 22px 1fr auto; column-gap: 10px; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600; }
+  .apl .v { font-size: 13px; font-weight: 600; color: var(--tr); white-space: nowrap; }
+  .apl .v s { color: var(--faint); font-weight: 500; margin-right: 6px; }
+  .apl .v.g { color: var(--muted); font-weight: 500; }
+  .pfoot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 14px 0 0; }
+  .words { font-size: 13px; font-weight: 600; color: var(--sec); padding: 0 10px; height: 32px; display: inline-flex; align-items: center; }
+  .words.red { color: var(--red); }
+  .inkp { height: 36px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; white-space: nowrap; }
+  .inkp.s { height: 30px; padding: 0 13px; font-size: 13px; }
+
+  /* nutrition */
+  .tick { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--body); }
+  .tick i { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--btn); display: inline-block; }
+  .tg { display: grid; grid-template-columns: 112px 1fr; gap: 18px; align-items: center; margin: 16px 0 6px; }
+  .mac { display: grid; grid-template-columns: 66px 1fr auto; align-items: center; height: 40px; }
+  .mac .l { font-size: 13px; font-weight: 600; color: var(--sec); }
+  .mac .v { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; display: inline-flex; align-items: baseline; gap: 4px; }
+  .mac .v small { font-size: 13px; color: var(--muted); }
+  .mac .v.armed { border-bottom: 1.5px solid var(--ink); padding-bottom: 1px; width: 74px; }
+  .mac .a { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .note-ed { font-size: 15px; color: var(--ink); line-height: 1.45; border-bottom: 1px solid var(--ink); padding: 6px 0; }
+
+  /* focus */
+  .fg { display: grid; grid-template-columns: 18px 1fr; align-items: center; padding: 4px 0; }
+  .fg i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); display: block; }
+  .fg span { font-size: 15px; font-weight: 500; border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .fg.old i { background: #C9CFD8; }
+  .fg.old span { color: var(--faint); border-bottom: 0; padding: 5px 0; }
+
+  /* timeline */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .ti { height: 56px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--sec); }
+  .ti.on { background: var(--ink); color: #fff; box-shadow: none; }
+  .ti.on svg { color: #fff !important; }
+  .cl-line { font-size: 15px; font-weight: 500; border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .lbl { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; margin: 16px 0 4px; display: block; }
+  .dbx { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .db { height: 40px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; padding: 0 12px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .db.armed { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .mr { margin-top: 12px; }
+  .mr .mh { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .mr .mh i { font-style: normal; color: var(--sec); width: 28px; text-align: center; }
+  .mr .g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; }
+  .mr .g span { height: 30px; display: grid; place-items: center; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--body); position: relative; }
+  .mr .g span.h { font-size: 9.5px; letter-spacing: .12em; color: var(--faint); font-weight: 600; height: 20px; }
+  .mr .g span.o { color: #C9CFD8; }
+  .mr .g span.band { background: rgba(122,62,142,.10); }
+  .mr .g span.rng { background: var(--fam); color: #fff; font-weight: 600; }
+  .mr .g span.s { border-radius: 8px 0 0 8px; } .mr .g span.e { border-radius: 0 8px 8px 0; }
+  .mr .g span.today::after { content: ""; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); z-index: 0; }
+  .mr .g span.today b { position: relative; z-index: 1; color: #fff; font-weight: 600; }
+  .evrow { display: grid; grid-template-columns: 34px 22px 1fr 22px; column-gap: 10px; align-items: center; height: 56px; border-top: 1px solid var(--div); }
+  .evrow:first-child { border-top: 0; }
+  .evrow .dt { text-align: center; }
+  .evrow .dt small { display: block; font-size: 9.5px; letter-spacing: .14em; color: var(--sec); font-weight: 600; }
+  .evrow .dt b { font-size: 22px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+  .evrow .t b { display: block; font-size: 15px; font-weight: 600; }
+  .evrow .t span { font-size: 12.5px; color: var(--muted); }
+
+  /* crops: the panel on its dark, its tabs over it */
+  .crop { background: var(--dark); border-radius: 16px; padding: 12px 12px 12px; flex: none; position: relative; overflow: hidden; }
+  .crop .tabs { margin: 0 0 12px; }
+  .crop > .star { position: absolute; width: 360px; right: -130px; top: -50px; opacity: .06; }
+
+  /* phones */
+  .phone { width: 350px; height: 660px; border-radius: 44px; background: #0e1116; padding: 9px; flex: none; }
+  .scr { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; position: relative; background: #F5F5F5; }
+  .sb { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 600; color: #fff; position: relative; z-index: 3; }
+  .pcall { background: var(--dark); height: 100%; position: relative; }
+  .pcall .bigvid { position: absolute; inset: 0; background: #33363c; }
+  .pcall .bigvid svg { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 74%; }
+  .gr { position: absolute; width: 36px; height: 36px; border-radius: 50%; background: rgba(20,22,26,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); color: #fff; display: grid; place-items: center; z-index: 3; font-size: 14px; }
+  .selfv { position: absolute; width: 92px; height: 124px; border-radius: 14px; background: #3a3d44; overflow: hidden; z-index: 3; box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+  .selfv svg { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 78%; }
+  .ptimer { position: absolute; left: 0; right: 0; bottom: 118px; text-align: center; color: #fff; font-size: 13px; font-weight: 600; z-index: 3; }
+  .pctl { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; gap: 18px; z-index: 3; }
+  .pctl .rb { width: 56px; height: 56px; }
+  .pctl .rb.leave { background: var(--rust); color: #fff; }
+  .chg { position: absolute; left: 12px; right: 12px; top: 50px; height: 64px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); z-index: 4; display: flex; align-items: center; gap: 12px; padding: 0 14px; }
+  .chg .t { flex: 1; min-width: 0; }
+  .chg .t b { display: block; font-size: 14px; font-weight: 600; }
+  .chg .t span { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .chg .v { font-size: 13px; font-weight: 600; }
+  .gpill { position: absolute; height: 36px; padding: 0 12px; border-radius: 999px; background: rgba(20,22,26,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; z-index: 3; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 28px 28px 0 0; padding: 22px 20px 30px; z-index: 5; }
+  .sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: #D7DCE3; margin: -10px auto 16px; }
+  .prow { display: grid; grid-template-columns: 26px 1fr 14px; column-gap: 12px; align-items: center; padding: 11px 0; }
+  .prow b { display: block; font-size: 16px; font-weight: 500; color: var(--ink); }
+  .prow span { font-size: 13px; color: var(--muted); }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 4; }
+  /* client nutrition lit */
+  .nban { height: 214px; background: #3c5a54; position: relative; padding: 0 20px; overflow: hidden; }
+  .nban .eb { font-size: 11px; letter-spacing: .18em; color: rgba(255,255,255,.8); font-weight: 600; margin-top: 30px; }
+  .nban .tt { font-size: 26px; color: #fff; font-weight: 600; margin-top: 4px; }
+  .nban .dy { font-size: 13px; color: rgba(255,255,255,.75); margin-top: 2px; }
+  .nban .uls { position: absolute; left: 20px; right: 20px; bottom: 12px; display: flex; gap: 22px; color: rgba(255,255,255,.7); font-size: 13px; font-weight: 600; }
+  .nban .uls span.on { color: #fff; border-bottom: 2px solid #fff; padding-bottom: 5px; }
+  .nring { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; padding: 18px 20px 6px; }
+  .nm { display: grid; grid-template-columns: 1fr auto; font-size: 13px; padding: 5px 0; }
+  .nm .l { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #98A2B3; font-weight: 600; }
+  .nm b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .lit { background: rgba(20,26,36,.06); border-radius: 12px; }
+  .says { display: flex; gap: 10px; padding: 10px 20px; align-items: flex-start; }
+  .says .lb { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #98A2B3; font-weight: 600; }
+  .says .w { font-size: 15px; color: var(--ink); margin-top: 2px; line-height: 1.4; }
+  .mini { position: absolute; right: 12px; top: 50px; width: 104px; height: 138px; border-radius: 16px; background: #33363c; overflow: hidden; z-index: 6; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+  .mini svg { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 80%; }
+
+  /* the admin with the small player */
+  .adm { width: 1100px; height: 700px; background: var(--page); border-radius: 16px; position: relative; overflow: hidden; display: flex; box-shadow: 0 0 0 1px var(--line); flex: none; }
+  .adm .rl { width: 264px; background: var(--dark); position: relative; flex: none; }
+  .adm .rl .rp { position: absolute; left: 0; right: 0; bottom: 0; top: 430px; background: #fff; border-radius: 20px 20px 0 0; }
+  .adm .pg { flex: 1; padding: 28px 90px 0 32px; }
+  .skel { height: 14px; border-radius: 7px; background: #e6eaf0; margin-bottom: 12px; }
+  .skc { height: 70px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); margin-bottom: 10px; }
+  .edgetabs { position: absolute; right: 0; top: 180px; display: flex; flex-direction: column; gap: 8px; }
+  .edgetabs i { width: 44px; height: 54px; border-radius: 12px 0 0 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); display: block; }
+  .player { position: absolute; right: 72px; bottom: 20px; width: 300px; border-radius: 16px; overflow: hidden; background: var(--dark); box-shadow: 0 16px 36px rgba(16,24,40,.28); }
+  .player .pv { height: 375px; background: #33363c; position: relative; }
+  .player .pv svg { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 78%; }
+  .player .pb { height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; color: #fff; font-size: 13px; font-weight: 600; }
+  .player .pb .r { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+  .callstrip { border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); padding: 10px 10px 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .callstrip b { display: block; color: #fff; font-size: 13.5px; font-weight: 600; }
+  .callstrip .f { color: #7bd389; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .join-w { height: 30px; padding: 0 14px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; flex: none; margin-left: auto; }
+
+  /* option B schematic */
+  .schem { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 10px; background: var(--dark); border-radius: 16px; padding: 12px; height: 300px; max-width: 760px; }
+  .schem div { border-radius: 12px; padding: 14px; font-size: 13px; line-height: 1.45; }
+  .schem .p { background: #fff; color: var(--body); }
+  .schem .s { background: #fff; box-shadow: inset 0 0 0 2px var(--blue); color: var(--body); }
+  .schem .v { background: var(--stage); color: rgba(255,255,255,.75); }
+  .schem b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+  .schem .v b { color: #fff; }
+  .browser { border-radius: 14px; overflow: hidden; background: #e9ecf1; box-shadow: 0 30px 60px -30px rgba(16,24,40,.4); flex: none; }
+  .bchrome { height: 38px; display: flex; align-items: center; gap: 7px; padding: 0 14px; }
+  .bchrome i { width: 11px; height: 11px; border-radius: 50%; background: #cfd4dc; display: block; }
+  .bchrome .url { margin-left: 14px; height: 24px; flex: 1; max-width: 420px; border-radius: 8px; background: #fff; font-size: 12.5px; color: var(--sec); display: flex; align-items: center; padding: 0 10px; }
+  .settle { background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); padding: 6px 22px; max-width: 980px; }
+  .settle div { padding: 14px 0; font-size: 14px; color: var(--body); line-height: 1.5; }
+  .settle div + div { border-top: 1px solid var(--div); }
+  .settle b { color: var(--ink); font-weight: 600; }
+  .endask { background: var(--dark); border-radius: 16px; height: 80px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 24px; width: 560px; }
+  .endask .q { color: #fff; font-size: 13px; font-weight: 600; margin-right: 6px; }
+  .endask .c { color: rgba(255,255,255,.7); font-size: 13px; font-weight: 600; padding: 0 8px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="star" viewBox="197.07 200.13 640.9 614.88"><path d="M829.97,514.19L593.43,553.12L561.88,484.19Z"/><path d="M447.37,447.42L407.36,208.13L523.47,456.35Z"/><path d="M205.07,514.47L475.5,554.53A11.63,11.63 0 0 1 484.17,560.78L609.01,807.01L533.83,482.9Z"/></symbol>
+  <symbol id="vid" viewBox="0 0 24 24"><path d="M3 7h12v10H3zM15 10.5l6-3.5v10l-6-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></g></symbol>
+  <symbol id="micoff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/></g></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 13.5v-6M9.5 10l2.5-2.5 2.5 2.5"/></g></symbol>
+  <symbol id="side" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M14.5 4.5v15"/></g></symbol>
+  <symbol id="hang" viewBox="0 0 24 24"><path d="M3.5 14.5c4.7-4.2 12.3-4.2 17 0l-1.8 2.6-3.6-1.4v-2.4a9.8 9.8 0 0 0-6.2 0v2.4l-3.6 1.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="flip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><path d="M9 13.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2M14.2 10v1.5h-1.5M9.8 16v-1.5h1.5"/></g></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 18.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="db" viewBox="0 0 24 24"><path d="M2.5 9h.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-.5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM6 6h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM8 12h8M17 6h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM21 9h.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H21a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="apple" viewBox="0 0 24 24"><path d="M15.5 8.5c2.8 0 4.5 2.4 4.5 5.5 0 4-2.7 7.5-5.5 7.5-1 0-1.5-.5-2.5-.5s-1.5.5-2.5.5c-2.8 0-5.5-3.5-5.5-7.5 0-3.1 1.9-5.5 4.7-5.5 1.3 0 2.1.6 3.3.6s1.9-.6 3.5-.6ZM12 8.5V6a2.2 2.2 0 0 1 2-2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="fam" viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17.5 14.2c2 .6 3.5 2.9 3.5 5.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="trip" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="health" viewBox="0 0 24 24"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="work" viewBox="0 0 24 24"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="supp" viewBox="0 0 24 24"><path d="M10.5 20.5l10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7zM8.5 8.5l7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="sport" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6c2.4 2.4 3.4 4.4 3.4 6.4s-1 4-3.4 6.4M18.4 5.6C16 8 15 10 15 12s1 4 3.4 6.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="other" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2"/></g></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.5M4.5 12h.5M4.5 17.5h.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h16M14.5 5.5l3 3L9.5 16.5l-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="upa" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="srch" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></g></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="silL" viewBox="0 0 200 180"><circle cx="100" cy="62" r="38" fill="#4a4e56"/><path d="M18 180c4-46 40-72 82-72s78 26 82 72z" fill="#4a4e56"/></symbol>
+  <symbol id="silP" viewBox="0 0 200 330"><circle cx="100" cy="120" r="46" fill="#4a4e56"/><path d="M8 330c2-90 40-150 92-150s90 60 92 150z" fill="#4a4e56"/></symbol>
+</svg>
+
+<div class="wrap">
+  <h1>Calls in Norcoach</h1>
+  <p class="lead">In the call, Alex stays big on the dark and Finlay's tools sit in one paper panel on the right: five tabs, <b style="font-weight:600">Alex</b> (the recap), <b style="font-weight:600">Training</b>, <b style="font-weight:600">Nutrition</b>, <b style="font-weight:600">To focus on</b> and <b style="font-weight:600">Timeline</b>. Each one is the admin's own tab in a narrow frame, so a change is made in place, as on the tab, and saves itself. Meeting notes sit at the panel's foot under every tab. Every change saves as it is made, but Alex is told nothing during the call: his phone shows only the call, and what changed comes to him after it, as a recap from Finlay (board 3). Everything here is sample data for one call, Monthly check-in, 18:00 – 18:30.</p>
+  <div class="steps"><span>1 Before the call</span><span class="on">2 In the call</span><span>3 After the call</span></div>
+
+  <!-- 1 THE ROOM -->
+  <section class="opt">
+    <div class="pick">The coach</div>
+    <h2>The room: Alex big, the panel on the right</h2>
+    <p class="what">Join widens the lobby's card into the panel, which covers the faint star; shut, the star shows again where the lobby had it. On top: ‹ Alex Arvio (back to where Finlay was; the call goes small, below), the call's clock with the time left, and the panel's tabs drawn as the rail's views. Alex is on his phone, so his video is portrait and never cropped; a laptop client is landscape and fills the stage. Finlay's own camera sits beside Alex, never over his face. Under them: mic, camera, share screen, the panel, then End. The panel opens on Alex: who he is, the prep, how the weeks since the last call went, his phases and his weight. Nothing in the panel is ever shown to Alex.</p>
+    <div class="state">18:04 | 4 minutes in, panel on Alex</div>
+    <div class="z84">
+    <div class="room">
+      <div class="back">‹ <span>Alex Arvio</span></div>
+      <div class="timer" style="left:484px"><span class="dot pulse"></span><span class="tab">4:10</span><span class="bar"></span><span class="left">25 min left</span></div>
+      <div class="tabs"><span class="on">Alex</span><span>Training <i class="due"></i></span><span>Nutrition</span><span>To focus on</span><span>Timeline</span></div>
+      <div class="vid" style="left:278px;top:64px;width:412px;height:732px">
+        <svg class="sil" viewBox="0 0 200 330" style="width:380px"><use href="#silP"/></svg>
+        <span class="glass">Alex</span>
+      </div>
+      <div class="vid" style="left:744px;top:688px;width:192px;height:108px;border-radius:14px;background:#3a3d44">
+        <svg class="sil" viewBox="0 0 200 180" style="height:92%"><use href="#silL"/></svg>
+      </div>
+      <div class="ctrls" style="left:484px">
+        <span class="rb"><svg width="20" height="20"><use href="#mic"/></svg><span class="dd">⌄</span></span>
+        <span class="rb"><svg width="20" height="20"><use href="#vid"/></svg><span class="dd">⌄</span></span>
+        <span class="rb off"><svg width="20" height="20"><use href="#share"/></svg></span>
+        <span class="rb"><svg width="20" height="20"><use href="#side"/></svg></span>
+        <span class="end"><svg width="18" height="18"><use href="#hang"/></svg>End</span>
+      </div>
+      <div class="pn">
+        <div class="pn-head">
+          <div class="who">
+            <div class="face" style="width:44px;height:44px;font-size:17px">A</div>
+            <div><div class="nm">Alex Arvio <span class="st">✓ All changes saved</span></div><div class="ff">27<span class="bar"></span>182 cm<span class="bar"></span>Client since 3/3</div></div>
+          </div>
+        </div>
+        <div class="pn-body">
+          <div class="blk"><span class="sc">Prep notes</span><div class="prep">Squat stalled 3 weeks at 100. Ask about sleep since the new job. Calories: talk about the cut after Christmas.</div></div>
+          <div class="blk"><span class="sc">Since 4/11</span>
+            <div class="fl13">13 of 16 sessions<span class="bar"></span>24 check-ins<span class="bar"></span>22 food days<span class="bar"></span>−0.4 kg</div>
+            <div class="cons" data-cons></div>
+          </div>
+          <div class="blk"><span class="sc">Phases</span>
+            <div class="ph"><div><div class="t" style="color:var(--ls)"><svg width="13" height="13"><use href="#heart"/></svg>Lifestyle</div><div class="n">Better sleep</div></div><div class="w">Week 3 of 6</div><div class="line"><b style="width:42%;background:var(--ls)"></b></div><div class="fig">15 of 17 days checked in</div></div>
+            <div class="ph"><div><div class="t" style="color:var(--tr)"><svg width="13" height="13"><use href="#db"/></svg>Training</div><div class="n">Strength block 2</div></div><div class="w">Week 4 of 6</div><div class="line"><b style="width:58%;background:var(--tr)"></b></div><div class="fig">2 of 4 sessions this week</div></div>
+            <div class="ph"><div><div class="t" style="color:var(--nu)"><svg width="13" height="13"><use href="#apple"/></svg>Nutrition</div><div class="n">Maintenance</div></div><div class="w">Week 6 of 8</div><div class="line"><b style="width:70%;background:var(--nu)"></b></div><div class="fig">2,730 kcal<span class="bar"></span>P 180<span class="bar"></span>C 300<span class="bar"></span>F 90</div></div>
+          </div>
+          <div class="blk"><span class="sc">Weight</span>
+            <div class="wt"><div><div class="big tab">84.6 <small>kg</small></div><div class="ch">−0.4 kg<span class="bar"></span>−0.5%</div></div><div style="display:flex;gap:8px;align-items:center"><span class="pill-w">+ Goal</span><span class="cap"><span>7d</span><span>30d</span><span class="on">Phase</span></span></div></div>
+            <div class="goalroom" style="visibility:hidden">room kept for the goal</div>
+            <svg width="420" height="84" viewBox="0 0 420 84" data-weight></svg>
+          </div>
+          <div class="blk"><span class="sc">Training<span class="bar"></span>30 days</span>
+            <div style="font-size:14px;font-weight:600;margin-bottom:6px">13 of 16 sessions <span style="color:var(--muted);font-weight:500"><span class="bar"></span>2 PBs</span></div>
+            <div class="lift"><span>Back Squat</span><span class="k miss">100 kg <i class="due"></i></span><span class="c down">−1.2%</span></div>
+            <div class="lift"><span>Bench Press</span><span class="k"><span class="kgf">82.5 kg<svg width="12" height="12"><use href="#upa"/></svg></span></span><span class="c up">+3.1%</span></div>
+            <div class="lift"><span>Romanian Deadlift</span><span class="k">90 kg</span><span class="c up">+4.1%</span></div>
+          </div>
+        </div>
+        <div class="pn-foot"><span class="sc ink">Meeting notes</span><div class="txt">Sleep 6 h since the new job, in bed 23:30, up 6:30.</div></div>
+      </div>
+    </div>
+    </div>
+    <div class="row" style="margin-top:22px;align-items:center">
+      <div>
+        <div class="state">End asks in place, never on one click</div>
+        <div class="endask"><span class="q">End the call?</span><span class="c">Cancel</span><span class="end" style="margin:0">End</span></div>
+      </div>
+      <p class="why" style="max-width:560px;margin:18px 0 0"><b>The controls.</b> Mic and camera are white while on and dark glass, slashed, while off, as in the lobby; each has a small ⌄ to switch the device. The panel button shuts the panel and gives Alex the window. End is the one red thing on the screen and asks first; it ends the call for both and opens board 3. Esc never ends a call, and never shuts the panel either (an Esc in a field mid-call must not lose anything). The clock turns soft rust 5 minutes from the end and reads <b>Over by 2 min</b> after it; nothing ends by itself.</p>
+    </div>
+  </section>
+
+  <!-- 1b THE ALEX TAB WHOLE -->
+  <section class="opt">
+    <div class="pick">The coach</div>
+    <h2>The Alex tab, all of it</h2>
+    <p class="what">The recap is read, not edited: each block is a way in. A phase opens its tab, a lift opens Training on its row, + Goal opens the weight goal on the Timeline tab. Only the prep notes are typed here. Once something changes in the call it is listed at the top under <b style="font-weight:600">This call</b>, each with its time, old figure struck and the new in its track's colour; a click lands on it in its tab. Alex's recap after the call is built from that list (board 3). Shown here near the end of the call, scrolled whole.</p>
+    <div class="row">
+      <div class="crop z85">
+        <div class="tabs"><span class="on">Alex</span><span>Training</span><span>Nutrition</span><span>To focus on</span><span>Timeline</span></div>
+        <div class="pn tall">
+          <div class="pn-head">
+            <div class="who">
+              <div class="face" style="width:44px;height:44px;font-size:17px">A</div>
+              <div><div class="nm">Alex Arvio <span class="st">✓ All changes saved</span></div><div class="ff">27<span class="bar"></span>182 cm<span class="bar"></span>Client since 3/3</div></div>
+            </div>
+          </div>
+          <div class="pn-body">
+            <div class="blk"><span class="sc ink">This call</span>
+              <div class="tc"><span class="tm tab">18:07</span><span style="color:var(--tr)"><svg width="14" height="14"><use href="#db"/></svg></span><span class="x">Back Squat <s>100</s><span style="color:var(--tr)">95 kg</span></span></div>
+              <div class="tc"><span class="tm tab">18:09</span><span style="color:var(--green)"><svg width="14" height="14"><use href="#plus"/></svg></span><span class="x">Pause Squat <span class="g">2 × 5<span class="bar"></span>80 kg</span></span></div>
+              <div class="tc"><span class="tm tab">18:12</span><span style="color:var(--nu)"><svg width="14" height="14"><use href="#apple"/></svg></span><span class="x">Carbs, training days <s>300</s><span style="color:var(--nu)">260 g</span></span></div>
+              <div class="tc"><span class="tm tab">18:21</span><span style="color:var(--blue)"><svg width="14" height="14"><use href="#list"/></svg></span><span class="x">To focus on <span class="g">3 goals</span></span></div>
+              <div class="tc"><span class="tm tab">18:24</span><span style="color:var(--fam)"><svg width="14" height="14"><use href="#fam"/></svg></span><span class="x">Christmas with family <span class="g">24/12 – 27/12</span></span></div>
+            </div>
+            <div class="blk"><span class="sc">Prep notes</span><div class="prep">Squat stalled 3 weeks at 100. Ask about sleep since the new job. Calories: talk about the cut after Christmas.</div></div>
+            <div class="blk"><span class="sc">Since 4/11</span>
+              <div class="fl13">13 of 16 sessions<span class="bar"></span>24 check-ins<span class="bar"></span>22 food days<span class="bar"></span>−0.4 kg</div>
+              <div class="cons" data-cons></div>
+            </div>
+            <div class="blk"><span class="sc">Phases</span>
+              <div class="ph"><div><div class="t" style="color:var(--ls)"><svg width="13" height="13"><use href="#heart"/></svg>Lifestyle</div><div class="n">Better sleep</div></div><div class="w">Week 3 of 6</div><div class="line"><b style="width:42%;background:var(--ls)"></b></div><div class="fig">15 of 17 days checked in</div></div>
+              <div class="ph"><div><div class="t" style="color:var(--tr)"><svg width="13" height="13"><use href="#db"/></svg>Training</div><div class="n">Strength block 2</div></div><div class="w">Week 4 of 6</div><div class="line"><b style="width:58%;background:var(--tr)"></b></div><div class="fig">2 of 4 sessions this week</div></div>
+              <div class="ph"><div><div class="t" style="color:var(--nu)"><svg width="13" height="13"><use href="#apple"/></svg>Nutrition</div><div class="n">Maintenance</div></div><div class="w">Week 6 of 8</div><div class="line"><b style="width:70%;background:var(--nu)"></b></div><div class="fig">2,570 kcal<span class="bar"></span>P 180<span class="bar"></span>C 260<span class="bar"></span>F 90</div></div>
+            </div>
+            <div class="blk"><span class="sc">Weight</span>
+              <div class="wt"><div><div class="big tab">84.6 <small>kg</small></div><div class="ch">−0.4 kg<span class="bar"></span>−0.5%</div></div><div style="display:flex;gap:8px;align-items:center"><span class="pill-w">+ Goal</span><span class="cap"><span>7d</span><span>30d</span><span class="on">Phase</span></span></div></div>
+              <div class="goalroom" style="visibility:hidden">room kept for the goal</div>
+              <svg width="420" height="84" viewBox="0 0 420 84" data-weight></svg>
+            </div>
+            <div class="blk"><span class="sc">Training<span class="bar"></span>30 days</span>
+              <div style="font-size:14px;font-weight:600;margin-bottom:6px">13 of 16 sessions <span style="color:var(--muted);font-weight:500"><span class="bar"></span>2 PBs</span></div>
+              <div class="lift"><span>Back Squat</span><span class="k"><s style="color:var(--faint);font-weight:500">100</s> 95 kg</span><span class="c down">−1.2%</span></div>
+              <div class="lift"><span>Bench Press</span><span class="k"><span class="kgf">82.5 kg<svg width="12" height="12"><use href="#upa"/></svg></span></span><span class="c up">+3.1%</span></div>
+              <div class="lift"><span>Romanian Deadlift</span><span class="k">90 kg</span><span class="c up">+4.1%</span></div>
+              <div style="font-size:13px;color:var(--muted);margin-top:8px">Lower A<span class="bar"></span>Tue 1/12<span class="bar"></span>18 sets</div>
+              <div class="quote"><svg width="13" height="13" style="flex:none;margin-top:2px"><use href="#pen"/></svg>“Knees caved on the last reps.”</div>
+            </div>
+            <div class="blk"><span class="sc">Lifestyle<span class="bar"></span>7 days</span>
+              <div class="figs" style="grid-template-columns:repeat(3,1fr)"><div><small>Sleep</small><b class="miss">6.1 <em>h</em></b></div><div><small>Steps</small><b>8,420</b></div><div><small>Resting HR</small><b>58</b></div></div>
+              <div style="margin-top:12px"><span class="sc">Alex wrote<span class="bar"></span>29/11</span><div class="quote" style="font-size:14px;color:var(--body)"><svg width="13" height="13" style="flex:none;margin-top:3px;color:var(--muted)"><use href="#pen"/></svg>“New job starts at 7:30. Sleep is 6 hours at best.”</div></div>
+            </div>
+          </div>
+          <div class="pn-foot"><span class="sc ink">Meeting notes</span><div class="txt">Sleep 6 h since the new job, in bed 23:30, up 6:30. Knee caves on squat rep 5: pause squats to the end of the block. Cut from 28/12, about 0.5 kg a week. Skiing 9/1 – 16/1.</div></div>
+        </div>
+      </div>
+      <div style="flex:1;min-width:300px;max-width:520px">
+        <p class="why" style="margin-top:0"><b>What is on it, and where it comes from.</b> Age, height and Since from his Details; the strip is Home's Consistency counted from the last completed call (4/11), so it answers "how did the weeks since we last spoke go". Phases and weight are Home's own rows. Training picks three lifts: a target not reached first (rust on Training, the dot on its tab), then the lifts he trains most, each with the target and the 30-day change, then his last session and his own words on it. Lifestyle is the 7-day figures of what the coach tracks, with his latest note.</p>
+        <p class="why"><b>Back Squat reads 95 here</b> because Finlay set it in the call (18:07): the old figure struck, as This call lists it. Before that it was <span style="color:var(--rust);font-weight:600">100</span> in rust with the dot, as Training draws a target not reached.</p>
+        <p class="why"><b>The weight's goal line.</b> Its room is kept empty under the figure, so a goal set in the call (Timeline › + Add › Weight goal) fills it without moving anything: <span style="color:var(--ls);font-weight:600">80 kg by 28/2/2027</span><span class="bar"></span>4.6 kg to go.</p>
+        <p class="why"><b>Meeting notes</b> are Finlay's alone, typed under any tab so he can write while the targets are on screen. They save themselves into the call's Meeting notes on the Meetings tab, where board 3 picks them up. There is no Summary in the room: a summary reaches Alex, so it is written after End.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 TRAINING -->
+  <section class="opt">
+    <div class="pick">The coach</div>
+    <h2>Training: change the session while you talk</h2>
+    <p class="what">The Training tab in the panel: the live programme on this week, its sessions as Training's own cards, one open at a time on the shared fold. In the room the columns are fixed to Sets | kg | Reps | 30 days, in the admin's order. A figure is clicked and typed over, and goes when the field is left, never on a pause. Back Squat was <span style="color:var(--rust);font-weight:600">100</span> in rust (not reached in 3 sessions); its ⋯ offered <b style="font-weight:600">Set to 95 kg</b> for weeks 4–6, a click saved it, and the rust, the row's dot and the tab's dot went. + Exercise is Training's own library search. A done session opens look-only with what Alex lifted. Apply carries a new exercise into the weeks after, as a page of the panel.</p>
+    <div class="row" style="gap:20px">
+      <div>
+        <div class="state">18:09 | Lower B, adding an exercise</div>
+        <div class="crop z80">
+          <div class="tabs"><span>Alex</span><span class="on">Training</span><span>Nutrition</span><span>To focus on</span><span>Timeline</span></div>
+          <div class="pn">
+            <div class="pn-head">
+              <div class="pn-title">Strength block 2 <span class="stag">Live</span> <span class="st">✓ All changes saved</span></div>
+              <div class="pn-fact"><span>9/11 – 20/12</span><span class="wkn"><i>‹</i>Week 4 of 6<i>›</i></span></div>
+            </div>
+            <div class="pn-body">
+              <div class="ses" style="margin-top:-130px"><div class="ses-row"><span class="n">Upper A <span class="chev">›</span></span><span class="f">Mon 30/11<span class="bar"></span>58 min</span><span class="ring pb">PB</span><span class="sp done">Completed</span></div></div>
+              <div class="ses"><div class="ses-row"><span class="n">Lower A <span class="chev">›</span></span><span class="f">Tue 1/12<span class="bar"></span>61 min</span><span class="sp done">Completed</span></div></div>
+              <div class="ses"><div class="ses-row"><span class="n">Upper B <span class="chev">›</span></span><span class="f">6 exercises</span><span class="sp">Not started</span></div></div>
+              <div class="ses">
+                <div class="ses-row"><span class="n">Lower B <span class="chev dn">›</span></span><span class="f">6 exercises</span><span class="sp">Not started</span></div>
+                <div class="ex-h"><span></span><span>Sets</span><span>kg</span><span>Reps</span><span class="tc5">30 days</span><span></span></div>
+                <div class="ex-r lit"><span>Back Squat</span><span>3</span><span>95</span><span>6–8</span><span class="c down">−1.2%</span><span class="more">⋯</span></div>
+                <div class="ex-r"><span>Romanian Deadlift</span><span>3</span><span>90</span><span>8–10</span><span class="c up">+4.1%</span><span class="more"></span></div>
+                <div class="ex-r"><span>Leg Press</span><span>3</span><span><span class="kgf">180<svg width="12" height="12"><use href="#upa"/></svg></span></span><span>10–12</span><span class="c up">+6.0%</span><span class="more"></span></div>
+                <div class="ex-r"><span>Lying Leg Curl</span><span>3</span><span>45</span><span>10–12</span><span class="c up">+2.3%</span><span class="more"></span></div>
+                <div class="ex-r"><span>Standing Calf Raise</span><span>4</span><span>60</span><span>12–15</span><span class="c same">0.0%</span><span class="more"></span></div>
+                <div class="ex-r"><span>Walking Lunge</span><span>3</span><span>20</span><span>12</span><span class="c none">—</span><span class="more"></span></div>
+                <div class="addbar"><svg width="15" height="15" style="color:var(--muted)"><use href="#srch"/></svg>pause<span class="caret"></span><span class="cv">▼</span>
+                  <div class="float"><div class="on">Pause Squat <span>Legs</span></div><div>Pause Bench Press <span>Chest</span></div><div>Pause Deadlift <span>Back</span></div><div class="foot"><div>Create “pause”</div></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="pn-foot"><span class="sc ink">Meeting notes</span><div class="txt">Sleep 6 h since the new job, in bed 23:30, up 6:30. Knee caves on squat rep 5.</div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="state">18:10 | Lower A, how Tuesday went</div>
+        <div class="crop z80">
+          <div class="tabs"><span>Alex</span><span class="on">Training</span><span>Nutrition</span><span>To focus on</span><span>Timeline</span></div>
+          <div class="pn">
+            <div class="pn-head">
+              <div class="pn-title">Strength block 2 <span class="stag">Live</span> <span class="st">✓ All changes saved</span></div>
+              <div class="pn-fact"><span>9/11 – 20/12</span><span class="wkn"><i>‹</i>Week 4 of 6<i>›</i></span></div>
+            </div>
+            <div class="pn-body">
+              <div class="ses"><div class="ses-row"><span class="n">Upper A <span class="chev">›</span></span><span class="f">Mon 30/11<span class="bar"></span>58 min</span><span class="ring pb">PB</span><span class="sp done">Completed</span></div></div>
+              <div class="ses">
+                <div class="ses-row"><span class="n">Lower A <span class="chev dn">›</span></span><span class="f">Tue 1/12<span class="bar"></span>61 min</span><span class="ring" style="box-shadow:inset 0 0 0 1.5px #C9CFD8;color:var(--muted)"><svg width="12" height="12"><use href="#pen"/></svg></span><span class="sp done">Completed</span></div>
+                <div class="cnote"><svg width="14" height="14" style="flex:none;margin-top:2px;color:var(--muted)"><use href="#pen"/></svg><span><em>Alex wrote</em> “Knees caved on the last reps.”</span></div>
+                <div class="ex-h"><span></span><span>Sets</span><span>kg</span><span>Reps</span><span class="tc5">30 days</span><span></span></div>
+                <div class="ex-r"><span>Deadlift</span><span>3</span><span>140</span><span>5</span><span class="c up">+2.2%</span><span class="more"></span></div>
+                <div class="sets"><span class="set">140 × 5</span><span class="set">140 × 5</span><span class="set">140 × 5</span></div>
+                <div class="ex-r"><span>Front Squat</span><span>3</span><span>80</span><span>6–8</span><span class="c down">−1.5%</span><span class="more"></span></div>
+                <div class="sets"><span class="set">80 × 7</span><span class="set">80 × 6</span><span class="set down">75 × 6</span></div>
+                <div class="ex-r"><span>Bulgarian Split Squat</span><span>3</span><span>24</span><span>8–10</span><span class="c up">+4.3%</span><span class="more"></span></div>
+                <div class="sets"><span class="set up">26 × 10</span><span class="set">24 × 10</span><span class="set">24 × 9</span></div>
+                <div class="ex-r"><span>Leg Extension</span><span>3</span><span>50</span><span>12–15</span><span class="c same">0.0%</span><span class="more"></span></div>
+                <div class="sets"><span class="set">50 × 15</span><span class="set">50 × 14</span><span class="set">50 × 12</span></div>
+                <div class="ex-r"><span>Seated Calf Raise</span><span>4</span><span>40</span><span>15</span><span class="c up">+3.0%</span><span class="more"></span></div>
+                <div class="sets"><span class="set">40 × 15</span><span class="set">40 × 15</span><span class="set">40 × 15</span><span class="set">40 × 14</span></div>
+              </div>
+            </div>
+            <div class="pn-foot"><span class="sc ink">Meeting notes</span><div class="txt">Sleep 6 h since the new job, in bed 23:30, up 6:30. Knee caves on squat rep 5.</div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="state">18:11 | Apply, a page of the panel</div>
+        <div class="crop z80">
+          <div class="tabs"><span>Alex</span><span class="on">Training</span><span>Nutrition</span><span>To focus on</span><span>Timeline</span></div>
+          <div class="pn">
+            <div class="pn-head">
+              <div class="pn-back">‹ Training</div>
+              <div class="pn-title" style="white-space:normal;line-height:1.25">Apply Lower B to the rest of the programme</div>
+            </div>
+            <div class="pn-body">
+              <div class="apl"><span class="ring plus"><svg width="12" height="12"><use href="#plus"/></svg></span><span>Pause Squat</span><span class="v g">2 × 5<span class="bar"></span>80 kg</span></div>
+              <div class="pfoot"><span class="words">Cancel</span><span class="inkp">Apply</span></div>
+            </div>
+            <div class="pn-foot"><span class="sc ink">Meeting notes</span><div class="txt">Sleep 6 h since the new job, in bed 23:30, up 6:30. Knee caves on squat rep 5: pause squats to the end of the block.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <p class="why" style="flex:1;min-width:260px;max-width:390px"><b>One status for the room.</b> After the title: Saving…, then ✓ All changes saved, as on every tab; <span style="color:var(--red)">Not saved | Retry</span> on a failure. Nothing goes to Alex while he is on the call.</p>
+      <p class="why" style="flex:1;min-width:260px;max-width:390px"><b>The workout data, in place.</b> 30 days on each row is the lift's change in estimated max, Training's own cells. A done session opens look-only, what he lifted under each row (heavier green, at the weight grey, lighter peach) and his own note on it, so "how did Tuesday go" is one click.</p>
+      <p class="why" style="flex:1;min-width:260px;max-width:390px"><b>Apply</b> is the confirm the admin already has, its body laid in the panel instead of over the page: nothing opens over the video in the room. Back Squat isn't on it, as Set to already reached weeks 4–6. Pause Squat lands at the session's foot, faded until it is saved, then 2 | 80 | 5 typed in place and dragged up under Back Squat. A Remove asks in its own ⋯.</p>
+    </div>
+  </section>
+
+  <!-- 3 NUTRITION -->
+  <section class="opt">
+    <div class="pick">The coach</div>
+    <h2>Nutrition: cut the carbs while you talk</h2>
+    <p class="what">The Nutrition tab's own targets: Training | Rest, the Same tick, the ring worked out from the macros (never typed), each macro beside its 7-day logged average, rust when he is well short. Finlay clicks 300, types 260, leaves the field: the ring reads 2,570 as he types and the status goes to All changes saved. The note to Alex is typed in place on its underline with Cancel and Save, as the tab's note pop-over, laid flat.</p>
+    <div class="row">
+      <div>
+        <div class="state">18:12 | Carbs 300 → 260, the note typed</div>
+        <div class="crop z85">
+          <div class="tabs"><span>Alex</span><span>Training</span><span class="on">Nutrition</span><span>To focus on</span><span>Timeline</span></div>
+          <div class="pn">
+            <div class="pn-head">
+              <div class="pn-title">Maintenance <span class="stag">Live</span> <span class="st">✓ All changes saved</span></div>
+              <div class="pn-fact"><span>26/10 – 20/12<span class="bar"></span>Week 6 of 8</span></div>
+            </div>
+            <div class="pn-body">
+              <div style="display:flex;justify-content:space-between;align-items:center"><span class="cap"><span class="on">Training</span><span>Rest</span></span><span class="tick"><i></i>Same on training and rest days</span></div>
+              <div class="tg">
+                <svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="50" fill="none" stroke="#EEF0F3" stroke-width="6"/><circle cx="56" cy="56" r="50" fill="none" stroke="var(--nu)" stroke-width="6" stroke-dasharray="314.2" stroke-dashoffset="0" transform="rotate(-90 56 56)"/><text x="56" y="58" text-anchor="middle" font-size="22" font-weight="600" fill="#141a24" font-family="Archivo">2,570</text><text x="56" y="76" text-anchor="middle" font-size="12" fill="#8b93a1" font-family="Archivo">kcal</text></svg>
+                <div>
+                  <div class="mac"><span class="l">Protein</span><span class="v">180 <small>g</small></span><span class="a">7d avg <span class="miss" style="font-weight:600">152</span></span></div>
+                  <div class="mac"><span class="l">Carbs</span><span class="v"><span class="lit" style="padding:2px 6px;margin-left:-6px">260 <small>g</small></span></span><span class="a">7d avg 288</span></div>
+                  <div class="mac"><span class="l">Fat</span><span class="v">90 <small>g</small></span><span class="a">7d avg 86</span></div>
+                </div>
+              </div>
+              <div class="mac" style="margin-left:130px"><span class="l">Water</span><span class="v">3 <small>l</small></span><span></span></div>
+              <div style="margin-top:14px"><span class="sc">Note to Alex</span>
+                <div class="note-ed">Carbs 260 on training days from today. The cut starts 28/12.</div>
+                <div class="pfoot" style="padding-top:10px"><span class="words">Cancel</span><span class="inkp s">Save</span></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px"><span class="sc">Logged</span><span class="cap"><span>7d</span><span>30d</span><span class="on">Phase</span></span></div>
+              <div class="figs" style="grid-template-columns:repeat(5,1fr)"><div><small>Days</small><b>30</b></div><div><small>Intake</small><b>2,640</b></div><div><small>Protein</small><b class="miss">154</b></div><div><small>Carbs</small><b>291</b></div><div><small>Fat</small><b>87</b></div></div>
+            </div>
+            <div class="pn-foot"><span class="sc ink">Meeting notes</span><div class="txt">Sleep 6 h since the new job, in bed 23:30, up 6:30. Knee caves on squat rep 5: pause squats to the end of the block.</div></div>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1;min-width:240px;max-width:340px">
+        <p class="why" style="margin-top:22px"><b>Nothing moves on Alex's phone.</b> The new targets are in his plan the moment they are saved, as any change the coach makes, but nothing tells him during the call: no pill, no push, no bell note. The notes the admin sends for each change today (<i>Updated your nutrition targets…</i>) are gathered into the recap instead, so he hears it once, in order, after the call.</p>
+        <p class="why"><b>The note</b> keeps its Cancel and Save, as the tab's note pop-over; it is his to read on Nutrition under the ring, and it is in the recap too.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 FOCUS + TIMELINE -->
+  <section class="opt">
+    <div class="pick">The coach</div>
+    <h2>To focus on and the timeline, set while you agree them</h2>
+    <p class="what">To focus on is the call's own list, typed in place as on the Meetings tab, with last time's list greyed under it (hover a line for <b style="font-weight:600">Keep</b>, which copies it up). It is the call's draft, as on the Meetings tab: nothing reaches Alex during the call; it goes with the recap after it, replacing his list on Home. The Timeline lists what is coming up in Alex's life; + Add opens Event or Weight goal, each as a page of the panel: the coach's event pop-up laid flat, the eight kinds as tiles, its Title, One day | Multi-day | Repeats, the dates typed or picked on the month.</p>
+    <div class="row">
+      <div>
+        <div class="state">18:21 | To focus on, agreed</div>
+        <div class="crop z80">
+          <div class="tabs"><span>Alex</span><span>Training</span><span>Nutrition</span><span class="on">To focus on</span><span>Timeline</span></div>
+          <div class="pn">
+            <div class="pn-head"><div class="pn-title">To focus on <span class="st">✓ All changes saved</span></div><div class="pn-fact"><span>Until the next call<span class="bar"></span>6/1/2027</span></div></div>
+            <div class="pn-body">
+              <div class="fg"><i></i><span>Sleep 7 hours on weekdays</span></div>
+              <div class="fg"><i></i><span>Pause squats on Saturday, film set 1</span></div>
+              <div class="fg"><i></i><span>Carbs 260 on training days</span></div>
+              <div style="height:30px"></div>
+              <span class="sc" style="color:var(--faint)">Last time<span class="bar"></span>4/11</span>
+              <div class="fg old"><i></i><span>Sleep 7 hours on weekdays</span></div>
+              <div class="fg old"><i></i><span>Hit 160 g protein</span></div>
+              <div class="fg old"><i></i><span>Two walks after dinner</span></div>
+              </div>
+            <div class="pn-foot"><span class="sc ink">Meeting notes</span><div class="txt">Knee caves on squat rep 5: pause squats to the end of the block. Cut from 28/12, about 0.5 kg a week.</div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="state">18:23 | Timeline › New event</div>
+        <div class="crop z80">
+          <div class="tabs"><span>Alex</span><span>Training</span><span>Nutrition</span><span>To focus on</span><span class="on">Timeline</span></div>
+          <div class="pn">
+            <div class="pn-head"><div class="pn-back">‹ Timeline</div><div class="pn-title">New event</div></div>
+            <div class="pn-body">
+              <div class="tiles">
+                <div class="ti"><svg width="18" height="18" style="color:#2f5d8f"><use href="#trip"/></svg>Trip</div>
+                <div class="ti"><svg width="18" height="18" style="color:#b8471f"><use href="#health"/></svg>Health</div>
+                <div class="ti"><svg width="18" height="18" style="color:#5b6472"><use href="#work"/></svg>Work</div>
+                <div class="ti on"><svg width="18" height="18"><use href="#fam"/></svg>Family</div>
+                <div class="ti"><svg width="18" height="18" style="color:#1f7a4d"><use href="#supp"/></svg>Supplement</div>
+                <div class="ti"><svg width="18" height="18" style="color:#3a3390"><use href="#db"/></svg>Training</div>
+                <div class="ti"><svg width="18" height="18" style="color:#a3366b"><use href="#sport"/></svg>Sports</div>
+                <div class="ti"><svg width="18" height="18" style="color:#7a8290"><use href="#other"/></svg>Other</div>
+              </div>
+              <span class="lbl">Title</span><div class="cl-line">Christmas with family</div>
+              <div style="margin:14px 0 10px"><span class="cap"><span>One day</span><span class="on">Multi-day</span><span>Repeats</span></span></div>
+              <div class="dbx"><div><span class="lbl" style="margin-top:2px">Starts</span><div class="db">24/12/2026</div></div><div><span class="lbl" style="margin-top:2px">Ends</span><div class="db armed">27/12/2026</div></div></div>
+              <div class="mr"><div class="mh"><i>‹</i>December 2026<i>›</i></div><div class="g" data-month></div></div>
+              <div class="pfoot"><span class="words">Cancel</span><span class="inkp">Add</span></div>
+            </div>
+            <div class="pn-foot"><span class="sc ink">Meeting notes</span><div class="txt">Cut from 28/12, about 0.5 kg a week. Skiing 9/1 – 16/1.</div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="state">18:24 | Timeline, added</div>
+        <div class="crop z80">
+          <div class="tabs"><span>Alex</span><span>Training</span><span>Nutrition</span><span>To focus on</span><span class="on">Timeline</span></div>
+          <div class="pn" style="height:400px">
+            <div class="pn-head"><div class="pn-title">Timeline <span class="st">✓ All changes saved</span><span class="pill-w" style="margin-left:auto;height:32px;font-size:13px">+ Add</span></div></div>
+            <div class="pn-body">
+              <div class="evrow"><span class="dt"><small>DEC</small><b>24</b></span><span style="color:var(--fam)"><svg width="18" height="18"><use href="#fam"/></svg></span><span class="t"><b>Christmas with family</b><span>24/12 – 27/12<span class="bar"></span>4 days<span class="bar"></span>In 22 days</span></span><span class="face coach" style="width:22px;height:22px;font-size:10px">F</span></div>
+              <div class="evrow"><span class="dt"><small>JAN</small><b>09</b></span><span style="color:#2f5d8f"><svg width="18" height="18"><use href="#trip"/></svg></span><span class="t"><b>Ski trip, Val Thorens</b><span>9/1/2027 – 16/1/2027<span class="bar"></span>8 days<span class="bar"></span>In 38 days</span></span><span class="face" style="width:22px;height:22px;font-size:10px">A</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="why" style="max-width:370px">Each row its kind's mark and colour, and the face of who added it (Alex added the ski trip from his app). A row clicked opens the same page filled, Delete in red words on its foot asking in place. + Add › Weight goal is the goal and its date on two lines, as the weight goal pop-up.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 ALEX'S PHONE -->
+  <section class="opt">
+    <div class="pick">The client</div>
+    <h2>Alex in the call: the call, nothing else</h2>
+    <p class="what">On the phone the call fills the screen, Finlay's video cropped to it, Alex's own camera in a corner, the time since it started over the controls (no countdown on his side): mic, camera, flip (to show a squat on the back camera) and Leave in rust. Nothing about the changes shows during the call; they come after it, as the recap (board 3). Leave asks first and only takes Alex out: Finlay stays, and Home's row takes Join again. ⌄ at the top left puts the call small so he can open his app, the sound going on.</p>
+    <div class="row">
+      <div>
+        <div class="state">18:12 | The call</div>
+        <div class="phone z85"><div class="scr"><div class="pcall">
+          <div class="bigvid"><svg viewBox="0 0 200 330"><use href="#silP"/></svg></div>
+          <div class="sb"><span>18:12</span><span>●●● ▮</span></div>
+          <span class="gr" style="left:14px;top:56px">⌄</span>
+          <div class="selfv" style="right:14px;top:56px"><svg viewBox="0 0 200 180"><use href="#silL"/></svg></div>
+          <div class="ptimer tab">12:10</div>
+          <div class="pctl">
+            <span class="rb"><svg width="20" height="20"><use href="#mic"/></svg></span>
+            <span class="rb"><svg width="20" height="20"><use href="#vid"/></svg></span>
+            <span class="rb act"><svg width="20" height="20"><use href="#flip"/></svg></span>
+            <span class="rb leave"><svg width="22" height="22"><use href="#hang"/></svg></span>
+          </div>
+        </div></div></div>
+      </div>
+      <div>
+        <div class="state">Leave asks in place</div>
+        <div class="phone z85"><div class="scr"><div class="pcall">
+          <div class="bigvid"><svg viewBox="0 0 200 330"><use href="#silP"/></svg></div>
+          <div class="sb"><span>18:26</span><span>●●● ▮</span></div>
+          <span class="gr" style="left:14px;top:56px">⌄</span>
+          <div class="selfv" style="right:14px;top:56px"><svg viewBox="0 0 200 180"><use href="#silL"/></svg></div>
+          <div class="ptimer tab">26:10</div>
+          <div class="pctl" style="align-items:center;gap:14px">
+            <span style="color:#fff;font-size:15px;font-weight:600">Leave the call?</span>
+            <span style="color:rgba(255,255,255,.7);font-size:14px;font-weight:600;padding:0 6px">Cancel</span>
+            <span style="height:44px;padding:0 20px;border-radius:999px;background:var(--rust);color:#fff;font-size:14px;font-weight:600;display:inline-flex;align-items:center">Leave</span>
+          </div>
+        </div></div></div>
+      </div>
+      <div>
+        <div class="state">18:12 | Or on a computer</div>
+        <div style="zoom:.5">
+          <div class="browser" style="width:1100px">
+            <div class="bchrome"><i></i><i></i><i></i><span class="url">norcoachapp.com/call/4f7k2</span></div>
+            <div style="height:660px;background:var(--dark);position:relative;overflow:hidden">
+              <div style="position:absolute;left:24px;top:0;height:56px;display:flex;align-items:center;color:#fff;font-weight:600;letter-spacing:.14em;font-size:15px">NORCOACH</div>
+              <div class="timer" style="left:550px"><span class="dot pulse"></span><span class="tab">12:10</span></div>
+              <div class="vid" style="left:90px;top:64px;width:920px;height:518px;background:#33363c"><svg class="sil" viewBox="0 0 200 180" style="height:88%"><use href="#silL"/></svg><span class="glass">Finlay</span></div>
+              <div class="vid" style="left:830px;top:462px;width:168px;height:108px;border-radius:14px;background:#3a3d44;box-shadow:0 0 0 2px var(--dark)"><svg class="sil" viewBox="0 0 200 180" style="height:92%"><use href="#silL"/></svg></div>
+              <div class="ctrls" style="left:550px;top:596px">
+                <span class="rb"><svg width="20" height="20"><use href="#mic"/></svg><span class="dd">⌄</span></span>
+                <span class="rb"><svg width="20" height="20"><use href="#vid"/></svg><span class="dd">⌄</span></span>
+                <span class="rb leave" style="background:var(--rust);color:#fff;margin-left:12px"><svg width="22" height="22"><use href="#hang"/></svg></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="why" style="max-width:550px">The room alone in his browser (board 1): Finlay big, his own camera in the corner, mic, camera and Leave, the time since it started. Nothing else of the app.</p>
+      </div>
+      <div style="flex:1;min-width:240px;max-width:320px">
+        <p class="why" style="margin-top:22px"><b>Why nothing live.</b> Showing each change on Alex's phone as it happened needed a live line from the coach's laptop to his app, and pulled his eyes off the call. The recap after it says the same things once, in order, with the coach's words, and he can watch it again before the next call.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 SMALL + SHUT -->
+  <section class="opt">
+    <div class="pick">The coach</div>
+    <h2>Going elsewhere mid-call, and the panel shut</h2>
+    <p class="what">‹ Alex Arvio takes Finlay back into the admin with the call still on: Alex shrinks to the small player in the bottom right (the help guide's player: dragged to any corner, follows from page to page), its bar with the clock, the mic, ⤢ back to the room and End, which asks in the bar. The rail's call strip says <b style="font-weight:600">In the call</b> with Back. A change made on Alex's real tabs meanwhile joins This call too, and goes in the recap. Shut, the panel slides out and the video takes the window; the tabs stay on the dark, none picked, a click opening the panel there.</p>
+    <div class="row">
+      <div>
+        <div class="state">18:16 | The admin, the call small</div>
+        <div style="zoom:.52">
+        <div class="adm">
+          <div class="rl">
+            <div style="padding:22px 22px 0">
+              <div style="color:#fff;font-weight:600;letter-spacing:.14em;font-size:21px">NORCOACH</div>
+              <div style="display:flex;gap:10px;align-items:center;margin:18px 0 14px"><div class="face coach" style="width:34px;height:34px;font-size:14px">F</div><div><b style="display:block;color:#fff;font-size:14px;font-weight:600">Finlay</b><span style="color:rgba(255,255,255,.55);font-size:12px">Full Potential Coaching</span></div></div>
+              <div class="callstrip"><div class="face" style="width:30px;height:30px;font-size:13px">A</div><div><b>Alex Arvio</b><div class="f">In the call<span class="bar"></span>16:12</div></div><span class="join-w">Back</span></div>
+              <div style="margin-top:14px;color:rgba(255,255,255,.82);font-size:14px;font-weight:600;line-height:34px;padding:0 10px">Feed<br>Phases<br>Calendar<br>Library</div>
+            </div>
+            <div class="rp"></div>
+          </div>
+          <div class="pg">
+            <div class="skel" style="width:220px;height:24px"></div>
+            <div class="skel" style="width:420px;height:36px;border-radius:18px;margin-bottom:24px"></div>
+            <div class="skc"></div><div class="skc"></div><div class="skc"></div><div class="skc"></div><div class="skc"></div>
+          </div>
+          <div class="edgetabs"><i></i><i></i></div>
+          <div class="player">
+            <div class="pv"><svg viewBox="0 0 200 330"><use href="#silP"/></svg></div>
+            <div class="pb"><span class="dot pulse"></span><span class="tab">16:12</span><span class="bar"></span><span style="opacity:.65;font-weight:500">13 min left</span><span style="flex:1"></span><span class="r" style="background:#fff;color:var(--ink)"><svg width="16" height="16"><use href="#mic"/></svg></span><span class="r"><svg width="16" height="16"><use href="#expand"/></svg></span><span class="r" style="background:var(--red)"><svg width="16" height="16"><use href="#hang"/></svg></span></div>
+          </div>
+        </div>
+        </div>
+      </div>
+      <div>
+        <div class="state">The room, panel shut</div>
+        <div style="zoom:.4">
+        <div class="room">
+          <svg class="star" viewBox="197.07 200.13 640.9 614.88" fill="#fff"><use href="#star"/></svg>
+          <div class="back">‹ <span>Alex Arvio</span></div>
+          <div class="timer" style="left:720px"><span class="dot pulse"></span><span class="tab">16:12</span><span class="bar"></span><span class="left">13 min left</span></div>
+          <div class="tabs" style="position:absolute;top:12px;left:968px"><span>Alex</span><span>Training</span><span>Nutrition</span><span>To focus on</span><span>Timeline</span></div>
+          <div class="vid" style="left:514px;top:64px;width:412px;height:732px"><svg class="sil" viewBox="0 0 200 330" style="width:380px"><use href="#silP"/></svg><span class="glass">Alex</span></div>
+          <div class="vid" style="left:1216px;top:688px;width:192px;height:108px;border-radius:14px;background:#3a3d44"><svg class="sil" viewBox="0 0 200 180" style="height:92%"><use href="#silL"/></svg></div>
+          <div class="ctrls" style="left:720px">
+            <span class="rb"><svg width="20" height="20"><use href="#mic"/></svg><span class="dd">⌄</span></span>
+            <span class="rb"><svg width="20" height="20"><use href="#vid"/></svg><span class="dd">⌄</span></span>
+            <span class="rb off"><svg width="20" height="20"><use href="#share"/></svg></span>
+            <span class="rb off"><svg width="20" height="20"><use href="#side"/></svg></span>
+            <span class="end"><svg width="18" height="18"><use href="#hang"/></svg>End</span>
+          </div>
+        </div>
+        </div>
+        <p class="why" style="max-width:600px">On a phone client the dark either side stays empty by choice; shutting the panel mostly helps a laptop client, whose landscape video grows to 1300 wide. On a 1280 laptop the panel is 420 wide and Training drops its 30 days column.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPTION B -->
+  <section class="opt">
+    <div class="pick">Another way, not picked</div>
+    <h2>Option B: a shared stage, as on Preply</h2>
+    <p class="what">The middle of the screen is a stage both see: when Finlay opens the targets or Lower B, Alex's phone shows the same card in his own app's design under Finlay's video, and he watches each change land. Finlay's private things (recap, prep, notes) stay on his left; Alex's face on the right. It is the closest to Preply's classroom. It lost on a laptop: Alex's face ends up at the window's far edge, away from the camera (eye contact), it doesn't fit 1280 wide, and it needs the most new plumbing.</p>
+    <div class="schem">
+      <div class="p"><b>Only Finlay</b>Alex recap, prep notes, meeting notes</div>
+      <div class="s"><b>Shared with Alex</b>One card of his plan at a time, Training, Nutrition, To focus on or Timeline, edited here; a call-blue ring and <i>Alex sees this</i>, with a switch to Only you.</div>
+      <div class="v"><b>Alex</b>His video, Finlay's small under it</div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <div class="pick">Settled 3 Dec</div>
+    <h2>What Alex decided</h2>
+    <div class="settle">
+      <div><b>Changes are in Alex's plan at once; only the telling waits</b> until the recap after the call.</div>
+      <div><b>Typed figures save on leaving the field,</b> in the room only, so nothing half typed is saved while you talk.</div>
+      <div><b>Nothing opens over the video.</b> Forms are pages of the panel; a Remove or Delete asks in its own ⋯.</div>
+      <div><b>Mic and camera follow the call's convention</b> (white while on, slashed while off), the one exception to Norcoach's toggles.</div>
+      <div><b>No countdown for Alex:</b> he sees the time since the call started. Finlay keeps his time left.</div>
+      <div><b>The room stays dark,</b> whatever the coach's brand colour.</div>
+      <div><b>Work events are grey,</b> not amber (the amber stays the warm-up's and a video ask's). Changed in the app.</div>
+      <div><b>Lifestyle and Shape update stay on their admin tabs,</b> with the call small, not in the panel.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Home's Consistency from 4/11 to 2/12: 29 days, three rows.
+  const rows = [
+    { c: "160,138,92", icon: "heart", d: "11011101101111101111111101111" },
+    { c: "58,51,144",  icon: "db",    d: "01100110101011001001001000110" },
+    { c: "29,122,112", icon: "apple", d: "11110111101111011110111101001" },
+  ];
+  document.querySelectorAll("[data-cons]").forEach(el => {
+    el.innerHTML = rows.map(r => `<svg width="14" height="14" style="color:rgb(${r.c})"><use href="#${r.icon}"/></svg><span class="sq">` +
+      [...r.d].map(x => x === "1" ? `<i style="background:rgba(${r.c},.18);box-shadow:inset 0 0 0 1.5px rgb(${r.c})"></i>` : x === "2" ? `<i style="background:rgba(${r.c},.07);box-shadow:inset 0 0 0 1.5px rgba(${r.c},.45)"></i>` : `<i></i>`).join("") + `</span>`).join("");
+  });
+  // Weight over the training phase (9/11 – today): a smooth line, its values and dates, the latest pulsing, the weigh-ins as a strip.
+  document.querySelectorAll("[data-weight]").forEach(svg => {
+    const v = [85.0, 85.2, 84.9, 85.1, 85.0, 84.8, 84.9, 84.7, 84.9, 84.8, 84.6, 84.7, 84.6];
+    const W = 384, xs = v.map((_, i) => 4 + i * ((W - 8) / (v.length - 1)));
+    const y = k => 8 + (85.3 - k) / 0.8 * 48;
+    let d = `M${xs[0]},${y(v[0])}`;
+    for (let i = 1; i < v.length; i++) { const mx = (xs[i - 1] + xs[i]) / 2; d += ` C${mx},${y(v[i - 1])} ${mx},${y(v[i])} ${xs[i]},${y(v[i])}`; }
+    const days = 24, weighed = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 21, 23];
+    const strip = Array.from({ length: days }, (_, i) => `<rect x="${4 + i * ((W - 8) / (days - 1)) - 4}" y="72" width="8" height="4" rx="2" fill="${weighed.includes(i) ? "#2f5d8f" : "rgba(47,93,143,.16)"}"/>`).join("");
+    const lab = (yy, s) => `<text x="${W + 8}" y="${yy + 4}" font-size="10.5" fill="#98A2B3" font-family="Archivo">${s}</text>`;
+    const date = (x, s, a) => `<text x="${x}" y="94" font-size="10.5" fill="#98A2B3" font-family="Archivo" text-anchor="${a}">${s}</text>`;
+    svg.setAttribute("height", "100"); svg.setAttribute("viewBox", "0 0 420 100");
+    svg.innerHTML = `<path d="M0 8H${W}M0 32H${W}M0 56H${W}" stroke="#EEF0F3"/>${lab(8, "85.3")}${lab(32, "84.9")}${lab(56, "84.5")}<path d="${d}" fill="none" stroke="#2f5d8f" stroke-width="2"/><circle cx="${xs.at(-1)}" cy="${y(v.at(-1))}" r="4" fill="#2f5d8f"><animate attributeName="r" values="4;7;4" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.55;1" dur="1.8s" repeatCount="indefinite"/></circle>${strip}${date(0, "9/11", "start")}${date(W / 2, "21/11", "middle")}${date(W, "Today", "end")}`;
+  });
+  // December 2026 for the event page: weeks from Mon 30 Nov, 24–27 picked.
+  document.querySelectorAll("[data-month]").forEach(el => {
+    let h = ["M","T","W","T","F","S","S"].map(d => `<span class="h">${d}</span>`).join("");
+    const start = new Date(2026, 10, 30);
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const inM = d.getMonth() === 11, n = d.getDate();
+      let c = inM ? "" : "o";
+      if (inM && n >= 24 && n <= 27) c = (n === 24 || n === 27) ? "rng " + (n === 24 ? "s" : "e") : "band";
+      if (inM && n === 2) c = "today";
+      h += `<span class="${c}">${c === "today" ? `<b>${n}</b>` : n}</span>`;
+    }
+    el.innerHTML = h;
+  });
+</script>
+</body>
+</html>

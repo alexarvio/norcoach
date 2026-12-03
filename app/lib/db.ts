@@ -1152,6 +1152,16 @@ type Meeting = {
   /** On a completed call: the list it set, with the client's ticks as they stood when the next call replaced it. Kept in
       the row's extra jsonb. */
   focus_goals?: { text: string; done: boolean }[] | null;
+  /** The call's own room (3 Dec, Alex: docs/calls-plan.md, phase 1a; lib/callRooms.ts): twelve letters and digits
+      without look-alikes, made the first time someone asks the room for a token, never while a page is drawn. It
+      names the LiveKit room (`call-<key>`). Kept in the row's extra jsonb. */
+  room_key?: string;
+  /** What happened in the room, ISO each, in the row's extra jsonb: the first time the coach and the client joined,
+      the first moment both had (the client's clock counts from it), and End (ended, not completed: the status stays
+      scheduled until the coach marks it completed). */
+  room?: { coach_joined_at?: string; client_joined_at?: string; started_at?: string; ended_at?: string };
+  /** When the call was marked completed (ISO), in the row's extra jsonb. */
+  completed_at?: string;
 };
 type MeetingNote = {
   id: number;

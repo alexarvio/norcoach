@@ -30,6 +30,9 @@ import "./home/today.css";
 import { Bars } from "./Bars";
 import type { HomeFocus } from "../lib/focus";
 import { useDayLive } from "../components/workoutOutbox";
+import { useOpenCall } from "./call/CallLayer";
+import { useRoomState } from "../components/call/useRoomState";
+import { ROOM_LEAD_MIN, ROOM_TAIL_MIN, roomPhase } from "../lib/meetingDates";
 
 // Deliberately does NOT import from ../lib/queries (see the note in the old
 // CheckInHub.tsx this replaces — a "use client" file importing queries.ts
@@ -62,6 +65,11 @@ export type HomeSession = {
 } | null;
 
 export type UpcomingMeeting = {
+  /** The call's id (3 Dec): its room's lobby opens on it. */
+  id?: number;
+  /** A room call of a client with rooms on (3 Dec, Alex: docs/calls-plan.md; lib/callRooms.ts roomCall): Join opens its
+   *  lobby in the app, never a link. Link calls stay exactly as they were. */
+  room?: boolean;
   link: string | null;
   provider: string;
   startingNow: boolean;
@@ -307,10 +315,27 @@ function TodayCall({ m }: { m: UpcomingMeeting }) {
       document.removeEventListener("visibilitychange", tick);
     };
   }, []);
+  // A call with its own room (3 Dec, Alex: docs/calls-plan.md, phase 1a; docs/boards/call-room-before-mockup.html, "Home,
+  // Finlay in"): rooms on for this client in their own app (the call layer knows it) and no link of its own. While its
+  // room is open (15 min before to an hour after the end, unless the coach ended it) the row offers Join as the ink pill,
+  // opening its lobby, and its line says when the coach is in; before, View as ever. Left, the row offers Join again
+  // while the room is open. The room's state is read every 10 s from 5 min before it opens to its close, never else.
+  const calls = useOpenCall();
+  const room = !!m?.room && m.id != null && !!calls?.isRoom(m.id);
+  const start = m?.startIso ? Date.parse(m.startIso) : NaN;
+  const duration = m?.durationMinutes ?? 0;
+  const closesMs = start + (duration + ROOM_TAIL_MIN) * 60000;
+  const watch = room && now != null && Number.isFinite(start) && now >= start - (ROOM_LEAD_MIN + 5) * 60000 && now <= closesMs;
+  const { state, off } = useRoomState(room ? m?.id : null, 10_000, { as: "client", enabled: watch });
   if (!m) return null;
-  const start = m.startIso ? Date.parse(m.startIso) : NaN;
   const mins = now != null && Number.isFinite(start) ? (start - now) / 60000 : null;
-  if (localMeetingLabels(m, now).inLabel !== "Today" || (mins != null && mins < -m.durationMinutes)) return null;
+  const isRoom = room && !off;
+  // Open by the room's own word once read (ended or completed is closed), by the phone's clock before; and never past
+  // its close by the clock, when the reads have stopped and the last one still says open (3 Dec review).
+  const clockPhase = now != null && Number.isFinite(start) ? roomPhase(start, duration, now) : null;
+  const roomOpen = isRoom && clockPhase !== "closed" && (state ? state.phase === "open" : clockPhase === "open");
+  const coachIn = roomOpen && !!state?.coachIn;
+  if (localMeetingLabels(m, now).inLabel !== "Today" || (mins != null && mins < -m.durationMinutes && !roomOpen)) return null;
   const live = mins != null ? mins <= 10 : m.startingNow;
   // The time from the phone's clock once it is known; before, the server's words without the weekday.
   const when = now != null && Number.isFinite(start) ? clockRange(new Date(start), new Date(start + m.durationMinutes * 60000)) : m.whenLabel.split(" · ")[0].split(" ").slice(1).join(" ");
@@ -323,13 +348,29 @@ function TodayCall({ m }: { m: UpcomingMeeting }) {
       </span>
       <span className="hm-td-text">
         <span className="hm-td-title">{m.topic}</span>
-        <span className="hm-td-fact">{when}</span>
+        <span className="hm-td-fact">
+          {coachIn && calls ? <Bars parts={[when, <span key="in" className="hm-td-in">{`${calls.coachFirst} is in`}</span>]} /> : when}
+        </span>
       </span>
-      <span className={`hm-td-act${m.link && live ? " ink" : ""}`} aria-hidden="true">
-        {m.link ? "Join" : "View"}
+      <span className={`hm-td-act${(m.link && live) || roomOpen ? " ink" : ""}`} aria-hidden="true">
+        {m.link || roomOpen ? "Join" : "View"}
       </span>
     </>
   );
+  if (isRoom && m.id != null && calls) {
+    const id = m.id;
+    return (
+      <button
+        type="button"
+        className="hm-td-row"
+        // Inside the tap: the lobby's camera and mic start here, as an iPhone wants.
+        onClick={() => (roomOpen ? calls.openCall(id) || openMeetings?.(id) : openMeetings?.())}
+        aria-label={`${m.topic}. ${roomOpen ? "Join" : "View"}.`}
+      >
+        {inner}
+      </button>
+    );
+  }
   return m.link ? (
     <a className="hm-td-row" href={m.link} target="_blank" rel="noopener noreferrer" aria-label={`${m.topic}. Join.`}>
       {inner}

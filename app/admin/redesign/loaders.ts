@@ -2,6 +2,7 @@ import { GYM_COLORS, isGymColor } from "../../lib/gymColors";
 import { ageOf, linkableClients, openJoinRequestsFor } from "../../lib/joinRequests";
 import type { FeedBoard, JoinRow } from "../../lib/feedBoard";
 import { appLocked } from "../../lib/appLock";
+import { callRoomsOn, roomOf } from "../../lib/callRooms";
 import { setsDue } from "../../lib/setsDue";
 import { laneOfGym, raisedBy, repWindow, ruleProgram, underSwap, type Occurrence, type Source } from "../../lib/targetRule";
 import { billingAccess, billingOn, type BillingAccess } from "../../lib/billing";
@@ -1347,10 +1348,18 @@ export function loadMeetings(clientId: number, food: FoodRows, ck: CheckInRows, 
   const raw = new Map(listMeetings(clientId).map((m) => [m.id, m] as const));
   const now = Date.now();
   const dismissed = getData().clients.find((c) => c.id === clientId)?.coach_dismissed ?? {};
+  // Norcoach rooms (3 Dec, Alex: docs/calls-plan.md, phase 1a): for a client with rooms on, a call with no link has its
+  // own room, Join on its row while it is open. Off: nothing here changes (no `room`, no `rooms`).
+  const rooms = callRoomsOn(clientId);
+  const roomOfCall = (id: number) => {
+    const r = rooms ? roomOf(id, now) : null;
+    return r ? { phase: r.phase, ended: !!r.endedAt } : null;
+  };
   const withGoals = (m: (typeof data.past)[number]): DraftMeeting => {
     const r = raw.get(m.id);
     // Let go in the Feed (its round check): no longer owed here either.
-    return { ...m, goals: goals.filter((g) => g.meetingId === m.id), over: !!r && callOver(r, now), toComplete: !!r && callToComplete(r, now) && !dismissed[`complete-${m.id}`] };
+    const room = rooms && m.status === "scheduled" ? roomOfCall(m.id) : null;
+    return { ...m, goals: goals.filter((g) => g.meetingId === m.id), over: !!r && callOver(r, now), toComplete: !!r && callToComplete(r, now) && !dismissed[`complete-${m.id}`], ...(room ? { room } : {}) };
   };
   return {
     today,
@@ -1365,6 +1374,8 @@ export function loadMeetings(clientId: number, food: FoodRows, ck: CheckInRows, 
     coachTz: getCoachSettings(getData().clients.find((c) => c.id === clientId)?.coach_id ?? 0).timezone ?? null,
     // To focus on (23 Oct, lib/focus.ts): the client's current list, with their ticks.
     focus: getCoachFocus(clientId),
+    // Rooms on for this client: every new call is a room, so no link is offered (calls-plan.md, "The switch").
+    ...(rooms ? { rooms: true } : {}),
   };
 }
 
