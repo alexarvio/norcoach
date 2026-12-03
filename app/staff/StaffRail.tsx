@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { NorCoachLogo } from "../components/NorCoachLogo";
-import { logoutAction } from "../lib/auth-actions";
+import { staffSignOutAction } from "./authActions";
 import type { StaffRailCounts } from "../lib/staffRail";
 import type { StaffRole } from "../lib/staffTypes";
 import { viewOfPath, type StaffView, type StaffViewKey } from "./views";
@@ -76,7 +76,7 @@ export function StaffRail({ name, email, role, views, counts }: { name: string |
         })}
       </nav>
       <div className="stf-paper">
-        <form action={logoutAction} className="stf-signout">
+        <form action={staffSignOutAction} className="stf-signout">
           <button type="submit" className="stf-act">
             Sign out
           </button>

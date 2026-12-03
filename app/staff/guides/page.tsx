@@ -1,9 +1,8 @@
 import { requireStaff } from "../../lib/staff";
 import { listGuidesForOwner } from "../../lib/guides";
-import GuidesSection from "../../admin/redesign/coaches/GuidesSection";
+import GuidesSection from "../../admin/redesign/help/GuidesSection";
 import "../../components/ui/ui.css";
 import "../../admin/redesign/measurements/measurements.css";
-import "../../admin/redesign/coaches/coaches.css";
 import "./guides.css";
 
 // Guides on the staff admin (26 Nov, Alex; the staff spec, screen 4): the help guides every coach sees from the ? on
@@ -15,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function StaffGuidesPage() {
   await requireStaff("guides");
   return (
-    <div className="rd trn rls rco stf-screen stf-guides">
+    <div className="rd trn rls stf-screen stf-guides">
       <GuidesSection initial={listGuidesForOwner()} />
     </div>
   );

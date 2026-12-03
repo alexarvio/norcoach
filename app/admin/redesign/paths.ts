@@ -22,7 +22,7 @@ export type ClientTabKey = keyof typeof CLIENT_TAB_SLUG;
 const SLUG_TO_TAB: Record<string, ClientTabKey> = Object.fromEntries(Object.entries(CLIENT_TAB_SLUG).map(([k, s]) => [s, k as ClientTabKey]));
 
 /** The views over every client, each its own address at the top. */
-export const COACH_VIEWS = ["feed", "phases", "calendar", "library", "business", "coaches", "settings"] as const;
+export const COACH_VIEWS = ["feed", "phases", "calendar", "library", "business", "settings"] as const;
 export type CoachView = (typeof COACH_VIEWS)[number];
 /** The boards and old redirects that live under the admin too (no rail): each keeps its name at the top. */
 const OTHER_VIEWS = ["onboarding", "whiteboard", "events-states", "home-states", "notifications-states", "profile"] as const;

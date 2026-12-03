@@ -1,5 +1,4 @@
-import { cookies, headers } from "next/headers";
-import { hostOf, isStaffHost, safeStaffNext } from "../../lib/staffHost";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { clerkIdentity, clerkOn } from "../../lib/clerk";
 import { findUserByEmail, getSessionUser } from "../../lib/auth";
@@ -28,14 +27,6 @@ function backTo(next: string | undefined, role: string): string | null {
 export default async function ContinuePage({ searchParams }: { searchParams: Promise<{ next?: string; as?: string; code?: string }> }) {
   if (!clerkOn()) redirect("/login");
   const { next, as, code } = await searchParams;
-  // On the staff admin's host (admin.norcoachapp.com, 26 Nov): never a coach's or client's setup or sign-up, and no
-  // users row needed. Signed in, the staff home (or the staff page they were sent to sign in from); requireStaff there
-  // decides whether they are on staff.
-  if (isStaffHost(hostOf(await headers()))) {
-    if (!(await clerkIdentity())) redirect("/login");
-    // A plain path on this site only (safeStaffNext: printable ASCII, this origin, never the sign-in or the API).
-    redirect(safeStaffNext(next) ?? "/");
-  }
   const user = await getSessionUser();
   // A coach signing in inside the phone app goes straight to its coach screens (17 Nov, Alex: the admin showed first).
   const inApp = (await cookies()).get(NATIVE_COOKIE)?.value === "1";
