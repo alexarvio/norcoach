@@ -11,8 +11,8 @@ import { uploadFirst } from "../../../lib/uploadFirst";
 import { SepJoin } from "../Sep";
 import { PopupTitle } from "../PopupWho";
 import { ConfirmDialog } from "../training/TrainingDraft";
-import { GuideThumb, minutes, videoSource } from "../help/guideMedia";
-import "../help/help.css";
+import { GuideThumb, minutes, videoSource } from "./guideMedia";
+import "./help.css";
 
 // The owner's Guides on Coaches (24 Nov, Alex: "you add them yourself, from the owner's Coaches screen"; B of
 // docs/boards/coach-help-mockup.html, lib/guides.ts): the help guides every coach sees from the ? on their admin.

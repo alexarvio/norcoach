@@ -2,6 +2,11 @@
 // on a laptop, or what STAFF_HOST names (a comma-separated list). Pure, no Next imports, so proxy.ts and the server pages
 // read it alike.
 
+/** The staff admin's own session cookie (3 Dec, app/lib/staffSession.ts): `__Host-` on https, plain on a laptop's http.
+ *  Here, not there, so proxy.ts can look for it without the server-only crypto. */
+export const STAFF_COOKIE = "__Host-nc_staff";
+export const STAFF_COOKIE_DEV = "nc_staff";
+
 const DEFAULT_STAFF_HOSTS = ["admin.norcoachapp.com", "admin.localhost"];
 
 const bare = (raw: string) => raw.trim().split(":")[0].toLowerCase();

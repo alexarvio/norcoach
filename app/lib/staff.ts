@@ -1,19 +1,19 @@
 import "server-only";
 import { cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { auth, currentUser } from "@clerk/nextjs/server";
 import { getData, persist } from "./db";
-import { clerkOn } from "./clerk";
-import { getSessionUser, ownerEmail } from "./auth";
+import { ownerEmail } from "./auth";
+import { STAFF_COOKIE, STAFF_COOKIE_DEV, inStaffDomain, openStaffSession } from "./staffSession";
 import { hostOf, isStaffHost } from "./staffHost";
 import { STAFF_PERMS, isStaffPerm, staffCan, type StaffMember, type StaffPerm, type StaffRecord, type StaffRole, type StaffRow, type StaffSettings } from "./staffTypes";
 
 // Norcoach's staff (26 Nov, Alex: "Build it"; docs/boards/staff-admin-mockup.html): who can get into the staff admin at
 // admin.norcoachapp.com, and what each may do. Kept in `staff_members` (db.ts, in `kv` on Postgres), one row a person by
 // their email; OWNER_EMAIL is always an owner, in the list or not, and can't be removed or made staff. Who is signed in is
-// their email: Clerk's (any verified one, the primary first) with Clerk on, else the session's users row. Nobody needs a
-// coach account to be on staff. Every staff page and action calls requireStaff (or staffForAction) itself: the proxy only
+// their email, from the staff admin's own Sign in with Google (3 Dec, Alex: app/lib/staffSession.ts, never the coaches'
+// Clerk), and only an account of the norcoachapp.com Workspace counts: OWNER_EMAIL outside it stays on the list but can't
+// sign in here (Alex signs in as alexar@norcoachapp.com, an Owner on the list). Nobody needs a coach account to be on staff. Every staff page and action calls requireStaff (or staffForAction) itself: the proxy only
 // sends the host's pages here.
 
 export type { StaffMember, StaffPerm, StaffRole, StaffRow, StaffRecord, StaffSettings } from "./staffTypes";
@@ -66,75 +66,22 @@ function memberOf(r: StaffRecord | null, email: string): StaffMember | null {
 /** The staff row for an email, if any (not the env owner's stand-in). */
 const recordFor = (email: string) => rows().find((r) => r.email === clean(email)) ?? null;
 
-/** Clerk couldn't say who is signed in (its Backend API failed or is rate-limited): never "signed out", so never a
- *  redirect to /login (that would loop back here); a page shows the error, an action says Try again. */
-export class StaffUnavailableError extends Error {
-  constructor() {
-    super("Clerk unavailable");
-    this.name = "StaffUnavailableError";
-  }
-}
+type Identity = { emails: string[]; name: string | null; inDomain: boolean };
 
-type Identity = { emails: string[]; name: string | null };
-// Who each Clerk user is, kept a minute by their userId (auth() reads the session token locally, no API call), so a
-// page of coach faces or a burst of actions makes one Clerk call, not one each. On a failure the last known entry
-// stands in, however old.
-const IDENTITY_MS = 60 * 1000;
-const identities = new Map<string, { at: number; who: Identity }>();
-
-async function clerkWho(userId: string): Promise<Identity> {
-  const kept = identities.get(userId);
-  if (kept && Date.now() - kept.at < IDENTITY_MS) return kept.who;
-  let u: Awaited<ReturnType<typeof currentUser>> = null;
-  try {
-    u = await currentUser();
-  } catch {
-    u = null;
-  }
-  if (!u) {
-    if (kept) return kept.who;
-    throw new StaffUnavailableError();
-  }
-  const primary = u.primaryEmailAddress?.emailAddress ? clean(u.primaryEmailAddress.emailAddress) : null;
-  const verified = u.emailAddresses.filter((e) => e.verification?.status === "verified").map((e) => clean(e.emailAddress));
-  const emails = [...new Set([...(primary && verified.includes(primary) ? [primary] : []), ...verified])];
-  const name = [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || null;
-  // Signed in with no verified email: still signed in (so /not-staff, never a loop back to /login), on staff as nobody.
-  const who = { emails, name };
-  if (identities.size > 500) identities.clear();
-  identities.set(userId, { at: Date.now(), who });
-  return who;
-}
-
-/** Who is signed in, by email (every verified email, the primary first) and name, or null when nobody is. Throws
- *  StaffUnavailableError when someone is signed in but Clerk can't say who. */
+/** Who is signed in to the staff admin (its own Google sign-in, app/lib/staffSession.ts), or null when nobody is. Only
+ *  the staff host ever has the cookie (host-only), and its signature is checked here. */
 export const staffIdentity = cache(async (): Promise<Identity | null> => {
-  if (clerkOn()) {
-    let userId: string | null;
-    try {
-      userId = (await auth()).userId;
-    } catch {
-      throw new StaffUnavailableError();
-    }
-    if (!userId) return null;
-    return clerkWho(userId);
-  }
-  const user = await getSessionUser();
-  return user ? { emails: [clean(user.email)], name: null } : null;
+  const jar = await cookies();
+  const s = openStaffSession(jar.get(STAFF_COOKIE)?.value) ?? openStaffSession(jar.get(STAFF_COOKIE_DEV)?.value);
+  return s ? { emails: [s.email], name: s.name, inDomain: inStaffDomain(s) } : null;
 });
 
-/** The signed-in person on staff, or null (signed out, not on staff, or Clerk unreachable: a route or the frame then
- *  shows nothing secret; requireStaff and staffForAction tell the failure apart). Notes when they were last in, and
- *  their name, at most once every 10 minutes. Cached for the request. */
+/** The signed-in person on staff, or null (signed out, outside the Workspace or not on the list: a route or the frame
+ *  then shows nothing secret; requireStaff tells them apart). Notes when they were last in, and their name, at most once
+ *  every 10 minutes. Cached for the request. */
 export const getStaff = cache(async (): Promise<StaffMember | null> => {
-  let who: Identity | null;
-  try {
-    who = await staffIdentity();
-  } catch (e) {
-    if (e instanceof StaffUnavailableError) return null;
-    throw e;
-  }
-  if (!who) return null;
+  const who = await staffIdentity();
+  if (!who || !who.inDomain) return null;
   const env = OWNER_EMAIL();
   const email = who.emails.find((e) => recordFor(e) || e === env);
   if (!email) return null;
@@ -184,12 +131,6 @@ export async function requireStaffOwner(): Promise<StaffMember> {
 /** For a server action: who they are when on staff with this permission (an owner with `perm: "owner"`), else
  *  `{ error }` to show, never a throw. */
 export async function staffForAction(perm?: StaffPerm | "owner"): Promise<{ staff: StaffMember; error?: undefined } | { staff?: undefined; error: string }> {
-  try {
-    await staffIdentity();
-  } catch (e) {
-    if (e instanceof StaffUnavailableError) return { error: "Not reached. Try again" };
-    throw e;
-  }
   const m = await getStaff();
   if (!m) return { error: "Not on Norcoach staff" };
   if (perm === "owner" ? m.role !== "owner" : perm && !staffCan(m, perm)) return { error: "Not allowed" };
