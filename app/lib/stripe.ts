@@ -385,19 +385,26 @@ export async function customerInvoices(customer: string): Promise<NorcoachInvoic
 }
 
 /** The card a coach pays Norcoach with: the customer's default, else their first card. */
-export async function customerCard(customer: string): Promise<{ brand: string; last4: string } | null> {
-  type Pm = { card?: { brand?: string; last4?: string } } | string | null | undefined;
+export type CoachCard = { brand: string; last4: string; /** Its expiry (3 Dec: Membership's Payment method row). */ expMonth?: number | null; expYear?: number | null };
+export async function customerCard(customer: string): Promise<CoachCard | null> {
+  type Card = { brand?: string; last4?: string; exp_month?: number; exp_year?: number };
+  type Pm = { card?: Card } | string | null | undefined;
+  const of = (card: Card | undefined): CoachCard | null => (card?.last4 ? { brand: card.brand ?? "card", last4: card.last4, expMonth: card.exp_month ?? null, expYear: card.exp_year ?? null } : null);
   const c = await call<{ invoice_settings?: { default_payment_method?: Pm } }>("GET", `/customers/${encodeURIComponent(customer)}`, { expand: ["invoice_settings.default_payment_method"] });
   const pm = c.invoice_settings?.default_payment_method;
-  if (pm && typeof pm === "object" && pm.card?.last4) return { brand: pm.card.brand ?? "card", last4: pm.card.last4 };
-  const list = await call<{ data?: { card?: { brand?: string; last4?: string } }[] }>("GET", "/payment_methods", { customer, type: "card", limit: 1 });
-  const card = list.data?.[0]?.card;
-  return card?.last4 ? { brand: card.brand ?? "card", last4: card.last4 } : null;
+  if (pm && typeof pm === "object" && pm.card?.last4) return of(pm.card);
+  const list = await call<{ data?: { card?: Card }[] }>("GET", "/payment_methods", { customer, type: "card", limit: 1 });
+  return of(list.data?.[0]?.card);
 }
 
-/** Stripe's own billing page for the coach: card, plan, receipts, cancel. */
-export async function billingPortal(customer: string, returnUrl: string): Promise<string> {
-  const p = await call<{ url: string }>("POST", "/billing_portal/sessions", { customer, return_url: returnUrl });
+/** Stripe's own billing page for the coach: card, plan, receipts, cancel. `card` opens it straight on changing the card
+    (3 Dec, Alex: "to edit delete or add a card"; Stripe's payment_method_update flow), back to `returnUrl` once done. */
+export async function billingPortal(customer: string, returnUrl: string, card = false): Promise<string> {
+  const p = await call<{ url: string }>("POST", "/billing_portal/sessions", {
+    customer,
+    return_url: returnUrl,
+    ...(card ? { flow_data: { type: "payment_method_update", after_completion: { type: "redirect", redirect: { return_url: returnUrl } } } } : {}),
+  });
   return p.url;
 }
 

@@ -1,0 +1,13 @@
+/* The subscribe screen's plans (3 Dec, Alex: A of docs/boards/subscribe-and-card-mockup.html): a row a plan under the
+   Monthly | Yearly capsule, its name over its client limit grey, its price on the right; the one picked ringed in ink
+   (1.5px), the rest the hairline. */
+.au-card .au-plans { display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
+.au-card .au-planrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px #e1e5eb; font: inherit; color: #141a24; text-align: left; cursor: pointer; transition: box-shadow 0.2s ease; }
+.au-card .au-planrow.on { box-shadow: inset 0 0 0 1.5px #141a24; }
+@media (hover: hover) { .au-card .au-planrow:not(.on):hover { box-shadow: inset 0 0 0 1px #c5ccd8; } }
+.au-card .au-planrow:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px #141a24, 0 0 0 3px rgba(20, 26, 36, 0.12); }
+.au-card .au-planrow-name, .au-card .au-planrow-price { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.au-card .au-planrow-price { align-items: flex-end; text-align: right; flex: none; }
+.au-card .au-planrow b { font-size: 15px; font-weight: 600; }
+.au-card .au-planrow-price b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.au-card .au-planrow small { font-size: 12.5px; font-weight: 500; color: #8b93a1; }

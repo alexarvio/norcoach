@@ -13,7 +13,7 @@ import { Dialog, DialogClose, DialogContent } from "../../../components/ui/dialo
 import { PopupTitle } from "../PopupWho";
 import { ConfirmText, ConfirmThing } from "../ConfirmParts";
 import { SepJoin } from "../Sep";
-import { Capsule, Part, Pill, State } from "./Rows";
+import { Capsule, Part, Pill, Row, State, Word } from "./Rows";
 import "./membership.css";
 
 // Settings › Membership (29 Nov, Alex: A of docs/boards/norcoach-membership-mockup.html): what a coach pays Norcoach.
@@ -34,7 +34,7 @@ export type MembershipData = {
   currency: string;
   /** Their clients now (the example client left out). */
   clients: number;
-  card: { brand: string; last4: string } | null;
+  card: { brand: string; last4: string; expMonth?: number | null; expYear?: number | null } | null;
   invoices: NorcoachInvoice[];
   /** The test copy's preview: shown, nothing can be bought. */
   preview: boolean;
@@ -42,6 +42,8 @@ export type MembershipData = {
 
 const BRANDS: Record<string, string> = { visa: "Visa", mastercard: "Mastercard", amex: "Amex", discover: "Discover", jcb: "JCB", unionpay: "UnionPay", diners: "Diners" };
 const cardWords = (c: { brand: string; last4: string }) => `${BRANDS[c.brand] ?? "Card"} •••• ${c.last4}`;
+/** The card's brand as a small word on its tile (no logos of theirs). */
+const BRAND_MARK: Record<string, string> = { visa: "VISA", mastercard: "MC", amex: "AMEX", discover: "DISC", jcb: "JCB", unionpay: "UPAY", diners: "DINERS" };
 const daysUntil = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 const INVOICE_STATE: Record<string, { word: string; tone?: "good" | "ink" | "rust" }> = { paid: { word: "Paid", tone: "good" }, open: { word: "Due", tone: "ink" }, uncollectible: { word: "Failed", tone: "rust" }, void: { word: "Void" }, draft: { word: "Draft" } };
 
@@ -67,6 +69,13 @@ export default function MembershipSettings({ data }: { data: MembershipData }) {
   const manage = () =>
     start(async () => {
       const r = await openBillingPortalAction();
+      if (r.url) window.location.href = r.url;
+      else toast.error(r.error ?? "Stripe did not answer. Try again.");
+    });
+  // Payment method's Change: Stripe's page straight on the card (3 Dec, Alex).
+  const changeCard = () =>
+    start(async () => {
+      const r = await openBillingPortalAction(true);
       if (r.url) window.location.href = r.url;
       else toast.error(r.error ?? "Stripe did not answer. Try again.");
     });
@@ -117,6 +126,34 @@ export default function MembershipSettings({ data }: { data: MembershipData }) {
           </div>
         </div>
       </Part>
+
+      {/* The card they pay Norcoach with (3 Dec, Alex: C of docs/boards/subscribe-and-card-mockup.html, "to edit delete or
+          add a card"): one row, its brand and last four, its expiry grey, Default, and Change (Add a card with none), which
+          opens Stripe's own card page and comes back here; adding, removing and the default are done there. */}
+      {view.hasCustomer && !free && (
+        <Part label="Payment method">
+          <Row
+            name={card ? cardWords(card) : "No card"}
+            fact={card?.expMonth && card.expYear ? `Expires ${String(card.expMonth).padStart(2, "0")}/${String(card.expYear).slice(-2)}` : undefined}
+            icon={
+              card && BRAND_MARK[card.brand] ? (
+                // The network's own logo (3 Dec, Alex: "download the visa mastercard, etc icons"; public/brand/cards).
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="rmb-brand-img" src={`/brand/cards/${card.brand}.svg`} alt="" width={38} height={24} />
+              ) : (
+                <span className={`rmb-brand${card ? "" : " none"}`} aria-hidden="true">{card ? "CARD" : ""}</span>
+              )
+            }
+          >
+            {card && <State tone="good">Default</State>}
+            {!preview && (
+              <Word onClick={changeCard} disabled={busy}>
+                {busy ? "Opening Stripe…" : card ? "Change" : "Add a card"}
+              </Word>
+            )}
+          </Row>
+        </Part>
+      )}
 
       <Part label="Plans" action={<Capsule value={interval} options={[{ value: "month", label: "Monthly" }, { value: "year", label: "Yearly" }]} onChange={setInterval} label="How often" />} bare>
         <div className="rmb-tiles">

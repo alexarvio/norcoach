@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans and card</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#141a24; --body:#3a4250; --sec:#5b6474; --muted:#8b93a1; --line:#E1E5EB; --div:#EEF0F3; --page:#f4f7fc; --green:#2f7a3f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font-family: Archivo, system-ui, sans-serif; color: var(--ink); padding: 28px 16px 64px; }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .lead { color: var(--sec); font-size: 14px; font-weight: 500; margin: 0 0 26px; }
+  h2.part { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; margin: 34px 0 12px; }
+  .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px; align-items: start; }
+  .opt { min-width: 0; }
+  .rsr .nm { min-width: 0; }
+  .opt h3 { display: flex; gap: 10px; align-items: baseline; margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+  .opt h3 b { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); }
+  .opt p { margin: 0 0 12px; color: var(--sec); font-size: 13.5px; font-weight: 500; }
+  /* The sign-in card (au-card) */
+  .au { background: #fff; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--line); padding: 28px 26px 22px; max-width: 400px; }
+  .logo { display: flex; justify-content: center; gap: 8px; align-items: center; font-weight: 600; letter-spacing: .22em; font-size: 20px; margin-bottom: 18px; }
+  .au h4 { margin: 0 0 16px; font-size: 20px; font-weight: 600; }
+  .cap { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 36px; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px #DCE1E8; margin: 0 auto 16px; max-width: 240px; }
+  .cap span { display: grid; place-items: center; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--sec); }
+  .cap span.on { background: var(--ink); color: #fff; }
+  .cap em { font-style: normal; color: var(--green); font-size: 11px; margin-left: 4px; }
+  .plan { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 12px 14px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); margin-bottom: 8px; }
+  .plan.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .plan b { font-size: 15px; font-weight: 600; }
+  .plan i { font-style: normal; grid-column: 1; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .plan .p { grid-row: 1 / span 2; grid-column: 2; text-align: right; font-size: 17px; font-weight: 600; }
+  .plan .p small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .big { text-align: center; font-size: 34px; font-weight: 600; letter-spacing: -.01em; }
+  .big small { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .limit { text-align: center; font-size: 13px; color: var(--sec); font-weight: 500; margin-top: 4px; }
+  .fine { text-align: center; font-size: 12.5px; color: var(--muted); margin: 14px 0; font-weight: 500; }
+  .go { height: 44px; border-radius: 999px; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+  .out { text-align: center; font-size: 13px; color: var(--sec); font-weight: 600; margin-top: 12px; }
+  /* Membership parts */
+  .card { background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); }
+  .rsr { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 10px 18px; }
+  .rsr + .rsr { border-top: 1px solid var(--div); }
+  .rsr .nm { flex: 1; }
+  .rsr .nm b { display: block; font-size: 15px; font-weight: 600; }
+  .rsr .nm span { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .brand { width: 38px; height: 26px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; font-size: 10px; font-weight: 600; letter-spacing: .04em; color: #1a1f71; }
+  .act { font-size: 13px; font-weight: 600; color: var(--ink); padding: 0 10px; height: 32px; display: inline-grid; place-items: center; border-radius: 8px; }
+  .act.red { color: #b42318; }
+  .st { height: 24px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; display: inline-grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(47,122,63,.35); color: var(--green); }
+  .pill { height: 32px; padding: 0 14px; border-radius: 999px; box-shadow: inset 0 0 0 1px #DCE1E8; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; background: #fff; }
+  .lbl { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink); font-weight: 600; margin: 0 0 8px; }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Plans and the card</h1>
+  <p class="lead">1. A new coach picks their plan before Stripe. 2. Where a coach sees and changes the card they pay Norcoach with.</p>
+
+  <h2 class="part">1 · The subscribe screen</h2>
+  <div class="row2">
+    <div class="opt">
+      <h3><b>A</b> Three rows</h3>
+      <p>Every plan at once, a row each with its limit and price; the picked one ringed. Easy to compare.</p>
+      <div class="au">
+        <div class="logo">✦ NORCOACH</div>
+        <h4>Start your 14-day trial</h4>
+        <div class="cap"><span class="on">Monthly</span><span>Yearly<em>−18%</em></span></div>
+        <div class="plan"><b>Starter</b><i>Up to 15 clients</i><span class="p">$89.99<small>a month</small></span></div>
+        <div class="plan on"><b>Growth</b><i>Up to 35 clients</i><span class="p">$169.99<small>a month</small></span></div>
+        <div class="plan"><b>Scale</b><i>Up to 60 clients</i><span class="p">$239.99<small>a month</small></span></div>
+        <div class="fine">Free for 14 days, then billed monthly. Cancel any time.</div>
+        <div class="go">Continue</div>
+        <div class="out">Sign out</div>
+      </div>
+    </div>
+    <div class="opt">
+      <h3><b>B</b> A second capsule</h3>
+      <p>Today's screen with Starter | Growth | Scale over the price; one plan on screen at a time. Shorter, less to compare.</p>
+      <div class="au">
+        <div class="logo">✦ NORCOACH</div>
+        <h4>Start your 14-day trial</h4>
+        <div class="cap" style="max-width:300px"><span>Starter</span><span class="on">Growth</span><span>Scale</span></div>
+        <div class="cap"><span class="on">Monthly</span><span>Yearly<em>−18%</em></span></div>
+        <div class="big">$169.99 <small>a month</small></div>
+        <div class="limit">Up to 35 clients</div>
+        <div class="fine">Free for 14 days, then billed monthly. Cancel any time.</div>
+        <div class="go">Continue</div>
+        <div class="out">Sign out</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">2 · Membership: the card</h2>
+  <div class="row2">
+    <div class="opt">
+      <h3><b>C</b> Payment method, its own part</h3>
+      <p>Under Your plan: the card as a row, Change on it. Change, add or remove opens Stripe's own card page and comes back here; a second card can be made the default there.</p>
+      <div class="lbl"><span>Payment method</span></div>
+      <div class="card">
+        <div class="rsr"><span class="brand">VISA</span><span class="nm"><b>Visa •••• 4242</b><span>Expires 12/34</span></span><span class="st">Default</span><span class="act">Change</span></div>
+      </div>
+      <div class="note">With no card yet: the row says "No card" and its action is Add a card.</div>
+    </div>
+    <div class="opt">
+      <h3><b>D</b> Every card, each its own actions</h3>
+      <p>Every card on the account as a row, Remove on hover in red (never the only one while a plan runs), Make default on another, and + Add a card on the part's head.</p>
+      <div class="lbl"><span>Payment method</span><span class="pill">+ Add a card</span></div>
+      <div class="card">
+        <div class="rsr"><span class="brand">VISA</span><span class="nm"><b>Visa •••• 4242</b><span>Expires 12/34</span></span><span class="st">Default</span></div>
+        <div class="rsr"><span class="brand" style="color:#eb001b">MC</span><span class="nm"><b>Mastercard •••• 4444</b><span>Expires 08/29</span></span><span class="act">Make default</span><span class="act red">Remove</span></div>
+      </div>
+      <div class="note">The card's numbers are typed in Stripe's own form (in a pop-up here), never kept by Norcoach.</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

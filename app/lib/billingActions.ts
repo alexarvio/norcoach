@@ -12,10 +12,15 @@ import { appUrl } from "./passwordReset";
 
 /** The subscribe screen's Continue: Stripe's checkout for the plan picked, the trial with it when not had before.
  *  Never a second live subscription: one already on Stripe is taken up instead, and an earlier open checkout closed. */
-export async function startSubscriptionAction(interval: BillingInterval): Promise<{ url?: string; error?: string }> {
+export async function startSubscriptionAction(interval: BillingInterval, planKey?: string): Promise<{ url?: string; error?: string }> {
   const coach = await requireCoachAccount();
   if (!billingOn()) return { error: "Subscriptions are not switched on yet." };
-  return checkoutWith(coach, priceFor(interval === "year" ? "year" : "month"));
+  const every = interval === "year" ? "year" : "month";
+  // The plan picked on the screen (3 Dec, Alex), its own price; none picked (or a server without the plans' prices), the one price.
+  const plan = planKey ? norcoachPlan(planKey) : null;
+  const price = plan ? norcoachPrice(plan.key, every) : priceFor(every);
+  if (planKey && !price) return { error: "That plan isn't set up." };
+  return checkoutWith(coach, price);
 }
 
 /**
@@ -84,15 +89,17 @@ async function checkoutWith(coach: { id: number; email: string }, price: string 
   }
 }
 
-/** Settings, Billing (and the rail's warning): Stripe's own page for the card, the plan, receipts and cancelling. */
-export async function openBillingPortalAction(): Promise<{ url?: string; error?: string }> {
+/** Settings, Billing (and the rail's warning): Stripe's own page for the card, the plan, receipts and cancelling. With
+ *  `card`, straight on changing the card (3 Dec, Alex: Membership's Payment method, Change). Back to Membership when it
+ *  shows, else to Account's Norcoach part. */
+export async function openBillingPortalAction(card = false): Promise<{ url?: string; error?: string }> {
   const coach = await requireCoachAccount();
   const b = getBilling(coach.id);
   const base = appUrl();
   if (!b.customer) return { error: "No subscription yet." };
   if (!base) return { error: "The app does not know its own address (APP_URL)." };
   try {
-    return { url: await billingPortal(b.customer, `${base}/settings#billing`) };
+    return { url: await billingPortal(b.customer, `${base}/settings#${membershipOn() ? "membership" : "billing"}`, !!card) };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Stripe did not answer. Try again." };
   }
