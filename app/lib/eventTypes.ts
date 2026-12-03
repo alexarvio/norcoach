@@ -36,7 +36,8 @@ export const TRAINING_ICON =
 export const EVENT_TYPES: EventType[] = [
   { id: "trip", label: "Trip", color: "#2f5d8f", rgb: "47,93,143", icon: "M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z", placeholder: "e.g. Japan with friends" },
   { id: "health", label: "Health", color: "#b8471f", rgb: "184,71,31", icon: "M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z", placeholder: "e.g. Sprained my ankle" },
-  { id: "work", label: "Work", color: "#a8761f", rgb: "168,118,31", icon: "M4 8h16v11H4zM9 8V5h6v3M4 13h16", placeholder: "e.g. Business trip to Berlin" },
+  // Work in the rules' grey (3 Dec, Alex): the amber is the warm-up's and a video ask's, so it stays theirs.
+  { id: "work", label: "Work", color: "#5b6472", rgb: "91,100,114", icon: "M4 8h16v11H4zM9 8V5h6v3M4 13h16", placeholder: "e.g. Business trip to Berlin" },
   // Eight in a 4 × 2 grid (19 Oct, Alex): Family joins (the coach side always had it) so Training and Sports both fit.
   { id: "family", label: "Family", color: "#7a3e8e", rgb: "122,62,142", icon: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17.5 14.2c2 .6 3.5 2.9 3.5 5.8", placeholder: "e.g. Sister's wedding" },
   { id: "supplement", label: "Supplement", color: "#1f7a4d", rgb: "31,122,77", icon: "M10.5 20.5l10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7zM8.5 8.5l7 7", fill: "M3.5 13.5l5-5 7 7-5 5a4.95 4.95 0 0 1-7-7z", placeholder: "e.g. Creatine, 5 g a day", oneDay: true },
