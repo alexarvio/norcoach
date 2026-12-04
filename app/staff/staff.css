@@ -264,3 +264,11 @@ textarea.stf-line { height: auto; min-height: 34px; padding: 7px 0; resize: none
 .stf-copycode .cpv { margin: -4px -6px; padding: 2px 6px; gap: 5px; text-align: left; }
 .stf-copycode .cpv:hover { background: var(--stf-hover); }
 .stf-copycode .cpv-icon { width: 13px; height: 13px; }
+/* A list with nothing in it (StaffEmpty, parts.tsx; 4 Dec, Alex: "it shows that it is not lazy"): in its card's middle, the
+   done check or an icon in a grey ring over the title at 15px/600 and one grey fact. */
+.stf-emptystate { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 30px 20px; text-align: center; }
+.stf-emptystate .done-check, .stf-emptyring { margin-bottom: 6px; }
+.stf-emptyring { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px #c9cfd8; color: #8b93a1; }
+.stf-emptyring svg { width: 16px; height: 16px; }
+.stf-emptystate b { font-size: 15px; font-weight: 600; color: var(--stf-ink); }
+.stf-emptystate > span:last-child { font-size: 13px; font-weight: 500; color: var(--stf-muted); }
