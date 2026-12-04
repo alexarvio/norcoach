@@ -7,7 +7,8 @@ import { logDate } from "../../../lib/dayMonth";
 import { categoryParts, TICKET_TITLE_MAX, type TicketCategory, type TicketKind, type TicketRow } from "../../../lib/supportTickets";
 import { CategoryPick } from "../../../admin/redesign/settings/CategoryPick";
 import { TicketTags } from "../../../admin/redesign/settings/SupportSection";
-import { StaffDialog } from "../../parts";
+import { StaffDialog, StaffEmpty } from "../../parts";
+import { ChatIcon } from "../../../components/icons";
 import { openStaffTicketAction } from "../../support/actions";
 import "../../../admin/redesign/measurements/measurements.css";
 import "../../../admin/redesign/settings/support.css";
@@ -62,7 +63,7 @@ export function CoachTickets({ coachId, first, rows }: { coachId: number; first:
       </div>
       <div className="stf-card">
         {list.length === 0 ? (
-          <p className="stf-empty">None</p>
+          <StaffEmpty icon={<ChatIcon />} title="No tickets yet" fact="What this coach sends to Norcoach lands here" />
         ) : (
           <table className="stf-table stf-ctix">
             <thead>

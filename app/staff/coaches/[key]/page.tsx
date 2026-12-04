@@ -6,7 +6,7 @@ import { listTickets } from "../../../lib/support";
 import { dayMonth, logDate } from "../../../lib/dayMonth";
 import { tzShort } from "../../../lib/timezones";
 import { daysAgo, lastInWords, lengthSince } from "../../../lib/staffWords";
-import { SepJoin, StaffFace } from "../../parts";
+import { CardIcon, SepJoin, StaffEmpty, StaffFace } from "../../parts";
 import { FreeSwitch, RemoveCoach } from "./CoachActs";
 import { CoachTabs, CoachTickets } from "./CoachTabs";
 import { CopyCode } from "../../CopyCode";
@@ -177,7 +177,7 @@ export default async function StaffCoachPage({ params }: { params: Promise<{ key
       </div>
       <div className="stf-card">
         {billing.transactions.length === 0 ? (
-          <p className="stf-empty">None</p>
+          <StaffEmpty icon={<CardIcon />} title="No payments yet" fact="What this coach pays Norcoach through Stripe lands here" />
         ) : (
           <table className="stf-table">
             <thead>

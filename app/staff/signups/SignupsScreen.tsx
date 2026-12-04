@@ -6,7 +6,7 @@ import { setApproveCoachesAction } from "../../lib/staffActions";
 import { daysAgo } from "../../lib/staffWords";
 import { dayMonth, logDate } from "../../lib/dayMonth";
 import type { CoachApplication, WaitingCoach } from "../../lib/staffSignups";
-import { SepJoin, StaffConfirm, StaffEmpty, StaffFold, StaffSwitch, StaffWho } from "../parts";
+import { InboxIcon, PersonIcon, SepJoin, StaffConfirm, StaffEmpty, StaffFold, StaffSwitch, StaffWho } from "../parts";
 import { acceptCoachSignupAction, declineCoachSignupAction } from "./actions";
 import { Fold } from "../../admin/redesign/Fold";
 import "./signups.css";
@@ -244,20 +244,3 @@ export function SignupsScreen({
   );
 }
 
-function PersonIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8.5" r="3.5" />
-      <path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5" />
-    </svg>
-  );
-}
-
-function InboxIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 13.5 6.5 5.5h11L20 13.5V18.5H4z" />
-      <path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20" />
-    </svg>
-  );
-}
