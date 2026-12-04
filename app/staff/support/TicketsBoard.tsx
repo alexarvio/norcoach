@@ -8,7 +8,7 @@ import { categoryOf, categoryParts, TICKET_WHERE, ticketOpen, whereWord, type Su
 import { TicketTags } from "../../admin/redesign/settings/SupportSection";
 import { CategoryPick } from "../../admin/redesign/settings/CategoryPick";
 import { SepJoin, StaffDialog, StaffFace, StaffPick } from "../parts";
-import { completeStaffTicketAction, loadStaffTicketAction, loadStaffTicketsAction, markStaffTicketSeenAction, replyStaffTicketAction } from "./actions";
+import { completeStaffTicketAction, loadStaffTicketAction, loadStaffTicketLinesAction, loadStaffTicketsAction, markStaffTicketSeenAction, replyStaffTicketAction } from "./actions";
 import "../../admin/redesign/measurements/measurements.css";
 import "../../admin/redesign/settings/support.css";
 import "./support.css";
@@ -56,6 +56,22 @@ export function TicketsBoard({ mode, initial, openId }: { mode: "support" | "fee
       document.removeEventListener("visibilitychange", tick);
     };
   }, [reload]);
+
+  // Every listed ticket's chat read ahead in one go, again with each read of the list (4 Dec, Alex: a switch "takes the
+  // chat like 0.3 seconds to appear"): a click draws the chat kept here at once, its own read refreshing it behind.
+  const [kept, setKept] = useState<Record<number, SupportLine[]>>({});
+  // Read again whenever a ticket’s newest line moves (its `at`), never for nothing.
+  const stamp = rows.map((r) => `${r.id}@${r.at}`).join(",");
+  useEffect(() => {
+    if (!stamp) return;
+    loadStaffTicketLinesAction(stamp.split(",").map((s) => Number(s.split("@")[0]))).then(
+      (r) => {
+        if (r.error === undefined) setKept((k) => ({ ...k, ...r.lines }));
+      },
+      () => {}
+    );
+  }, [stamp]);
+  const keep = useCallback((id: number, lines: SupportLine[]) => setKept((k) => (k[id] === lines ? k : { ...k, [id]: lines })), []);
 
   // A ticket as its chat now stands keeps its row in step.
   const step = (row: TicketRow | null) => {
@@ -130,6 +146,8 @@ export function TicketsBoard({ mode, initial, openId }: { mode: "support" | "fee
             <TicketChat
               key={selected.id}
               row={selected}
+              kept={kept[selected.id] ?? null}
+              onLines={keep}
               onRow={(r) => {
                 step(r);
                 router.refresh();
@@ -145,8 +163,12 @@ export function TicketsBoard({ mode, initial, openId }: { mode: "support" | "fee
 type Pending = { key: string; text: string };
 
 /** One ticket's chat on the staff side, its Complete pop-up with it. */
-function TicketChat({ row, onRow }: { row: TicketRow; onRow: (r: TicketRow | null) => void }) {
-  const [lines, setLines] = useState<SupportLine[] | null>(null);
+function TicketChat({ row, kept, onLines, onRow }: { row: TicketRow; /** Its chat as the list last read it, drawn until its own read lands. */ kept: SupportLine[] | null; onLines: (id: number, lines: SupportLine[]) => void; onRow: (r: TicketRow | null) => void }) {
+  const [own, setLines] = useState<SupportLine[] | null>(null);
+  const lines = own ?? kept;
+  useEffect(() => {
+    if (own) onLines(row.id, own);
+  }, [own, row.id, onLines]);
   const [pending, setPending] = useState<Pending[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);

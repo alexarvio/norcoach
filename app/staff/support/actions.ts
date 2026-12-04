@@ -38,6 +38,20 @@ export async function loadStaffTicketAction(ticketId: number): Promise<TicketLin
   return { lines: ticketLines(t.id, "owner"), ticket: rowOf(t.id, t.coach_id) };
 }
 
+/** Many tickets' chats at once, as Norcoach reads them (4 Dec, Alex: switching tickets "takes the chat like 0.3 seconds
+ *  to appear"): the list reads every ticket it shows ahead, so a click draws the chat at once. 80 at most. */
+export async function loadStaffTicketLinesAction(ticketIds: number[]): Promise<{ lines: Record<number, SupportLine[]>; error?: undefined } | Fail> {
+  const who = await staffForAction("support");
+  if (!who.staff) return { error: who.error };
+  const out: Record<number, SupportLine[]> = {};
+  for (const raw of (Array.isArray(ticketIds) ? ticketIds : []).slice(0, 80)) {
+    const id = idOf(raw);
+    const t = id ? getTicket(id) : null;
+    if (t && isSupportCoach(t.coach_id)) out[t.id] = ticketLines(t.id, "owner");
+  }
+  return { lines: out };
+}
+
 /** A ticket opened on staff: the coach's lines are read (one read mark for everyone on staff); a feedback is Seen. */
 export async function markStaffTicketSeenAction(ticketId: number): Promise<{ error?: string }> {
   const who = await staffForAction("support");
