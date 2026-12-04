@@ -17,7 +17,10 @@ export function useDismiss(open: boolean, close: () => void) {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target as Element | null;
-      if (t?.closest(".wo-menu, [aria-expanded]")) return;
+      // The scrim closes the menu on its own click, once the tap is over. Closing it here, as the finger lands, took the
+      // scrim away mid-tap, so the click fell through to the button under it, the gym pill or the ⋯, and opened the menu
+      // again (4 Dec, Alex: "if I press on it, the options deploy but I can't press on it again and have it collapse").
+      if (t?.closest(".wo-menu, .wo-menu-scrim, [aria-expanded]")) return;
       closeRef.current();
     };
     const onScroll = () => closeRef.current();
