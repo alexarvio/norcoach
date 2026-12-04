@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "../../components/ui/dialog";
-import { markTourSeenAction } from "../../lib/tourActions";
+import { markTourSeenAction, noteTourEndAction } from "../../lib/tourActions";
 import type { RailClient } from "./loaders";
 import { useRail } from "./RailFrame";
 import { clientScreenOf, clientTab, viewOfPath, type ClientTabKey } from "./paths";
@@ -153,7 +153,15 @@ export default function OnboardingTour({ seen, example: given }: { /** coach_set
     setRun((n) => n + 1);
     setRunning(true);
   }, [markSeen]);
-  const end = useCallback(() => setRunning(false), []);
+  // Ended by Skip or Esc on the step on screen (its number), or by Done on the last (all of them): kept for the staff admin.
+  const atRef = useRef(0);
+  useEffect(() => {
+    atRef.current = at;
+  }, [at]);
+  const end = useCallback(() => {
+    setRunning(false);
+    noteTourEndAction(Math.min(atRef.current + 1, steps.length), steps.length).catch(() => {});
+  }, [steps.length]);
 
   // Take the tour (help), and the old welcome steps' ?tour=1, which leaves the address as it starts.
   useEffect(() => {
@@ -294,7 +302,11 @@ export default function OnboardingTour({ seen, example: given }: { /** coach_set
   return (
     <>
       {welcome && example && (
-        <Dialog open onOpenChange={(o) => !o && markSeen()}>
+        <Dialog open onOpenChange={(o) => {
+          if (o) return;
+          markSeen();
+          noteTourEndAction(0, steps.length).catch(() => {});
+        }}>
           <DialogContent
             className="dlh ntw"
             onOpenAutoFocus={(e) => {

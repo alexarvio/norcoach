@@ -9,6 +9,7 @@ import { daysAgo, lastInWords, lengthSince } from "../../../lib/staffWords";
 import { SepJoin, StaffFace } from "../../parts";
 import { FreeSwitch, RemoveCoach } from "./CoachActs";
 import { CoachTabs, CoachTickets } from "./CoachTabs";
+import { CopyCode } from "../../CopyCode";
 import "../../support/support.css";
 
 // A coach (26 Nov, Alex; since 4 Dec in tabs, docs/boards/staff-support-coach-mockup.html "A coach"):
@@ -26,6 +27,20 @@ const INVOICE_STATE: Record<string, { word: string; tone: string }> = {
   void: { word: "Void", tone: "grey" },
   draft: { word: "Draft", tone: "grey" },
 };
+
+/** A thing they set up or didn't: the green check and its name, or its absence in grey. */
+function Has({ on, yes, no }: { on: boolean; yes: string; no: string }) {
+  return on ? (
+    <span className="stf-has-on">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+      {yes}
+    </span>
+  ) : (
+    <span className="stf-has-off">{no}</span>
+  );
+}
 
 export default async function StaffCoachPage({ params }: { params: Promise<{ key: string }> }) {
   const m = await requireStaff("coaches");
@@ -63,11 +78,27 @@ export default async function StaffCoachPage({ params }: { params: Promise<{ key
       <div>
         <div className="stf-lab">Using Norcoach</div>
         <div className="stf-card stf-rows">
-          {kv("Their Stripe", c.using.stripe ? <span className={c.using.stripe === "Connected" ? "stf-green" : undefined}>{c.using.stripe}</span> : null)}
-          {kv("Branding", c.using.branding.length ? <SepJoin parts={c.using.branding} /> : "None")}
-          {kv("Tour", c.using.tourSeen ? `Seen ${dayMonth(c.using.tourSeen)}` : "Not yet")}
+          {kv("Stripe for invoices", <span className={c.using.stripe === "Connected" ? "stf-green" : undefined}>{c.using.stripe}</span>)}
+          {kv(
+            "Logo and banner",
+            <span className="stf-has">
+              <Has on={c.using.logo} yes="Logo" no="No logo" />
+              <Has on={c.using.banner} yes="Banner" no="No banner" />
+            </span>,
+          )}
+          {kv(
+            "Brand colour",
+            c.using.colour ? (
+              <span className="stf-colour">
+                <i style={{ background: c.using.colour }} aria-hidden="true" />
+                {c.using.colour}
+              </span>
+            ) : (
+              "None"
+            ),
+          )}
+          {kv("Onboarding tour", c.using.tour)}
           {kv("Example client", c.using.example)}
-          {kv("Last in", last ? <span className={late ? "stf-rust" : undefined}><SepJoin parts={[last, c.account.region]} /></span> : null)}
         </div>
       </div>
     </div>
@@ -194,7 +225,7 @@ export default async function StaffCoachPage({ params }: { params: Promise<{ key
         <div>
           <h1>{c.name}</h1>
           <div className="stf-facts">
-            <SepJoin parts={[c.business, c.country, c.norcode]} />
+            <SepJoin parts={[c.business, c.country, c.norcode ? <CopyCode code={c.norcode} /> : null]} />
           </div>
         </div>
         {staffCan(m, "remove_coach") && c.removable && (

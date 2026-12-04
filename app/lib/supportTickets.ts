@@ -33,6 +33,13 @@ export const isTicketWhere = (v: unknown): v is TicketWhere => typeof v === "str
 export const kindTag = (k: string) => TICKET_KINDS.find((x) => x.key === k)?.tag ?? "Question";
 export const whereWord = (w: string) => TICKET_WHERE.find((x) => x.key === w)?.word ?? "Other";
 
+/** A ticket's kind and where as one phrase (4 Dec, Alex: "Question | Other… is that two categories, or what is it?"):
+ *  `Something's broken with Training`, `Question about Payments`, `Feedback on the app`, Other as `something else`. */
+export function ticketAbout(kind: string, where: string): string {
+  const w = where === "signin" ? "signing in" : where === "app" ? "the app" : isTicketWhere(where) && where !== "other" ? whereWord(where) : "something else";
+  return kind === "broken" ? `Something's broken with ${w}` : kind === "feedback" ? `Feedback on ${w}` : `Question about ${w}`;
+}
+
 /** A title's longest. */
 export const TICKET_TITLE_MAX = 80;
 

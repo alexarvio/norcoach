@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "../../../components/ui/dialog";
-import { kindTag, ticketOpen, TICKET_KINDS, TICKET_WHERE, whereWord, type CoachSupportData, type SupportLine, type TicketKind, type TicketRow, type TicketWhere } from "../../../lib/supportTickets";
+import { ticketAbout, ticketOpen, TICKET_KINDS, TICKET_WHERE, type CoachSupportData, type SupportLine, type TicketKind, type TicketRow, type TicketWhere } from "../../../lib/supportTickets";
 import { loadCoachSupportAction, markTicketSeenAction, openTicketAction, replyTicketAction } from "../../../lib/supportActions";
 import { newOnceKey } from "../../../lib/onceKey";
 import { dayMonth } from "../../../lib/dayMonth";
@@ -115,9 +115,7 @@ export function SupportThread({ lines, pending = [] }: { lines: SupportLine[]; p
 export function TicketTags({ kind, where }: { kind: string; where: string }) {
   return (
     <span className="sup-tags">
-      <span className={kind === "broken" ? "sup-kind broken" : "sup-kind"}>{kindTag(kind)}</span>
-      <span className="sup-tagsep" aria-hidden="true" />
-      <span className="sup-kind">{whereWord(where)}</span>
+      <span className={kind === "broken" ? "sup-kind broken" : "sup-kind"}>{ticketAbout(kind, where)}</span>
     </span>
   );
 }
