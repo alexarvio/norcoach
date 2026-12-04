@@ -4,9 +4,8 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { newOnceKey } from "../../../lib/onceKey";
 import { logDate } from "../../../lib/dayMonth";
-import { TICKET_KINDS, TICKET_TITLE_MAX, TICKET_WHERE, type TicketKind, type TicketRow } from "../../../lib/supportTickets";
+import { categoryParts, TICKET_CATEGORIES, TICKET_TITLE_MAX, type TicketCategory, type TicketKind, type TicketRow } from "../../../lib/supportTickets";
 import { TicketTags } from "../../../admin/redesign/settings/SupportSection";
-import { KindIcon } from "../../../admin/redesign/settings/KindIcon";
 import { StaffDialog } from "../../parts";
 import { openStaffTicketAction } from "../../support/actions";
 import "../../../admin/redesign/measurements/measurements.css";
@@ -111,8 +110,7 @@ export function CoachTickets({ coachId, first, rows }: { coachId: number; first:
 
 /** Staff write to a coach first: a ticket of its own, the coach reading it in their Support. */
 function NewTicketDialog({ open, coachId, first, onClose, onOpened }: { open: boolean; coachId: number; first: string; onClose: () => void; onOpened: (id: number, kind: TicketKind) => void }) {
-  const [kind, setKind] = useState<TicketKind>("question");
-  const [where, setWhere] = useState<string>("");
+  const [category, setCategory] = useState<TicketCategory | null>(null);
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -122,17 +120,18 @@ function NewTicketDialog({ open, coachId, first, onClose, onOpened }: { open: bo
   if (open !== seenOpen) {
     setSeenOpen(open);
     if (open) {
-      setKind("question");
-      setWhere("");
+      setCategory(null);
       setTitle("");
       setText("");
       setError(null);
       setOnceKey(null);
     }
   }
-  const ready = !!where && !!title.trim() && !!text.trim();
+  const ready = !!category && !!title.trim() && !!text.trim();
   const send = () => {
-    if (!ready || busy) return;
+    if (!ready || busy || !category) return;
+    // One category since 4 Dec (Alex: "only show the cateogry"): Feedback, else a question about that place.
+    const { kind, where } = categoryParts(category);
     setBusy(true);
     setError(null);
     // One key for this ticket, kept on a retry, so a dropped signal never opens it twice (lib/once.ts).
@@ -151,23 +150,6 @@ function NewTicketDialog({ open, coachId, first, onClose, onOpened }: { open: bo
   return (
     <StaffDialog open={open} onClose={onClose} title={`New ticket for ${first}`}>
       <div className="stf-tix-form">
-        <span className="dlh-label">What kind</span>
-        <div className="sup-kinds" role="radiogroup" aria-label="What kind">
-          {TICKET_KINDS.map((k) => (
-            <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} className={`sup-kindtile${kind === k.key ? " on" : ""}`} onClick={() => setKind(k.key)}>
-              <KindIcon kind={k.key} />
-              {k.tile}
-            </button>
-          ))}
-        </div>
-        <span className="dlh-label">Where</span>
-        <div className="sup-chips" role="radiogroup" aria-label="Where">
-          {TICKET_WHERE.map((w) => (
-            <button key={w.key} type="button" role="radio" aria-checked={where === w.key} className={`sup-chip${where === w.key ? " on" : ""}`} onClick={() => setWhere(w.key)}>
-              {w.word}
-            </button>
-          ))}
-        </div>
         <label className="dlh-field">
           <span className="dlh-label">Title</span>
           <input className="dlh-line" value={title} maxLength={TICKET_TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
@@ -176,6 +158,14 @@ function NewTicketDialog({ open, coachId, first, onClose, onOpened }: { open: bo
           <span className="dlh-label">Message</span>
           <textarea className="dlh-line stf-tix-msg" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
         </label>
+        <span className="dlh-label">Category</span>
+        <div className="sup-chips" role="radiogroup" aria-label="Category">
+          {TICKET_CATEGORIES.map((c) => (
+            <button key={c.key} type="button" role="radio" aria-checked={category === c.key} className={`sup-chip${category === c.key ? " on" : ""}`} onClick={() => setCategory(c.key)}>
+              {c.word}
+            </button>
+          ))}
+        </div>
       </div>
       {error && <p className="stf-error">{error}</p>}
       <div className="dlh-foot">

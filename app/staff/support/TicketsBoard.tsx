@@ -4,9 +4,8 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter } from "next/navigation";
 import { newOnceKey } from "../../lib/onceKey";
 import { dayMonth } from "../../lib/dayMonth";
-import { TICKET_KINDS, TICKET_WHERE, ticketOpen, whereWord, type SupportLine, type TicketRow } from "../../lib/supportTickets";
+import { categoryOf, categoryParts, TICKET_CATEGORIES, TICKET_WHERE, ticketOpen, whereWord, type SupportLine, type TicketCategory, type TicketRow } from "../../lib/supportTickets";
 import { TicketTags } from "../../admin/redesign/settings/SupportSection";
-import { KindIcon } from "../../admin/redesign/settings/KindIcon";
 import { SepJoin, StaffDialog, StaffFace, StaffPick } from "../parts";
 import { completeStaffTicketAction, loadStaffTicketAction, loadStaffTicketsAction, markStaffTicketSeenAction, replyStaffTicketAction } from "./actions";
 import "../../admin/redesign/measurements/measurements.css";
@@ -343,11 +342,10 @@ function TicketChat({ row, onRow }: { row: TicketRow; onRow: (r: TicketRow | nul
   );
 }
 
-/** Complete: the title, what kind and where as the coach gave them, to fix if they picked wrong, then Complete. */
+/** Complete: the title and the category as the coach gave them, to fix if they picked wrong, then Complete. */
 function CompleteDialog({ open, row, onClose, onDone }: { open: boolean; row: TicketRow; onClose: () => void; onDone: (r: TicketRow | null, lines: SupportLine[]) => void }) {
   const [title, setTitle] = useState(row.title);
-  const [kind, setKind] = useState<string>(row.kind);
-  const [where, setWhere] = useState<string>(row.where);
+  const [category, setCategory] = useState<TicketCategory>(categoryOf(row));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [seenOpen, setSeenOpen] = useState(open);
@@ -355,8 +353,7 @@ function CompleteDialog({ open, row, onClose, onDone }: { open: boolean; row: Ti
     setSeenOpen(open);
     if (open) {
       setTitle(row.title);
-      setKind(row.kind);
-      setWhere(row.where);
+      setCategory(categoryOf(row));
       setError(null);
     }
   }
@@ -364,6 +361,8 @@ function CompleteDialog({ open, row, onClose, onDone }: { open: boolean; row: Ti
     if (!title.trim() || busy) return;
     setBusy(true);
     setError(null);
+    // One category since 4 Dec (Alex: "only show the cateogry"): Feedback, else a question about that place.
+    const { kind, where } = categoryParts(category);
     completeStaffTicketAction(row.id, { title, kind, where })
       .then(
         (r) => {
@@ -381,20 +380,11 @@ function CompleteDialog({ open, row, onClose, onDone }: { open: boolean; row: Ti
           <span className="dlh-label">Title</span>
           <input className="dlh-line" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
         </label>
-        <span className="dlh-label">What kind</span>
-        <div className="sup-kinds" role="radiogroup" aria-label="What kind">
-          {TICKET_KINDS.map((k) => (
-            <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} className={`sup-kindtile${kind === k.key ? " on" : ""}`} onClick={() => setKind(k.key)}>
-              <KindIcon kind={k.key} />
-              {k.tile}
-            </button>
-          ))}
-        </div>
-        <span className="dlh-label">Where</span>
-        <div className="sup-chips" role="radiogroup" aria-label="Where">
-          {TICKET_WHERE.map((w) => (
-            <button key={w.key} type="button" role="radio" aria-checked={where === w.key} className={`sup-chip${where === w.key ? " on" : ""}`} onClick={() => setWhere(w.key)}>
-              {w.word}
+        <span className="dlh-label">Category</span>
+        <div className="sup-chips" role="radiogroup" aria-label="Category">
+          {TICKET_CATEGORIES.map((c) => (
+            <button key={c.key} type="button" role="radio" aria-checked={category === c.key} className={`sup-chip${category === c.key ? " on" : ""}`} onClick={() => setCategory(c.key)}>
+              {c.word}
             </button>
           ))}
         </div>
