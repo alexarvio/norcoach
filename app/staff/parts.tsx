@@ -27,6 +27,45 @@ export function StaffEmpty({ done = false, icon, title, fact }: { done?: boolean
   );
 }
 
+const ICON = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.6", strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+
+/** The marks StaffEmpty's grey ring holds, one per kind of list. */
+export function PersonIcon() {
+  return (
+    <svg {...ICON}>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5" />
+    </svg>
+  );
+}
+
+export function InboxIcon() {
+  return (
+    <svg {...ICON}>
+      <path d="M4 13.5 6.5 5.5h11L20 13.5V18.5H4z" />
+      <path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20" />
+    </svg>
+  );
+}
+
+export function CardIcon() {
+  return (
+    <svg {...ICON}>
+      <rect x="3.5" y="6" width="17" height="12" rx="2" />
+      <path d="M3.5 10h17M7 14.5h3" />
+    </svg>
+  );
+}
+
+export function PlayIcon() {
+  return (
+    <svg {...ICON}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M10.5 9v6l4.5-3z" />
+    </svg>
+  );
+}
+
 /** A face: the picture when there is one (a `/uploads/…` path, asked small), else the initial on white with the hairline. */
 export function StaffFace({ name, photo, big = false }: { name: string; photo?: string | null; big?: boolean }) {
   const first = name.trim().charAt(0).toUpperCase() || "?";

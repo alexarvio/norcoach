@@ -6,7 +6,7 @@ import type { PlanFilter, StaffCoachFigures, StaffCoachRow } from "../lib/staffC
 import { typedNorcode } from "../lib/norcode";
 import { dayMonth } from "../lib/dayMonth";
 import { daysAgo, lastInWords, lengthSince } from "../lib/staffWords";
-import { SepJoin, StaffPick, StaffWho } from "./parts";
+import { PersonIcon, SepJoin, StaffEmpty, StaffPick, StaffWho } from "./parts";
 import { CopyCode } from "./CopyCode";
 import "../admin/redesign/measurements/measurements.css";
 
@@ -122,7 +122,7 @@ export function CoachesList({ figures, rows, money }: { figures: StaffCoachFigur
 
       <div className="stf-card">
         {rows.length === 0 ? (
-          <div className="stf-empty">None yet</div>
+          <StaffEmpty icon={<PersonIcon />} title="No coaches yet" fact="Coaches show here once they make an account" />
         ) : (
           <table className="stf-table">
             <thead>

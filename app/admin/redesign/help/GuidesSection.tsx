@@ -12,6 +12,7 @@ import { SepJoin } from "../Sep";
 import { PopupTitle } from "../PopupWho";
 import { ConfirmDialog } from "../training/TrainingDraft";
 import { GuideThumb, minutes, videoSource } from "./guideMedia";
+import { PlayIcon, StaffEmpty } from "../../../staff/parts";
 import "./help.css";
 
 // The owner's Guides on Coaches (24 Nov, Alex: "you add them yourself, from the owner's Coaches screen"; B of
@@ -67,7 +68,7 @@ export default function GuidesSection({ initial }: { initial: GuideView[] }) {
       </div>
       <div className="rls-card hlp-gcard">
         {guides.length === 0 ? (
-          <p className="rls-none">None</p>
+          <StaffEmpty icon={<PlayIcon />} title="No guides yet" fact="A guide you publish shows in every coach's help" />
         ) : (
           guides.map((g) => (
             <button key={g.id} type="button" className="hlp-grow" onClick={() => setEditing(g)}>
