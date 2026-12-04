@@ -4,12 +4,28 @@ import type { ReactNode } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "../components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/ui/dropdown-menu";
 import { ConfirmText, ConfirmThing, type ConfirmThingProps } from "../admin/redesign/ConfirmParts";
+import DoneCheck from "../components/DoneCheck";
 
 // The staff screens' shared parts (26 Nov, Alex; app/staff/staff.css). The drawn bar is the coach admin's own `Sep` /
 // `SepJoin` (app/admin/redesign/Sep.tsx), the fold its `RowFold`, re-exported here so every staff screen takes them
 // from one place.
 export { Sep, SepJoin } from "../admin/redesign/Sep";
 export { RowFold as StaffFold } from "../admin/redesign/RowFold";
+
+/**
+ * A list with nothing in it, said in its card's middle (4 Dec, Alex: "something a bit more elaborate… that it shows that
+ * it is not lazy"; Support's, then Sign-ups'): the green done check when nothing waits on staff, else `icon` in a grey
+ * ring, over the title at 15px/600 and one grey fact.
+ */
+export function StaffEmpty({ done = false, icon, title, fact }: { done?: boolean; icon?: ReactNode; title: string; fact: string }) {
+  return (
+    <div className="stf-emptystate">
+      {done ? <DoneCheck size={36} /> : <span className="stf-emptyring" aria-hidden="true">{icon}</span>}
+      <b>{title}</b>
+      <span>{fact}</span>
+    </div>
+  );
+}
 
 /** A face: the picture when there is one (a `/uploads/…` path, asked small), else the initial on white with the hairline. */
 export function StaffFace({ name, photo, big = false }: { name: string; photo?: string | null; big?: boolean }) {

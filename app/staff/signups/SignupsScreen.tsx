@@ -6,7 +6,7 @@ import { setApproveCoachesAction } from "../../lib/staffActions";
 import { daysAgo } from "../../lib/staffWords";
 import { dayMonth, logDate } from "../../lib/dayMonth";
 import type { CoachApplication, WaitingCoach } from "../../lib/staffSignups";
-import { SepJoin, StaffConfirm, StaffFold, StaffSwitch, StaffWho } from "../parts";
+import { SepJoin, StaffConfirm, StaffEmpty, StaffFold, StaffSwitch, StaffWho } from "../parts";
 import { acceptCoachSignupAction, declineCoachSignupAction } from "./actions";
 import { Fold } from "../../admin/redesign/Fold";
 import "./signups.css";
@@ -15,7 +15,7 @@ import "./signups.css";
 // switch (an owner changes it; everyone else reads it). Waiting: the coach accounts that signed up and wait for a yes, a
 // row each, their face, name, business and email, country, `Signed up 2 days ago`, Accept the ink pill and Decline in
 // red words, asking first. Applications: what the website's Apply form sent, the newest first, a row opening its
-// answers on the shared fold. `None yet` when a list is empty.
+// answers on the shared fold. An empty list says so in its middle (StaffEmpty; 4 Dec, Alex: "same thing with the none").
 
 function signedUp(iso: string): string {
   const n = daysAgo(iso);
@@ -119,7 +119,11 @@ export function SignupsScreen({
       </div>
       <div className="stf-card">
         {shown.length === 0 ? (
-          <p className="stf-empty">None yet</p>
+          on ? (
+            <StaffEmpty done title="Nobody waiting" fact="New coaches wait here until someone accepts them" />
+          ) : (
+            <StaffEmpty icon={<PersonIcon />} title="Nobody waiting" fact="Accepting by hand is off, so new coaches get in on their own" />
+          )
         ) : (
           <table className="stf-table stf-su-waiting">
             <tbody>
@@ -162,7 +166,7 @@ export function SignupsScreen({
       </div>
       <div className="stf-card">
         {applications.length === 0 ? (
-          <p className="stf-empty">None yet</p>
+          <StaffEmpty icon={<InboxIcon />} title="No applications yet" fact="What coaches send from the website's Apply form lands here" />
         ) : (
           <table className="stf-table stf-su-apps">
             <tbody>
@@ -237,5 +241,23 @@ export function SignupsScreen({
         onConfirm={decline}
       />
     </div>
+  );
+}
+
+function PersonIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 19.5c1.2-3.3 3.9-5 7-5s5.8 1.7 7 5" />
+    </svg>
+  );
+}
+
+function InboxIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 13.5 6.5 5.5h11L20 13.5V18.5H4z" />
+      <path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20" />
+    </svg>
   );
 }
