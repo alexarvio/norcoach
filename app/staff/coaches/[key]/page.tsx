@@ -29,6 +29,12 @@ const INVOICE_STATE: Record<string, { word: string; tone: string }> = {
 };
 
 /** A thing they set up or didn't: the green check and its name, or its absence in grey. */
+/** A day as day/month/year, the year always: `1/9/2026`. */
+function withYear(d: string): string {
+  const x = new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T00:00:00` : d);
+  return `${x.getDate()}/${x.getMonth() + 1}/${x.getFullYear()}`;
+}
+
 function Has({ on, yes, no }: { on: boolean; yes: string; no: string }) {
   return on ? (
     <span className="stf-has-on">
@@ -246,12 +252,14 @@ export default async function StaffCoachPage({ params }: { params: Promise<{ key
         <div className="stf-fig">
           <small>With us</small>
           <b>{lengthSince(c.joinedAt)}</b>
-          <span>Since {dayMonth(c.joinedAt)}</span>
+          {/* The year always (4 Dec, Alex: "have the year also of since date"). */}
+          <span>Since {withYear(c.joinedAt)}</span>
         </div>
         <div className="stf-fig">
           <small>Clients</small>
           <b>{c.clients}</b>
-          <span>{c.inApp} in the app</span>
+          {/* No "in the app" under it (4 Dec, Alex: "take out the 24 in app"); its room kept so the figures line up. */}
+          <span> </span>
         </div>
         <div className="stf-fig">
           <small>Last in</small>
