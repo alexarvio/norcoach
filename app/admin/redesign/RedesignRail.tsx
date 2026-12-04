@@ -554,7 +554,7 @@ export default function RedesignRail({ rail, clientId, settings = false, onArriv
         <ViewLink href={SETTINGS_HREF} className={`rr-navrow${viewOn(SETTINGS_HREF, onSettings) ? " active" : ""}`} aria-current={onSettings ? "page" : undefined} onClick={goView(SETTINGS_HREF, onSettings)}>
           <GearIcon />
           <span>Settings</span>
-          {rail.supportUnread > 0 && !rail.isOwner && <i className="rd-due" role="img" aria-label="Unread support" title="Unread support" />}
+          {rail.supportUnread > 0 && <i className="rd-due" role="img" aria-label="Unread support" title="Unread support" />}
         </ViewLink>
       </nav>
       </div>

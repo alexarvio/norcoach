@@ -35,13 +35,14 @@ export type HelpState = { guides: GuideView[]; watched: number[]; owner: boolean
 export async function loadHelpAction(): Promise<HelpState> {
   const coach = await requireCoachAccount();
   const owner = isOwner(coach);
-  return { guides: listPublishedGuides(), watched: watchedGuides(coach.id), owner, unread: owner ? 0 : supportUnreadForCoach(coach.id) };
+  // The owner messages the team too since 4 Dec (their own thread, as a coach's).
+  return { guides: listPublishedGuides(), watched: watchedGuides(coach.id), owner, unread: supportUnreadForCoach(coach.id) };
 }
 
 /** The team's lines the coach hasn't read (the ? button's dot, read every so often). */
 export async function helpUnreadAction(): Promise<number> {
   const coach = await requireCoachAccount();
-  return isOwner(coach) ? 0 : supportUnreadForCoach(coach.id);
+  return supportUnreadForCoach(coach.id);
 }
 
 /** A guide opened and played. Back with the coach's watched list. */

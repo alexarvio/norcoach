@@ -29,8 +29,8 @@ import "./help.css";
 // (one panel on the right at a time, sidePanels.ts) shut it. In it the search over the guides, the guides for the screen
 // on show first (For this screen), then every other guide under its topic; a guide opens on its video, then its steps,
 // the step the video is on in ink (a timed step tapped plays from it); Message us at the foot turns the panel into the
-// coach's thread with the team (Settings' Support, CoachSupport). The owner (the team) has no thread: no Message us and no
-// dot. A guide playing never stops for the panel (GuideStage): on another view it is a line at the top, shut it is the
+// coach's thread with the team (Settings' Support, CoachSupport), the owner's own too since 4 Dec, its unread lines a dot. A
+// guide playing never stops for the panel (GuideStage): on another view it is a line at the top, shut it is the
 // small player in a corner. Prefix hlp-.
 
 const POLL_MS = 60_000;
@@ -90,7 +90,6 @@ function GuideRow({ g, watched, onOpen }: { g: GuideView; watched: boolean; onOp
 }
 
 export default function HelpButton({ view, rail, reread }: { /** The screen on show (paths.ts viewOfPath). */ view: string | null; /** The rail's newest read: who is signed in and their unread lines. */ rail: RailData | null; /** Reads the rail again (its Support dot, once the lines are read). */ reread: () => void }) {
-  const owner = rail?.isOwner ?? false;
   const screen = screenOf(view);
   // Mounted on first use, then kept, so it slides both ways (as the chat's panel).
   const [mounted, setMounted] = useState(false);
@@ -124,7 +123,7 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
 
   // The dot: the team's lines not read, from the rail's read (a newer one taken as it comes), the panel's own reads and
   // a small read every minute while the tab is on screen.
-  const railUnread = rail && !rail.isOwner ? rail.supportUnread : 0;
+  const railUnread = rail ? rail.supportUnread : 0;
   const [unread, setUnread] = useState(railUnread);
   const [seenRail, setSeenRail] = useState(railUnread);
   if (seenRail !== railUnread) {
@@ -132,7 +131,6 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
     setUnread(railUnread);
   }
   useEffect(() => {
-    if (owner) return;
     const tick = () => {
       if (document.visibilityState === "visible") helpUnreadAction().then(setUnread, () => {});
     };
@@ -142,7 +140,7 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
       window.clearInterval(t);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [owner]);
+  }, []);
 
   // Shut: a guide playing carries on as the small player; one paused goes with the panel.
   const close = useCallback((refocus = false) => {
@@ -164,9 +162,9 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
     const r = loadHelpAction().then(
       (h) => {
         setHelp(h);
-        if (!h.owner) setUnread(h.unread);
+        setUnread(h.unread);
       },
-      () => setHelp((h) => h ?? { guides: [], watched: [], owner, unread: 0 })
+      () => setHelp((h) => h ?? { guides: [], watched: [], owner: false, unread: 0 })
     );
     reading.current = r;
     r.finally(() => {
@@ -295,7 +293,6 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
 
   // The guide on show: from the list, else the one playing (opened from the small player before the list is read).
   const guide = mode.at === "guide" ? (guides.find((g) => g.id === mode.id) ?? (live?.id === mode.id ? live : null)) : null;
-  const canMessage = !owner && !(help?.owner ?? false);
   const title = mode.at === "guide" ? (guide?.title ?? "Help") : mode.at === "chat" ? "Message us" : "Help";
 
   // Where the player is: over the guide's own video slot, a line at the top of any other view, or the small player.
@@ -319,7 +316,7 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
         ref={tab}
         type="button"
         className={`hlp-tab${open ? " open" : ""}`}
-        aria-label={open ? "Close help" : unread > 0 && !owner ? "Help, a reply from Norcoach" : "Help"}
+        aria-label={open ? "Close help" : unread > 0 ? "Help, a reply from Norcoach" : "Help"}
         title={open ? "Close help" : "Help"}
         aria-expanded={open}
         aria-controls={mounted ? "hlp-panel" : undefined}
@@ -330,7 +327,7 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
         <span className="hlp-tab-q" aria-hidden="true">
           ?
         </span>
-        {unread > 0 && !owner && !open && <i className="hlp-tab-dot" aria-hidden="true" />}
+        {unread > 0 && !open && <i className="hlp-tab-dot" aria-hidden="true" />}
       </button>
       {mounted && (
         <aside id="hlp-panel" ref={panel} className={`hlp-panel${open ? " open" : ""}`} aria-label={title} aria-hidden={!open} inert={open ? undefined : true} tabIndex={-1} onKeyDown={onKey}>
@@ -459,7 +456,7 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
             </div>
           )}
 
-          {mode.at !== "chat" && canMessage && help && (
+          {mode.at !== "chat" && help && (
             <div className="hlp-foot">
               <button type="button" className="hlp-go" onClick={messageUs} aria-label={unread > 0 ? "Message us, a reply from Norcoach" : undefined}>
                 Message us

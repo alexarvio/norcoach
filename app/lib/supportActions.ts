@@ -28,7 +28,7 @@ export type SupportSent = { ok: true; thread: SupportLine[] } | { ok: false; err
 export async function sendSupportAction(formData: FormData): Promise<SupportSent> {
   // Open while read-only (28 Oct, Alex): the place to sort a billing problem out.
   const coach = await requireCoachAccount();
-  if (isOwner(coach) || !isSupportCoach(coach.id)) return { ok: false, error: "Not from this account." };
+  if (!isSupportCoach(coach.id)) return { ok: false, error: "Not from this account." };
   const kind = formData.get("kind") === "problem" ? "problem" : "message";
   const text = String(formData.get("text") ?? "").trim();
   if (!text) return { ok: false, error: "Nothing to send." };
@@ -56,7 +56,6 @@ export async function sendSupportAction(formData: FormData): Promise<SupportSent
 export async function loadSupportThreadAction(): Promise<SupportLine[]> {
   // Open while read-only (28 Oct, Alex): the place to sort a billing problem out.
   const coach = await requireCoachAccount();
-  if (isOwner(coach)) return [];
   return supportThreadView(coach.id, "coach");
 }
 
@@ -64,7 +63,6 @@ export async function loadSupportThreadAction(): Promise<SupportLine[]> {
 export async function markSupportSeenAction(): Promise<void> {
   // Open while read-only (28 Oct, Alex): the place to sort a billing problem out.
   const coach = await requireCoachAccount();
-  if (isOwner(coach)) return;
   markSupportSeen(coach.id, "coach");
 }
 
