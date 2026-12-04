@@ -31,6 +31,9 @@ export type LiveNow = {
   coach: string | null;
   /** The coach's brand colour as used (`brandColour`, dark enough for white words); null with none. */
   brand: string | null;
+  /** The coach's mark for the pill's faint logo and the island (4 Dec, Alex: H), a tiny one-shape PNG in base64
+      (liveMarkBase64), the star with none; null when it couldn't be made. */
+  mark: string | null;
 };
 
 /** An exercise of the session going, as the server has it (liveNowFor). */
@@ -58,7 +61,7 @@ export type LiveExercise = {
 export type LiveNext = { total?: number | null; exercise?: string | null; setNo?: number | null; setOf?: number | null; target?: string | null };
 
 /** The session as the lock screen shows it. */
-export type LiveShown = LiveNext & { dayId: number; startedAt: number; name: string; gym: string | null; sets: number; url: string; finishUrl: string; coach: string | null; brand: string | null };
+export type LiveShown = LiveNext & { dayId: number; startedAt: number; name: string; gym: string | null; sets: number; url: string; finishUrl: string; coach: string | null; brand: string | null; mark: string | null };
 
 function has(method: string): boolean {
   try {
@@ -90,6 +93,7 @@ export function liveStart(s: LiveShown) {
     finishUrl: s.finishUrl,
     coach: s.coach,
     brand: s.brand,
+    ...(s.mark ? { mark: s.mark } : {}),
     name: s.name,
     gym: s.gym,
     sets: s.sets,

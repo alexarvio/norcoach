@@ -3,21 +3,21 @@ import type { SetRows } from "./sets/rows";
 import { dayGymId, getAssignmentsForDay, getExerciseUnit, homeGymId, isRogue, listClientGyms, liveSessionFor, targetAtGym } from "./queries";
 import { stampMs } from "./targetRule";
 import { setsDue } from "./setsDue";
-import { coachBrand } from "./brandMark";
+import { coachBrand, coachMark, liveMarkBase64 } from "./brandMark";
 import type { LiveExercise, LiveNow } from "./liveActivity";
 
 /** The client's session going, as the lock-screen pill shows it (19 Nov, Alex): its name as the resume pill's, its start,
     its gym as the session's row draws it (a rogue session with none picked, none) and its logged sets. Since C (19 Nov,
     Alex: docs/boards/live-activity-mockup.html) its exercises too, for the set next, and the coach's name and colour,
-    only while the coach has a brand colour. */
-export function liveNowFor(sr: SetRows, clientId: number): LiveNow {
+    only while the coach has a brand colour. Since H (4 Dec, Alex) the coach's mark too, small, for the pill's faint logo. */
+export async function liveNowFor(sr: SetRows, clientId: number): Promise<LiveNow> {
   const gyms: Record<string, string> = {};
   const allGyms = listClientGyms(clientId, true);
   for (const g of allGyms) gyms[g.id] = g.name;
   const data = getData();
   const coachId = data.clients.find((c) => c.id === clientId)?.coach_id ?? null;
   const brand = coachId == null ? {} : coachBrand(coachId);
-  const look = { coach: brand.color ? brand.businessName ?? null : null, brand: brand.color ?? null };
+  const look = { coach: brand.color ? brand.businessName ?? null : null, brand: brand.color ?? null, mark: await liveMarkBase64(coachMark(coachId)) };
   const live = liveSessionFor(clientId);
   const day = live ? data.program_days.find((pd) => pd.id === live.id) : undefined;
   // The clock's start (2 Dec, Alex: Continue workout picks up where it stopped): the start moved on by the time it sat

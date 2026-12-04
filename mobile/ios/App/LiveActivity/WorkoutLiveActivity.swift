@@ -1,5 +1,6 @@
 import ActivityKit
 import SwiftUI
+import UIKit
 import WidgetKit
 
 /// A workout going on (19 Nov, Alex: C of docs/boards/live-activity-mockup.html, "A with the coach on it"; docs/DESIGN-RULES.md
@@ -8,7 +9,9 @@ import WidgetKit
 /// sets done of those planned, `Set 3 | 60 kg × 10` with Finish on its right, and a thin bar of the sets done in the
 /// coach's colour. Dark with white words in dark mode, white with ink ones in light mode. A tap opens the workout,
 /// Finish its wrap-up (a Link: no AppIntents, so it works from iOS 16.1). The system font: the repo holds Archivo only as
-/// .woff2, which iOS can't load.
+/// .woff2, which iOS can't load. Since H (4 Dec, Alex: docs/boards/live-activity-quiet-mockup.html, "looks cool with the
+/// logo on the backgrounds"): the coach's logo big and very faint in the pill's top right corner, a third past its edge
+/// (8% on white, 12% on the dark), in their colour; and in the island small, the logo in place of the dumbbell.
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutAttributes.self) { context in
@@ -29,10 +32,18 @@ struct WorkoutLiveActivity: Widget {
                         .padding(.horizontal, 4)
                 }
             } compactLeading: {
-                // The app's dumbbell, white, with the green dot on it; training's indigo is too dark on the black island.
+                // The coach's logo in their colour (4 Dec, Alex: H; the island, "I do like it"), with the green dot on it;
+                // from an older build, the app's dumbbell in white.
                 ZStack(alignment: .topTrailing) {
-                    DumbbellMark(width: 21)
-                        .foregroundColor(.white)
+                    if let mark = CoachMark.image(context.attributes.mark) {
+                        mark
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 20, height: 20)
+                            .foregroundColor(Palette(dark: true, brand: context.attributes.brand).fill)
+                    } else {
+                        DumbbellMark(width: 21)
+                            .foregroundColor(.white)
+                    }
                     LiveDot(size: 6, color: Look.green)
                         .offset(x: 3, y: -3)
                 }
@@ -41,8 +52,15 @@ struct WorkoutLiveActivity: Widget {
                 // A fixed width: a counting Text otherwise takes all the room it can.
                 WorkoutClock(startedAt: context.attributes.startedAt, size: 15, color: .white, width: 56)
             } minimal: {
-                DumbbellMark(width: 18)
-                    .foregroundColor(.white)
+                if let mark = CoachMark.image(context.attributes.mark) {
+                    mark
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 18, height: 18)
+                        .foregroundColor(Palette(dark: true, brand: context.attributes.brand).fill)
+                } else {
+                    DumbbellMark(width: 18)
+                        .foregroundColor(.white)
+                }
             }
             .widgetURL(URL(string: context.attributes.url))
             .keylineTint(Look.green)
@@ -82,6 +100,20 @@ struct WorkoutLockView: View {
         .padding(.horizontal, 20)
         .padding(.top, 15)
         .padding(.bottom, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The coach's logo, big and very faint, a third past the top right corner (4 Dec, Alex: H).
+        .background(alignment: .topTrailing) {
+            if let mark = CoachMark.image(context.attributes.mark) {
+                mark
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: 140, height: 140)
+                    .foregroundColor(palette.fill)
+                    .opacity(scheme == .dark ? 0.12 : 0.08)
+                    .offset(x: 44, y: -26)
+                    .accessibilityHidden(true)
+            }
+        }
+        .clipped()
         .activityBackgroundTint(Look.paper)
         .activitySystemActionForegroundColor(Look.ink)
         .widgetURL(URL(string: context.attributes.url))
@@ -244,6 +276,15 @@ struct LiveDot: View {
     }
 }
 
+/// The coach's mark as the start brought it (liveMarkBase64 on the server): one shape, drawn in whatever colour it is given.
+/// None from an older build's start, or one that can't be read.
+enum CoachMark {
+    static func image(_ data: Data?) -> Image? {
+        guard let data = data, let picture = UIImage(data: data) else { return nil }
+        return Image(uiImage: picture).renderingMode(.template).resizable()
+    }
+}
+
 /// The app's training icon (TRACK_ICON, app/components/icons.tsx DumbbellIcon) as a template vector, in its 24:16 shape.
 struct DumbbellMark: View {
     let width: CGFloat
@@ -288,9 +329,14 @@ struct Palette {
     var ink: Color { dark ? .white : Look.ink900 }
     var grey: Color { dark ? Color.white.opacity(0.55) : Look.grey }
     var track: Color { dark ? Color.white.opacity(0.18) : Look.rgb(0xe6, 0xe9, 0xee) }
-    /// The coach's colour when they have one (in the dark mixed toward white so it reads), else white or ink.
+    /// The coach's colour when they have one, else white or ink: on the dark a deep colour mixed toward white so it
+    /// reads, on white a bright one (a lime, 4 Dec: H) mixed toward black; a colour that already reads kept as it is.
     var fill: Color {
-        if let brand = Look.hex(brand, towardWhite: dark ? 0.45 : 0) { return brand }
+        if let rgb = Look.channels(brand) {
+            let light = Look.luminance(rgb)
+            if dark { return Look.mix(rgb, toward: 1, by: light < 0.18 ? 0.45 : 0) }
+            return Look.mix(rgb, toward: 0, by: light > 0.45 ? 0.55 : 0)
+        }
         return dark ? .white : Look.ink900
     }
     /// Finish: white with ink words in the dark, ink with white words in the light.
@@ -315,6 +361,25 @@ enum Look {
 
     static func rgb(_ r: Int, _ g: Int, _ b: Int) -> Color {
         return Color(red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)
+    }
+
+    /// `#2346a8` (or without its #) as its red, green and blue, 0 to 1; none for anything else.
+    static func channels(_ raw: String?) -> (Double, Double, Double)? {
+        guard var text = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        if text.hasPrefix("#") { text.removeFirst() }
+        guard text.count == 6, let value = Int(text, radix: 16) else { return nil }
+        return (Double((value >> 16) & 0xff) / 255, Double((value >> 8) & 0xff) / 255, Double(value & 0xff) / 255)
+    }
+
+    /// How light a colour is to the eye (WCAG's relative luminance), 0 black to 1 white.
+    static func luminance(_ c: (Double, Double, Double)) -> Double {
+        func lin(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        return 0.2126 * lin(c.0) + 0.7152 * lin(c.1) + 0.0722 * lin(c.2)
+    }
+
+    /// A colour mixed `by` of the way to white (`toward` 1) or black (`toward` 0).
+    static func mix(_ c: (Double, Double, Double), toward end: Double, by amount: Double) -> Color {
+        return Color(red: c.0 + (end - c.0) * amount, green: c.1 + (end - c.1) * amount, blue: c.2 + (end - c.2) * amount)
     }
 
     /// `#2346a8` (or without its #) as a colour, mixed `towardWhite` of the way to white; none for anything else.

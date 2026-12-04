@@ -185,7 +185,8 @@ export function useLiveActivitySync(clientId: number, enabled: boolean, fromPage
     const finishUrl = `${url}&finish=1`;
     const coach = read?.now.coach ?? null;
     const brand = read?.now.brand ?? null;
-    if (shown.name) liveStart({ dayId: shown.dayId, startedAt: shown.startedAt, name: shown.name, gym: shown.gym ?? null, sets: shown.sets, url, finishUrl, coach, brand, ...shown.next });
+    const mark = read?.now.mark ?? null;
+    if (shown.name) liveStart({ dayId: shown.dayId, startedAt: shown.startedAt, name: shown.name, gym: shown.gym ?? null, sets: shown.sets, url, finishUrl, coach, brand, mark, ...shown.next });
     else {
       // Started on this phone before a reload (its name only in the outbox's day): the pill showing is kept as it is.
       liveSync({ dayId: shown.dayId, startedAt: shown.startedAt });

@@ -7,9 +7,10 @@ import ActivityKit
 /// ends (app/lib/liveActivity.ts); the clock counts on the phone by itself. Called through window.Capacitor as
 /// "NorcoachLive"; the page checks PluginHeaders first, so an older build without it is never asked.
 ///
-///   start({dayId, startedAt, url?, finishUrl?, coach?, brand?, name, gym?, sets?, total?, exercise?, setNo?, setOf?,
-///          target?})                                    shows it; again for the same dayId and startedAt is an update
-///                                                       (url, finishUrl, coach and brand are the activity's own and
+///   start({dayId, startedAt, url?, finishUrl?, coach?, brand?, mark?, name, gym?, sets?, total?, exercise?, setNo?,
+///          setOf?, target?})                                    shows it; again for the same dayId and startedAt is an update
+///                                                       (url, finishUrl, coach, brand and mark, the coach's logo as a
+///                                                       small PNG in base64, are the activity's own and
 ///                                                       never change after its start). startedAt is epoch
 ///                                                       milliseconds (an ISO string is read too).
 ///                                                       Resolves {active, id?, reason?: "unsupported" | "disabled"}.
@@ -91,6 +92,7 @@ private enum LiveWorkout {
         let finishLink = url(call.getString("finishUrl"), dayId: dayId, finish: true)
         let coach = name(call.getString("coach"))
         let brand = hex(call.getString("brand"))
+        let mark = png(call.getString("mark"))
         DispatchQueue.main.async {
             let all = Workout.activities
             let mine = all.first { isLive($0) && same($0, dayId: dayId, startedAt: startedAt) }
@@ -111,7 +113,7 @@ private enum LiveWorkout {
                 }
                 return
             }
-            let attributes = WorkoutAttributes(dayId: dayId, startedAt: startedAt, url: link, finishUrl: finishLink, coach: coach, brand: brand)
+            let attributes = WorkoutAttributes(dayId: dayId, startedAt: startedAt, url: link, finishUrl: finishLink, coach: coach, brand: brand, mark: mark)
             do {
                 let made: Workout
                 if #available(iOS 16.2, *) {
@@ -287,6 +289,15 @@ private enum LiveWorkout {
     static func positive(_ value: Int?) -> Int? {
         guard let value = value, value > 0 else { return nil }
         return value
+    }
+
+    /// The coach's mark as the server sent it: base64 of a small PNG, none for anything else or anything over 2 KB
+    /// (what a Live Activity carries is capped; the server keeps it under that).
+    static func png(_ raw: String?) -> Data? {
+        guard let text = name(raw), let data = Data(base64Encoded: text), data.count <= 2048 else { return nil }
+        let head: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
+        guard data.count > 8, Array(data.prefix(4)) == head else { return nil }
+        return data
     }
 
     /// The coach's brand as `#rrggbb`, or none for anything that isn't six hex digits (with or without its #).

@@ -14,7 +14,7 @@ export async function liveSessionNowAction(clientId: number): Promise<LiveNow | 
   if (!Number.isInteger(id) || !(await canAccessClient(id))) return null;
   // The live session's sets, fetched first (quest 10: sets/rows.ts).
   const live = liveSessionFor(id);
-  return liveNowFor(await fetchDaySets("action.liveNow", live ? [live.id] : []), id);
+  return await liveNowFor(await fetchDaySets("action.liveNow", live ? [live.id] : []), id);
 }
 
 /** The lock-screen pill tapped while the app is already open (21 Nov, Alex: "pressing on the pill… makes the whole app

@@ -401,3 +401,50 @@ export function markInline(mark: string): Promise<string | null> {
   }
   return hit;
 }
+
+/** The coach's mark for the lock-screen pill (4 Dec, Alex: H of docs/boards/live-activity-quiet-mockup.html, "looks cool
+ *  with the logo on the backgrounds"): a Live Activity can't load a picture, so it travels with the session's start as
+ *  a tiny one-shape PNG, its colour left to the phone (a template). Apple caps what a Live Activity carries, so the
+ *  smallest of a few sizes that stays under LIVE_MARK_MAX bytes, base64 without its `data:` head. The star with no
+ *  mark. Made once per mark and kept in memory; null when it can't be made under the cap. */
+const LIVE_MARK_MAX = 1800;
+const liveMarks = new Map<string, Promise<string | null>>();
+export function liveMarkBase64(mark: string | null): Promise<string | null> {
+  const key = mark ?? "star";
+  let hit = liveMarks.get(key);
+  if (!hit) {
+    hit = (async () => {
+      try {
+        const sharp = await loadSharp();
+        let source: Buffer | null = null;
+        if (mark) {
+          const { keyOf, readUpload } = await import("./storage");
+          const k = keyOf(mark);
+          source = k ? await readUpload(k) : null;
+        } else {
+          source = Buffer.from(starSvg("#000000"));
+        }
+        if (!source) return null;
+        for (const side of [128, 96, 80, 64, 48]) {
+          // One shape: black, its own transparency kept, so the phone tints it whatever colour it needs.
+          const { data, info } = await sharp(source).resize(side, side, { fit: "inside" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+          for (let i = 0; i < data.length; i += 4) {
+            data[i] = 0;
+            data[i + 1] = 0;
+            data[i + 2] = 0;
+          }
+          const png = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png({ palette: true, colours: 8, compressionLevel: 9 }).toBuffer();
+          if (png.length <= LIVE_MARK_MAX) return png.toString("base64");
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    })();
+    liveMarks.set(key, hit);
+    void hit.then((v) => {
+      if (v == null) liveMarks.delete(key);
+    });
+  }
+  return hit;
+}
