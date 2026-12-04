@@ -4,7 +4,8 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { newOnceKey } from "../../../lib/onceKey";
 import { logDate } from "../../../lib/dayMonth";
-import { categoryParts, TICKET_CATEGORIES, TICKET_TITLE_MAX, type TicketCategory, type TicketKind, type TicketRow } from "../../../lib/supportTickets";
+import { categoryParts, TICKET_TITLE_MAX, type TicketCategory, type TicketKind, type TicketRow } from "../../../lib/supportTickets";
+import { CategoryPick } from "../../../admin/redesign/settings/CategoryPick";
 import { TicketTags } from "../../../admin/redesign/settings/SupportSection";
 import { StaffDialog } from "../../parts";
 import { openStaffTicketAction } from "../../support/actions";
@@ -159,13 +160,7 @@ function NewTicketDialog({ open, coachId, first, onClose, onOpened }: { open: bo
           <textarea className="dlh-line stf-tix-msg" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
         </label>
         <span className="dlh-label">Category</span>
-        <div className="sup-chips" role="radiogroup" aria-label="Category">
-          {TICKET_CATEGORIES.map((c) => (
-            <button key={c.key} type="button" role="radio" aria-checked={category === c.key} className={`sup-chip${category === c.key ? " on" : ""}`} onClick={() => setCategory(c.key)}>
-              {c.word}
-            </button>
-          ))}
-        </div>
+        <CategoryPick value={category} onChange={setCategory} />
       </div>
       {error && <p className="stf-error">{error}</p>}
       <div className="dlh-foot">

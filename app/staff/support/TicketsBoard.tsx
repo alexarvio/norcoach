@@ -4,8 +4,9 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter } from "next/navigation";
 import { newOnceKey } from "../../lib/onceKey";
 import { dayMonth } from "../../lib/dayMonth";
-import { categoryOf, categoryParts, TICKET_CATEGORIES, TICKET_WHERE, ticketOpen, whereWord, type SupportLine, type TicketCategory, type TicketRow } from "../../lib/supportTickets";
+import { categoryOf, categoryParts, TICKET_WHERE, ticketOpen, whereWord, type SupportLine, type TicketCategory, type TicketRow } from "../../lib/supportTickets";
 import { TicketTags } from "../../admin/redesign/settings/SupportSection";
+import { CategoryPick } from "../../admin/redesign/settings/CategoryPick";
 import { SepJoin, StaffDialog, StaffFace, StaffPick } from "../parts";
 import { completeStaffTicketAction, loadStaffTicketAction, loadStaffTicketsAction, markStaffTicketSeenAction, replyStaffTicketAction } from "./actions";
 import "../../admin/redesign/measurements/measurements.css";
@@ -381,13 +382,7 @@ function CompleteDialog({ open, row, onClose, onDone }: { open: boolean; row: Ti
           <input className="dlh-line" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <span className="dlh-label">Category</span>
-        <div className="sup-chips" role="radiogroup" aria-label="Category">
-          {TICKET_CATEGORIES.map((c) => (
-            <button key={c.key} type="button" role="radio" aria-checked={category === c.key} className={`sup-chip${category === c.key ? " on" : ""}`} onClick={() => setCategory(c.key)}>
-              {c.word}
-            </button>
-          ))}
-        </div>
+        <CategoryPick value={category} onChange={setCategory} />
       </div>
       {error && <p className="stf-error">{error}</p>}
       <div className="dlh-foot">

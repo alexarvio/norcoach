@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "../../../components/ui/dialog";
-import { categoryParts, ticketCategory, ticketOpen, TICKET_CATEGORIES, TICKET_TITLE_MAX, type CoachSupportData, type SupportLine, type TicketCategory, type TicketRow } from "../../../lib/supportTickets";
+import { categoryParts, ticketCategory, ticketOpen, TICKET_TITLE_MAX, type CoachSupportData, type SupportLine, type TicketCategory, type TicketRow } from "../../../lib/supportTickets";
 import { loadCoachSupportAction, markTicketSeenAction, openTicketAction, replyTicketAction } from "../../../lib/supportActions";
 import { newOnceKey } from "../../../lib/onceKey";
 import { dayMonth } from "../../../lib/dayMonth";
 import { ArrowRightIcon, ChevronLeftIcon, PlusIcon } from "../../../components/icons";
 import { Bars } from "../../../client/Bars";
 import { OPEN_SUPPORT_EVENT } from "../supportOpen";
+import { CategoryPick } from "./CategoryPick";
 import "./support.css";
 import "./support-dock.css";
 
@@ -335,16 +336,8 @@ function NewTicket({ busy, setBusy, onCancel, onSent }: { busy: boolean; setBusy
             <textarea className="sdk-line sdk-msg" rows={3} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} />
           </label>
           <div className="sdk-field">
-            <span className="sdk-label" id="sdk-cat">
-              Category
-            </span>
-            <div className="sup-chips sdk-chips" role="radiogroup" aria-labelledby="sdk-cat">
-              {TICKET_CATEGORIES.map((c) => (
-                <button key={c.key} type="button" role="radio" aria-checked={category === c.key} className={`sup-chip${category === c.key ? " on" : ""}`} onClick={() => setCategory(c.key)}>
-                  {c.word}
-                </button>
-              ))}
-            </div>
+            <span className="sdk-label">Category</span>
+            <CategoryPick value={category} onChange={setCategory} />
           </div>
           {error && (
             <p className="sup-err" role="alert">
