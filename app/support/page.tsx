@@ -30,11 +30,8 @@ export default function SupportPage() {
       <div className="lg-paper">
       <div className="lg-wrap">
 
-        {/* What the app does now (20 Nov, Alex: the old page still sent people to "Account" and the Home Screen). */}
-        <div className="lg-box">
-          <strong>Questions about your training, food or plan?</strong> Ask your coach in Chat, at the bottom of the app. Your coach answers there.
-        </div>
-
+        {/* What the app does now (20 Nov, Alex: the old page still sent people to "Account" and the Home Screen). The box
+            on asking the coach in Chat went on 4 Dec (Alex: "take that rectangle away"). */}
         <h2>Getting in</h2>
         <ul>
           <li>Create your account with Apple, Google or your email, then type your coach&rsquo;s code (it starts with NC-) to send them a request. You&rsquo;re in once your coach accepts.</li>
