@@ -1,0 +1,19 @@
+/* A value to copy (components/CopyValue.tsx): the words as they were, a 14px copy mark after them in grey, the green
+   check once copied. No box; a hover look only where something hovers. */
+.cpv { display: inline-flex; align-items: center; gap: 8px; margin: -4px -6px -4px 0; padding: 4px 6px; border: 0; border-radius: 8px; background: none; font: inherit; font-weight: inherit; color: inherit; text-align: right; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cpv-value { overflow-wrap: anywhere; }
+.cpv-icon { flex: none; width: 14px; height: 14px; color: #98a2b3; translate: 0 -0.5px; transition: color 0.2s; }
+.cpv.done .cpv-icon { color: #2f7a3f; }
+.cpv-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cpv:active { background: rgba(20, 26, 36, 0.05); }
+.cpv:focus-visible { outline: 2px solid #141a24; outline-offset: 1px; }
+@media (hover: hover) {
+  .cpv:hover { background: rgba(20, 26, 36, 0.04); }
+  .cpv:hover .cpv-icon { color: #5b6474; }
+  .cpv.done:hover .cpv-icon { color: #2f7a3f; }
+}
+@media print {
+  .cpv { margin: 0; padding: 0; }
+  .cpv-icon { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cpv-icon { transition: none; } }
