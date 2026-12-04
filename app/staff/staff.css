@@ -39,7 +39,8 @@
 
 /* ---- A screen ------------------------------------------------------------------------------------------------- */
 .stf-main { min-width: 0; padding: 28px 32px 48px; }
-.stf-screen { max-width: 1180px; }
+/* The whole width the window gives, as the coach admin's screens (4 Dec, Alex: "can you resize it"; was 1180px at most). */
+.stf-screen { min-width: 0; }
 .stf-head { display: flex; align-items: center; gap: 12px; min-height: 40px; }
 .stf-title { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
 .stf-head-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
