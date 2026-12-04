@@ -4,15 +4,13 @@ import { staffCan, type StaffMember, type StaffPerm } from "../lib/staffTypes";
 // it has on admin.norcoachapp.com (proxy.ts rewrites it under /staff) and what it takes to see it. A view someone can't
 // use isn't in their rail.
 
-export type StaffViewKey = "coaches" | "signups" | "support" | "feedback" | "guides" | "staff";
+export type StaffViewKey = "coaches" | "signups" | "support" | "guides" | "staff";
 export type StaffView = { key: StaffViewKey; label: string; href: string; need: StaffPerm | "owner" };
 
 export const STAFF_VIEWS: readonly StaffView[] = [
   { key: "coaches", label: "Coaches", href: "/", need: "coaches" },
   { key: "signups", label: "Sign-ups", href: "/signups", need: "signups" },
   { key: "support", label: "Support", href: "/support", need: "support" },
-  // What coaches send as Feedback, apart from Support (4 Dec, Alex: "I want feedback to be in the left panel so i can easily acces it").
-  { key: "feedback", label: "Feedback", href: "/feedback", need: "support" },
   { key: "guides", label: "Guides", href: "/guides", need: "guides" },
   { key: "staff", label: "Staff", href: "/staff", need: "owner" },
 ];

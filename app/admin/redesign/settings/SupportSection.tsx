@@ -213,7 +213,7 @@ function TicketList({ tickets, tabs, onOpen, onNew }: { tickets: TicketRow[]; ta
           {t.unread}
         </span>
       ) : (
-        <span className={`sdk-state${t.status === "active" ? " live" : t.kind === "feedback" ? "" : " good"}`}>{t.kind === "feedback" ? (t.status === "active" ? "Sent" : "Seen") : t.status === "active" ? "Active" : "Completed"}</span>
+        <span className={`sdk-state${t.status === "active" ? " live" : " good"}`}>{t.status === "active" ? "Active" : "Completed"}</span>
       )}
     </button>
   );
