@@ -6,7 +6,7 @@ import { enqueueWorkout, forgetRefused, useWorkoutOutbox } from "../../component
 import { displayToKg, fmtWeight, kgToDisplay, unitLabel, type Unit } from "../../lib/units";
 import { isAssisted } from "../../lib/progressRules";
 import { MAX_WARMUPS } from "../ExercisePage";
-import { lastSetsHere, shownName, type SessionExercise } from "../workoutShared";
+import { lastSetsHere, noteHere, shownName, type SessionExercise } from "../workoutShared";
 import { EMPTY, deltaFor, doubtCheck, isPb, planFor, refOf, repLowOf, repTopOf, warmFrom, type Vals, type Warm } from "./setRules";
 
 // One exercise's sets on the workout sheet (15 Nov, Alex: docs/boards/workout-sheet-a-mockup.html): the pager's set
@@ -585,7 +585,7 @@ export function useExerciseSets(exercise: SessionExercise, { gymId, session, fre
     const e = overlay[i];
     if (e.kind === "note" && e.slot === noteSlot) goingNote = e.text;
   }
-  const storedNote = goingNote ?? ((gymId != null ? exercise.gymNotes?.[gymId] : "") || exercise.myNote);
+  const storedNote = goingNote ?? noteHere(exercise, gymId);
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const [seenStored, setSeenStored] = useState(storedNote);
   if (seenStored !== storedNote) {

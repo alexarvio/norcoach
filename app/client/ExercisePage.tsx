@@ -7,7 +7,7 @@ import { enqueueWorkout, useWorkoutOutbox, forgetRefused } from "../components/w
 import { displayToKg, fmtWeight, kgToDisplay, planToDisplay, stepFor, unitLabel as labelOf, type Unit } from "../lib/units";
 import SwapExerciseDialog from "./workout/SwapExerciseDialog";
 import { askShown, VideoAskLine, VideoAskSheet, VideoAskTool } from "./VideoAskSheet";
-import { CoachNote, EyebrowFacts, lastSetsHere, shownName, TargetTable, targetColumns, type SessionExercise } from "./workoutShared";
+import { CoachNote, EyebrowFacts, lastSetsHere, noteHere, shownName, TargetTable, targetColumns, type SessionExercise } from "./workoutShared";
 import { isAssisted } from "../lib/progressRules";
 import CoachSays from "./CoachSays";
 import RingEdge from "../components/RingEdge";
@@ -521,9 +521,8 @@ export default function ExercisePage({
     else removeLast();
   };
 
-  // ---- Your note: the one for the gym trained at; where that gym has none,
-  // the home gym's, else the latest from any gym, so a note never seems gone.
-  const storedNote = (gymId != null ? exercise.gymNotes?.[gymId] : "") || exercise.myNote;
+  // ---- Your note: the one for the gym trained at, that gym's own (4 Dec; noteHere).
+  const storedNote = noteHere(exercise, gymId);
   // Shown the moment Save is tapped (17 Oct, Alex: it took a second to appear), until the page's copy
   // catches up; the save runs behind it.
   const [savedNote, setSavedNote] = useState<string | null>(null);

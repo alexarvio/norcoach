@@ -109,6 +109,10 @@ export const shownName = (ex: SessionExercise) => ex.swap?.name ?? ex.name;
 /** Last time as read at the gym the session is at now (9 Nov, Alex). */
 export const lastSetsHere = (ex: SessionExercise, gymId: number | null) => (gymId != null && ex.lastSetsAt && gymId in ex.lastSetsAt ? ex.lastSetsAt[gymId] : ex.lastSets);
 
+/** Your note at the gym the session is at now, that gym's own (4 Dec, Alex: changing gyms carried another gym's note,
+ *  "should not be the case"); a client with no gyms has the one. */
+export const noteHere = (ex: SessionExercise, gymId: number | null) => (gymId != null && ex.gymNotes ? ex.gymNotes[gymId] ?? "" : ex.myNote);
+
 /** A session as a discard leaves it (discardSession in queries.ts): not started, nothing logged, no swaps or warm-ups. */
 export const fresh = (d: SessionDay): SessionDay => ({
   ...d,
