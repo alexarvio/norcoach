@@ -1398,6 +1398,9 @@ export default async function ClientPage({
   const ck = await fetchClientPageCheckIns(CLIENT_ID, "page.client");
   // The logged sets (quest 10, app/lib/sets/rows.ts): the client whole, and whether each unopened client logged one.
   const sr = await fetchClientPageSets("page.client", CLIENT_ID);
+  // The session going, for the lock-screen pill (19 Nov, Alex): the client's own app alone. Read here, as it waits on the
+  // coach's small mark (4 Dec, Alex: H).
+  const liveNow = phone || !viewerIsClient ? null : await liveNowFor(sr, CLIENT_ID);
   // The Check-in screen's three sections, the measurement deltas and this
   // period's photo slots. Built here rather than in HomeTab because the
   // screen is a full-screen push view owned by AppShell.
@@ -1656,8 +1659,7 @@ export default async function ClientPage({
       initialPush={phone ? (PHONE_TAB_SCREENS.has(phoneScreen) ? null : (phoneScreen as Exclude<PhoneScreen, "home" | "training" | "nutrition">)) : params.open === "invoices" ? "invoices" : params.open === "messages" ? "messages" : null}
       initialTab={initialTab}
       readOnly={phone}
-      // The session going, for the lock-screen pill (19 Nov, Alex): the client's own app alone.
-      liveNow={phone || !viewerIsClient ? null : liveNowFor(sr, CLIENT_ID)}
+      liveNow={liveNow}
       lock={lockView}
       // The calls with a room the client can join from the app (3 Dec, Alex: docs/calls-plan.md, phase 1a): rooms on for
       // the client in their own app alone (roomsOn); null, the call layer draws nothing.

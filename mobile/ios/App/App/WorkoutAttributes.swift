@@ -39,9 +39,13 @@ struct WorkoutAttributes: ActivityAttributes {
     var coach: String?
     /// The coach's brand colour as stored (`#2346a8`), already dark enough for white words; it fills the sets bar.
     var brand: String?
+    /// The coach's mark, a tiny one-shape PNG (the Norcoach star when they have none), drawn faint behind the pill and
+    /// in the island (4 Dec, Alex: H of docs/boards/live-activity-quiet-mockup.html). A Live Activity can't load a
+    /// picture, so it comes with the start; none on an activity started by an older build.
+    var mark: Data? = nil
 
     enum CodingKeys: String, CodingKey {
-        case dayId, startedAt, url, finishUrl, coach, brand
+        case dayId, startedAt, url, finishUrl, coach, brand, mark
     }
 }
 
@@ -57,5 +61,6 @@ extension WorkoutAttributes {
         finishUrl = try c.decodeIfPresent(String.self, forKey: .finishUrl) ?? "https://app.norcoachapp.com/client?workout=\(dayId)&finish=1"
         coach = try c.decodeIfPresent(String.self, forKey: .coach)
         brand = try c.decodeIfPresent(String.self, forKey: .brand)
+        mark = try c.decodeIfPresent(Data.self, forKey: .mark)
     }
 }
