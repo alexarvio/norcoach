@@ -118,7 +118,9 @@ export default async function StaffCoachPage({ params }: { params: Promise<{ key
               <SepJoin parts={[billing.price, billing.interval]} />
             </span>
           ) : null)}
-          {kv("State", <span className={`stf-state ${billing.state.tone}`}>{billing.state.word}</span>)}
+          {/* What their Norcoach subscription is doing in Stripe (4 Dec, Alex: "what is state"): Subscription, and no row for a
+              coach on free, whose Plan already says Free. */}
+          {!billing.free && kv("Subscription", <span className={`stf-state ${billing.state.tone}`}>{billing.state.word}</span>)}
           {kv("Next charge", billing.nextCharge)}
         </div>
       </div>
