@@ -230,3 +230,22 @@ textarea.stf-line { height: auto; min-height: 34px; padding: 7px 0; resize: none
 @media (prefers-reduced-motion: reduce) {
   .stf-switch, .stf-switch i, .stf-view { transition: none; }
 }
+
+/* ---- Coaches: each plan its colour, the plan capsule and the order (4 Dec, Alex: docs/boards/staff-support-coach-mockup.html) */
+.stf-state.starter { box-shadow: inset 0 0 0 1px rgba(47, 111, 214, 0.4); color: #2f6fd6; }
+.stf-state.growth { box-shadow: inset 0 0 0 1px rgba(122, 79, 194, 0.4); color: #7a4fc2; }
+.stf-state.scale { box-shadow: inset 0 0 0 1px rgba(163, 122, 30, 0.45); color: #a37a1e; }
+.stf-coach-tools { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+.stf-coach-tools-end { margin-left: auto; }
+.stf-coach-tools .rd-btn-group button { display: inline-flex; align-items: center; gap: 6px; }
+.stf-plan-n { font-size: 12px; font-weight: 500; color: var(--stf-muted); font-variant-numeric: tabular-nums; }
+.rd-btn-group button.on .stf-plan-n { color: inherit; opacity: 0.7; }
+
+/* ---- A coach in tabs (4 Dec, Alex: docs/boards/staff-support-coach-mockup.html) */
+.stf-chead-end { margin-left: auto; align-self: center; }
+.stf-ctabs { margin: 0 0 16px; }
+.stf-ctabs .rd-btn-group button { display: inline-flex; align-items: center; gap: 6px; }
+.stf-ctix-head { display: flex; justify-content: flex-end; margin: -52px 0 16px; pointer-events: none; }
+.stf-ctix-head > * { pointer-events: auto; }
+.stf-kv-line { display: inline-flex; align-items: center; gap: 0; }
+.stf-kv-line > .stf-state { margin-right: 4px; }

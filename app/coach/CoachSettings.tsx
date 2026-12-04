@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { logoutAction } from "../lib/auth-actions";
 import { saveCoachNotifyAction, uploadCoachPhotoAction } from "../lib/actions";
-import { sendSupportAction } from "../lib/supportActions";
+import { openTicketAction } from "../lib/supportActions";
 import { newOnceKey } from "../lib/onceKey";
 import type { CoachNotify } from "../lib/db";
 import { PushSwitch, type NativeReady } from "../client/PushToggle";
@@ -159,11 +159,14 @@ export default function CoachSettings({
     // One key for this ask, kept on a retry, so a dropped signal never sends it twice (lib/once.ts).
     askKey.current ??= newOnceKey();
     const fd = new FormData();
-    fd.set("kind", "message");
+    // A ticket of its own (4 Dec: Support is tickets): A question about signing in, so staff see it at once.
+    fd.set("kind", "question");
+    fd.set("where", "signin");
+    fd.set("title", "Delete my account");
     fd.set("text", DELETE_TEXT);
     fd.set("onceKey", askKey.current);
     try {
-      const res = await sendSupportAction(fd);
+      const res = await openTicketAction(fd);
       if (res.ok) {
         setAsked(true);
         onDeletionAsked();

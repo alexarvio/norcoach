@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff support and coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #141a24; --body: #3a4250; --sec: #5b6474; --muted: #8b93a1; --faint: #98a2b3; --line: #e1e5eb; --btn: #dce1e8; --div: #eef0f3; --page: #f4f7fc; --dark: #1c1c1e; --rust: #b8471f; --green: #2f7a3f; --red: #b42318; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e3e8ef; font-family: Archivo, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); padding: 32px 28px 80px; font-weight: 500; }
+  h1 { margin: 0; font-size: 26px; font-weight: 600; }
+  .lede { margin: 6px 0 30px; color: var(--sec); font-size: 14px; line-height: 21px; max-width: 980px; }
+  .sec { margin: 0 0 56px; }
+  .sec > h2 { margin: 0 0 4px; font-size: 19px; font-weight: 600; }
+  .sec > p.why { margin: 0 0 16px; font-size: 13.5px; color: var(--sec); line-height: 20px; max-width: 980px; }
+  .sec > p.why b { color: var(--ink); font-weight: 600; }
+  .cap { margin: 8px 0 0; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--sec); }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+
+  /* the frame: rail + page */
+  .frame { width: 1180px; max-width: 100%; height: 640px; border-radius: 14px; overflow: hidden; display: grid; grid-template-columns: 200px minmax(0, 1fr); background: var(--page); box-shadow: 0 20px 40px -24px rgba(16,24,40,.35); }
+  .rail { position: relative; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
+  .rail-dark { position: relative; background: var(--dark); color: #fff; padding: 18px 16px 34px; overflow: hidden; }
+  .rail-dark::before { content: ""; position: absolute; right: -60px; top: 40px; width: 180px; height: 180px; background: #fff; opacity: .07; -webkit-mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE5Ny4wNyAyMDAuMTMgNjQwLjkgNjE0Ljg4IiBmaWxsPSIjMTQxYTI0Ij4KICA8cGF0aCBkPSJNODI5Ljk3LDUxNC4xOUw1OTMuNDMsNTUzLjEyTDU2MS44OCw0ODQuMTlaIi8+CiAgPHBhdGggZD0iTTQ0Ny4zNyw0NDcuNDJMNDA3LjM2LDIwOC4xM0w1MjMuNDcsNDU2LjM1WiIvPgogIDxwYXRoIGQ9Ik0yMDUuMDcsNTE0LjQ3TDQ3NS41LDU1NC41M0ExMS42MywxMS42MyAwIDAgMSA0ODQuMTcsNTYwLjc4TDYwOS4wMSw4MDcuMDFMNTMzLjgzLDQ4Mi45WiIvPgo8L3N2Zz4K") center / contain no-repeat; mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE5Ny4wNyAyMDAuMTMgNjQwLjkgNjE0Ljg4IiBmaWxsPSIjMTQxYTI0Ij4KICA8cGF0aCBkPSJNODI5Ljk3LDUxNC4xOUw1OTMuNDMsNTUzLjEyTDU2MS44OCw0ODQuMTlaIi8+CiAgPHBhdGggZD0iTTQ0Ny4zNyw0NDcuNDJMNDA3LjM2LDIwOC4xM0w1MjMuNDcsNDU2LjM1WiIvPgogIDxwYXRoIGQ9Ik0yMDUuMDcsNTE0LjQ3TDQ3NS41LDU1NC41M0ExMS42MywxMS42MyAwIDAgMSA0ODQuMTcsNTYwLjc4TDYwOS4wMSw4MDcuMDFMNTMzLjgzLDQ4Mi45WiIvPgo8L3N2Zz4K") center / contain no-repeat; }
+  .word { display: block; width: 110px; height: 19.4px; background: currentColor; -webkit-mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAwIDM1MiIgZmlsbD0iY3VycmVudENvbG9yIj4KICA8IS0tIFRoZSBOT1JDT0FDSCB3b3JkbWFyayAoNCBOb3YsIEFsZXg6IGhpcyBjbGVhbmVyIGFydHdvcmspOiB0cmFjZWQgZnJvbSBub3Jjb2FjaC13b3JkbWFyay1zb3VyY2UucG5nIHdpdGggcG90cmFjZSAoYWxwaGFNYXggLjU1LCBvcHRUb2xlcmFuY2UgLjE1KSwgMC4xNyUgb2ZmIHRoZSBzb3VyY2UuIFRoZSAyIE5vdiB0cmFjZSBpcyBub3Jjb2FjaC13b3JkbWFyay12MS5zdmcuIC0tPgogIDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTSAxMzY2LjUgMS4yIEMgMTM2Ni4yIDEuOSwgMTM2Mi40IDIxLjQsIDEzNTguMCA0NC41IEMgMTM1My41IDY3LjYsIDEzNDYuMyAxMDQuNywgMTM0MS45IDEyNyBDIDEzMzcuNiAxNDkuMiwgMTMzMi4wIDE3OC4wLCAxMzI5LjYgMTkxIEMgMTMyNy4xIDIwMy45LCAxMzIxLjcgMjMxLjgsIDEzMTcuNiAyNTMgQyAxMzA1LjAgMzE3LjUsIDEyOTkgMzQ5LjAsIDEyOTkgMzUwLjUgTCAxMjk5IDM1Mi4wIDEzMjQuNyAzNTEuNyBMIDEzNTAuNSAzNTEuNSAxMzUyLjEgMzQyIEMgMTM1Mi45IDMzNi43LCAxMzU1LjQgMzIxLjgsIDEzNTcuNCAzMDguNyBMIDEzNjEuMiAyODUgMTM5NC4xIDI4NSBMIDE0MjcgMjg1IDE0MjcgMjg2LjIgQyAxNDI3IDI4OS4zLCAxNDM2LjIgMzQ3LjcsIDE0MzcuMCAzNDkuNyBMIDE0MzcuOSAzNTIgMTQ2Mi45IDM1MiBMIDE0ODcuOCAzNTIgMTQ4OC40IDM1MS4wIEMgMTQ4OC43IDM1MC41LCAxNDg1LjYgMzMyLjQsIDE0ODEuNCAzMTAuOCBDIDE0NzcuMyAyODkuMSwgMTQ2OS40IDI0OC4xLCAxNDYzLjkgMjE5LjUgQyAxNDU4LjQgMTkwLjksIDE0NDkuNCAxNDQuMywgMTQ0NC4wIDExNiBDIDE0MzguNSA4Ny42LCAxNDMxLjUgNTEsIDE0MjguNCAzNC41IEMgMTQyNS4yIDE4LCAxNDIyLjMgMy40LCAxNDIxLjggMi4yIEwgMTQyMS4wIDAgMTM5My45IDAgTCAxMzY2LjkgMCAxMzY2LjUgMS4yIE0gMC4yIDE3Ni4yIEwgMC41IDM1MS41IDI2IDM1MS41IEwgNTEuNSAzNTEuNSA1MS43IDI1My41IEwgNTIuMCAxNTUuNSA1MS4wIDE0Ny4wIEMgNTAuNCAxNDIuNCwgNTAuMSAxMzguNSwgNTAuMyAxMzguMyBDIDUwLjYgMTM4LjAsIDU2LjAgMTUyLjAsIDgyLjYgMjIyIEMgODkuNCAyMzkuOCwgOTguOCAyNjQuNCwgMTAzLjQgMjc2LjUgQyAxMDguMCAyODguNiwgMTE2LjEgMzA5LjksIDEyMS41IDMyNCBDIDEyNi44IDMzOC4wLCAxMzEuNyAzNTAuMCwgMTMyLjIgMzUwLjcgTCAxMzMuMiAzNTIuMCAxNTUuMyAzNTEuNyBMIDE3Ny41IDM1MS41IDE3Ny43IDE3Ni4yIEwgMTc4LjAgMSAxNTIuNSAxIEwgMTI3IDEgMTI3LjAgOTkuNyBMIDEyNy4wIDE5OC41IDEyNy45IDIwNC40IEMgMTI4LjUgMjA3LjcsIDEyOC43IDIxMC41LCAxMjguNSAyMTAuNyBDIDEyOC4xIDIxMS4xLCAxMjguMCAyMTAuOSwgODAuMyA4OCBDIDc1LjEgNzQuNSwgNjYuOCA1My4zLCA2Mi4wIDQxIEMgNTcuMiAyOC42LCA1MS43IDE0LjUsIDQ5LjkgOS43IEwgNDYuNyAxIDIzLjMgMSBMIC0wLjAgMSAwLjIgMTc2LjIgTSAyODQuMyAyLjggQyAyODEuNCAzLjgsIDI3Ny41IDUuOCwgMjc1LjYgNy4zIEwgMjcyLjEgOS45IDI2OS4zIDE1LjcgTCAyNjYuNSAyMS41IDI2Ni4xIDE3My41IEwgMjY1LjggMzI1LjUgMjY2LjkgMzMwLjYgQyAyNjguOSAzMzkuOSwgMjc0LjUgMzQ2LjEsIDI4NC4yIDM0OS44IEwgMjg4LjUgMzUxLjUgMzUwIDM1MS44IEwgNDExLjUgMzUyLjEgNDE3LjggMzUwLjkgQyA0MjkuOSAzNDguOSwgNDM2LjcgMzQzLjgsIDQ0MC43IDMzMy45IEwgNDQyLjUgMzI5LjUgNDQyLjcgMTgwLjUgTCA0NDMuMCAzMS41IDQ0MS45IDI1LjEgQyA0NDAuMCAxMy45LCA0MzUuNyA4LjAsIDQyNi41IDMuOCBMIDQyMS41IDEuNSAzNTUuNSAxLjIgTCAyODkuNSAxLjAgMjg0LjMgMi44IE0gNTMwLjIgMTc2LjIgTCA1MzAuNSAzNTEuNSA1NTYuNSAzNTEuNSBMIDU4Mi41IDM1MS41IDU4Mi43IDE5OC43IEwgNTgzLjAgNDUuOSA2MTUuNyA0Ni4yIEwgNjQ4LjUgNDYuNSA2NDguNSAxMDEuNSBMIDY0OC41IDE1Ni41IDYyMi43IDE1Ni43IEwgNTk3IDE1Ny4wIDU5NyAxNzIuNSBMIDU5NyAxODguMCA2MDUuMCAyMTAuNyBDIDYwOS40IDIyMy4yLCA2MTUuNyAyNDAuOSwgNjE4LjkgMjUwIEMgNjMwLjkgMjgzLjIsIDY0NS4zIDMyMy44LCA2NDkuNiAzMzYuNCBDIDY1Mi4xIDM0My42LCA2NTQuNiAzNTAuMCwgNjU1LjIgMzUwLjcgTCA2NTYuMiAzNTIgNjgyLjQgMzUyIEMgNjk2LjggMzUyLCA3MDguOSAzNTEuNywgNzA5LjIgMzUxLjMgQyA3MDkuNiAzNTEuMCwgNzA4LjUgMzQ3LjEsIDcwNi44IDM0Mi42IEMgNjk2LjggMzE1LjYsIDY1MyAxOTQuNywgNjUzIDE5NC4xIEMgNjUzIDE5My42LCA2NTguMiAxOTMuMCwgNjY0LjcgMTkyLjYgQyA2NzEuMiAxOTIuMywgNjc4LjggMTkxLjQsIDY4MS43IDE5MC42IEMgNjkxLjQgMTg4LjEsIDY5Ny4xIDE4Mi40LCA2OTkuNiAxNzIuNyBMIDcwMSAxNjcuNSA3MDEgOTYuNCBMIDcwMSAyNS4zIDY5OS41IDIwLjMgQyA2OTguNiAxNy41LCA2OTYuNiAxMy41LCA2OTUuMCAxMS4yIEwgNjkyLjEgNy4yIDY4Ni4zIDQuMyBMIDY4MC41IDEuNSA2MDUuMiAxLjIgTCA1MjkuOSAwLjkgNTMwLjIgMTc2LjIgTSA4MDYuMyAyLjggQyA4MDMuNSAzLjgsIDgwMC4wIDUuMywgNzk4LjYgNi4zIEMgNzk0LjQgOS4wLCA3OTAuMiAxNS42LCA3ODguOSAyMS4zIEwgNzg3LjggMjYuNSA3ODguMSAxNzkgTCA3ODguNSAzMzEuNSA3OTEuMyAzMzcuMiBDIDc5NC40IDM0My41LCA3OTguMiAzNDYuOSwgODA1LjAgMzQ5LjcgTCA4MDkuNSAzNTEuNSA4NzMgMzUxLjUgTCA5MzYuNSAzNTEuNSA5NDEuOSAzNDkuNiBMIDk0Ny4zIDM0Ny43IDk1MS45IDM0My4xIEwgOTU2LjUgMzM4LjQgOTU4LjIgMzMyLjQgTCA5NjAgMzI2LjMgOTYwIDI3OS42IEwgOTYwIDIzMyA5MzQgMjMzIEwgOTA4IDIzMyA5MDggMjY5LjUgTCA5MDggMzA2IDg3My45IDMwNiBMIDgzOS45IDMwNiA4NDAuMiAxNzYuMiBMIDg0MC41IDQ2LjUgODc0IDQ2LjUgTCA5MDcuNSA0Ni41IDkwNy43IDgwLjcgTCA5MDguMCAxMTUgOTM0LjAgMTE1IEwgOTYwLjAgMTE1IDk1OS43IDY4LjIgTCA5NTkuNSAyMS41IDk1Ni42IDE1LjcgTCA5NTMuOCA5LjkgOTQ5LjUgNy4wIEMgOTQ3LjEgNS4zLCA5NDIuNSAzLjMsIDkzOS4zIDIuNSBMIDkzMy41IDEgODcyLjUgMS4wIEwgODExLjUgMS4wIDgwNi4zIDIuOCBNIDEwNjUuMyAyLjggQyAxMDYyLjQgMy44LCAxMDU4LjUgNS44LCAxMDU2LjYgNy4zIEwgMTA1My4xIDkuOSAxMDUwLjMgMTUuNyBMIDEwNDcuNSAyMS41IDEwNDcuNSAxNzYuNSBMIDEwNDcuNSAzMzEuNSAxMDQ5LjIgMzM1LjIgQyAxMDUxLjYgMzQwLjMsIDEwNTYuNiAzNDUuNywgMTA2MC45IDM0Ny45IEMgMTA2Mi45IDM0OC45LCAxMDY3LjIgMzUwLjMsIDEwNzAuNCAzNTAuOSBMIDEwNzYuMyAzNTIgMTEzNS40IDM1MS45IEwgMTE5NC41IDM1MS45IDEyMDEuNCAzNTAuNCBDIDEyMDkuOCAzNDguNywgMTIxNS4xIDM0NS4zLCAxMjE4LjkgMzM5LjMgTCAxMjIxLjggMzM0LjggMTIyMi45IDMyOC4xIEwgMTIyNC4xIDMyMS41IDEyMjMuOCAxNzIgTCAxMjIzLjUgMjIuNSAxMjIxLjEgMTcuMyBDIDEyMTguMyAxMS4wLCAxMjE0LjAgNi44LCAxMjA3LjUgMy44IEwgMTIwMi41IDEuNSAxMTM2LjUgMS4yIEwgMTA3MC41IDEuMCAxMDY1LjMgMi44IE0gMTU4My44IDIuMyBDIDE1NzUuMCA0LjcsIDE1NjkuMCAxMC40LCAxNTY1LjkgMTkuNSBMIDE1NjQuNSAyMy41IDE1NjQuNSAxNzcgTCAxNTY0LjUgMzMwLjUgMTU2Ny41IDMzNi41IEwgMTU3MC41IDM0Mi41IDE1NzQuNyAzNDUuNyBDIDE1NzcuMSAzNDcuNCwgMTU4MC43IDM0OS40LCAxNTgyLjcgMzUwLjEgTCAxNTg2LjUgMzUxLjQgMTY0NiAzNTEuNyBMIDE3MDUuNSAzNTIuMCAxNzEyIDM1MC45IEMgMTcxNS41IDM1MC4zLCAxNzIwLjcgMzQ4LjYsIDE3MjMuNSAzNDcuMSBMIDE3MjguNSAzNDQuNCAxNzMxLjUgMzM5LjggTCAxNzM0LjYgMzM1LjIgMTczNS44IDMyOS40IEwgMTczNyAzMjMuNiAxNzM3IDI3OC4zIEwgMTczNyAyMzMgMTcxMC41IDIzMyBMIDE2ODQgMjMzIDE2ODQgMjY5LjUgTCAxNjg0IDMwNiAxNjUwLjUgMzA2IEwgMTYxNyAzMDYgMTYxNyAxNzYgTCAxNjE3IDQ2IDE2NTAuNSA0NiBMIDE2ODQgNDYgMTY4NCA4MC41IEwgMTY4NCAxMTUgMTcxMC41IDExNSBMIDE3MzcuMSAxMTUgMTczNi44IDY4LjcgTCAxNzM2LjUgMjIuNSAxNzM0LjEgMTcuMyBDIDE3MzEuMyAxMS4wLCAxNzI3LjAgNi44LCAxNzIwLjUgMy44IEwgMTcxNS41IDEuNSAxNjUyIDEuMyBMIDE1ODguNSAxLjEgMTU4My44IDIuMyBNIDE4MjQgMTc2LjUgTCAxODI0IDM1MiAxODQ5LjkgMzUyIEwgMTg3NS45IDM1MiAxODc2LjIgMjczLjIgTCAxODc2LjUgMTk0LjUgMTkxMS41IDE5NC41IEwgMTk0Ni41IDE5NC41IDE5NDcgMjczIEwgMTk0Ny41IDM1MS41IDE5NzMuNyAzNTEuNyBMIDIwMDAgMzUyLjAgMjAwMCAxNzYuNSBMIDIwMDAgMSAxOTczLjUgMSBMIDE5NDcgMSAxOTQ3IDczIEwgMTk0NyAxNDUgMTkxMS41IDE0NSBMIDE4NzYgMTQ1IDE4NzYgNzMgTCAxODc2IDEgMTg1MCAxIEwgMTgyNCAxIDE4MjQgMTc2LjUgTSAzMTkgMTc2IEwgMzE5IDMwNiAzNTQuNSAzMDYgTCAzOTAgMzA2IDM5MCAxNzYgTCAzOTAgNDYgMzU0LjUgNDYgTCAzMTkgNDYgMzE5IDE3NiBNIDExMDAgMTc2IEwgMTEwMCAzMDYgMTEzNS41IDMwNiBMIDExNzEgMzA2IDExNzEgMTc2IEwgMTE3MSA0NiAxMTM1LjUgNDYgTCAxMTAwIDQ2IDExMDAgMTc2IE0gMTM5Mi42IDg5LjUgQyAxMzkyLjMgOTEuNywgMTM4Ny4yIDEyMi41LCAxMzgxLjUgMTU4IEMgMTM3NS43IDE5My40LCAxMzcwLjMgMjI2LjIsIDEzNjkuNiAyMzAuNyBDIDEzNjguOSAyMzUuMiwgMTM2OC41IDIzOS4yLCAxMzY4LjggMjM5LjQgQyAxMzY5LjEgMjM5LjcsIDEzODAuNSAyNDAsIDEzOTQuMiAyNDAgTCAxNDE5LjEgMjQwIDE0MTguNSAyMzcuMiBDIDE0MTguMiAyMzUuNywgMTQxNS45IDIyMS40LCAxNDEzLjUgMjA1LjUgQyAxNDA0LjggMTUwLjAsIDEzOTQuOCA4OS40LCAxMzk0LjAgODcuNSBMIDEzOTMuMiA4NS41IDEzOTIuNiA4OS41IiAvPgo8L3N2Zz4K") left center / contain no-repeat; mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAwIDM1MiIgZmlsbD0iY3VycmVudENvbG9yIj4KICA8IS0tIFRoZSBOT1JDT0FDSCB3b3JkbWFyayAoNCBOb3YsIEFsZXg6IGhpcyBjbGVhbmVyIGFydHdvcmspOiB0cmFjZWQgZnJvbSBub3Jjb2FjaC13b3JkbWFyay1zb3VyY2UucG5nIHdpdGggcG90cmFjZSAoYWxwaGFNYXggLjU1LCBvcHRUb2xlcmFuY2UgLjE1KSwgMC4xNyUgb2ZmIHRoZSBzb3VyY2UuIFRoZSAyIE5vdiB0cmFjZSBpcyBub3Jjb2FjaC13b3JkbWFyay12MS5zdmcuIC0tPgogIDxwYXRoIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTSAxMzY2LjUgMS4yIEMgMTM2Ni4yIDEuOSwgMTM2Mi40IDIxLjQsIDEzNTguMCA0NC41IEMgMTM1My41IDY3LjYsIDEzNDYuMyAxMDQuNywgMTM0MS45IDEyNyBDIDEzMzcuNiAxNDkuMiwgMTMzMi4wIDE3OC4wLCAxMzI5LjYgMTkxIEMgMTMyNy4xIDIwMy45LCAxMzIxLjcgMjMxLjgsIDEzMTcuNiAyNTMgQyAxMzA1LjAgMzE3LjUsIDEyOTkgMzQ5LjAsIDEyOTkgMzUwLjUgTCAxMjk5IDM1Mi4wIDEzMjQuNyAzNTEuNyBMIDEzNTAuNSAzNTEuNSAxMzUyLjEgMzQyIEMgMTM1Mi45IDMzNi43LCAxMzU1LjQgMzIxLjgsIDEzNTcuNCAzMDguNyBMIDEzNjEuMiAyODUgMTM5NC4xIDI4NSBMIDE0MjcgMjg1IDE0MjcgMjg2LjIgQyAxNDI3IDI4OS4zLCAxNDM2LjIgMzQ3LjcsIDE0MzcuMCAzNDkuNyBMIDE0MzcuOSAzNTIgMTQ2Mi45IDM1MiBMIDE0ODcuOCAzNTIgMTQ4OC40IDM1MS4wIEMgMTQ4OC43IDM1MC41LCAxNDg1LjYgMzMyLjQsIDE0ODEuNCAzMTAuOCBDIDE0NzcuMyAyODkuMSwgMTQ2OS40IDI0OC4xLCAxNDYzLjkgMjE5LjUgQyAxNDU4LjQgMTkwLjksIDE0NDkuNCAxNDQuMywgMTQ0NC4wIDExNiBDIDE0MzguNSA4Ny42LCAxNDMxLjUgNTEsIDE0MjguNCAzNC41IEMgMTQyNS4yIDE4LCAxNDIyLjMgMy40LCAxNDIxLjggMi4yIEwgMTQyMS4wIDAgMTM5My45IDAgTCAxMzY2LjkgMCAxMzY2LjUgMS4yIE0gMC4yIDE3Ni4yIEwgMC41IDM1MS41IDI2IDM1MS41IEwgNTEuNSAzNTEuNSA1MS43IDI1My41IEwgNTIuMCAxNTUuNSA1MS4wIDE0Ny4wIEMgNTAuNCAxNDIuNCwgNTAuMSAxMzguNSwgNTAuMyAxMzguMyBDIDUwLjYgMTM4LjAsIDU2LjAgMTUyLjAsIDgyLjYgMjIyIEMgODkuNCAyMzkuOCwgOTguOCAyNjQuNCwgMTAzLjQgMjc2LjUgQyAxMDguMCAyODguNiwgMTE2LjEgMzA5LjksIDEyMS41IDMyNCBDIDEyNi44IDMzOC4wLCAxMzEuNyAzNTAuMCwgMTMyLjIgMzUwLjcgTCAxMzMuMiAzNTIuMCAxNTUuMyAzNTEuNyBMIDE3Ny41IDM1MS41IDE3Ny43IDE3Ni4yIEwgMTc4LjAgMSAxNTIuNSAxIEwgMTI3IDEgMTI3LjAgOTkuNyBMIDEyNy4wIDE5OC41IDEyNy45IDIwNC40IEMgMTI4LjUgMjA3LjcsIDEyOC43IDIxMC41LCAxMjguNSAyMTAuNyBDIDEyOC4xIDIxMS4xLCAxMjguMCAyMTAuOSwgODAuMyA4OCBDIDc1LjEgNzQuNSwgNjYuOCA1My4zLCA2Mi4wIDQxIEMgNTcuMiAyOC42LCA1MS43IDE0LjUsIDQ5LjkgOS43IEwgNDYuNyAxIDIzLjMgMSBMIC0wLjAgMSAwLjIgMTc2LjIgTSAyODQuMyAyLjggQyAyODEuNCAzLjgsIDI3Ny41IDUuOCwgMjc1LjYgNy4zIEwgMjcyLjEgOS45IDI2OS4zIDE1LjcgTCAyNjYuNSAyMS41IDI2Ni4xIDE3My41IEwgMjY1LjggMzI1LjUgMjY2LjkgMzMwLjYgQyAyNjguOSAzMzkuOSwgMjc0LjUgMzQ2LjEsIDI4NC4yIDM0OS44IEwgMjg4LjUgMzUxLjUgMzUwIDM1MS44IEwgNDExLjUgMzUyLjEgNDE3LjggMzUwLjkgQyA0MjkuOSAzNDguOSwgNDM2LjcgMzQzLjgsIDQ0MC43IDMzMy45IEwgNDQyLjUgMzI5LjUgNDQyLjcgMTgwLjUgTCA0NDMuMCAzMS41IDQ0MS45IDI1LjEgQyA0NDAuMCAxMy45LCA0MzUuNyA4LjAsIDQyNi41IDMuOCBMIDQyMS41IDEuNSAzNTUuNSAxLjIgTCAyODkuNSAxLjAgMjg0LjMgMi44IE0gNTMwLjIgMTc2LjIgTCA1MzAuNSAzNTEuNSA1NTYuNSAzNTEuNSBMIDU4Mi41IDM1MS41IDU4Mi43IDE5OC43IEwgNTgzLjAgNDUuOSA2MTUuNyA0Ni4yIEwgNjQ4LjUgNDYuNSA2NDguNSAxMDEuNSBMIDY0OC41IDE1Ni41IDYyMi43IDE1Ni43IEwgNTk3IDE1Ny4wIDU5NyAxNzIuNSBMIDU5NyAxODguMCA2MDUuMCAyMTAuNyBDIDYwOS40IDIyMy4yLCA2MTUuNyAyNDAuOSwgNjE4LjkgMjUwIEMgNjMwLjkgMjgzLjIsIDY0NS4zIDMyMy44LCA2NDkuNiAzMzYuNCBDIDY1Mi4xIDM0My42LCA2NTQuNiAzNTAuMCwgNjU1LjIgMzUwLjcgTCA2NTYuMiAzNTIgNjgyLjQgMzUyIEMgNjk2LjggMzUyLCA3MDguOSAzNTEuNywgNzA5LjIgMzUxLjMgQyA3MDkuNiAzNTEuMCwgNzA4LjUgMzQ3LjEsIDcwNi44IDM0Mi42IEMgNjk2LjggMzE1LjYsIDY1MyAxOTQuNywgNjUzIDE5NC4xIEMgNjUzIDE5My42LCA2NTguMiAxOTMuMCwgNjY0LjcgMTkyLjYgQyA2NzEuMiAxOTIuMywgNjc4LjggMTkxLjQsIDY4MS43IDE5MC42IEMgNjkxLjQgMTg4LjEsIDY5Ny4xIDE4Mi40LCA2OTkuNiAxNzIuNyBMIDcwMSAxNjcuNSA3MDEgOTYuNCBMIDcwMSAyNS4zIDY5OS41IDIwLjMgQyA2OTguNiAxNy41LCA2OTYuNiAxMy41LCA2OTUuMCAxMS4yIEwgNjkyLjEgNy4yIDY4Ni4zIDQuMyBMIDY4MC41IDEuNSA2MDUuMiAxLjIgTCA1MjkuOSAwLjkgNTMwLjIgMTc2LjIgTSA4MDYuMyAyLjggQyA4MDMuNSAzLjgsIDgwMC4wIDUuMywgNzk4LjYgNi4zIEMgNzk0LjQgOS4wLCA3OTAuMiAxNS42LCA3ODguOSAyMS4zIEwgNzg3LjggMjYuNSA3ODguMSAxNzkgTCA3ODguNSAzMzEuNSA3OTEuMyAzMzcuMiBDIDc5NC40IDM0My41LCA3OTguMiAzNDYuOSwgODA1LjAgMzQ5LjcgTCA4MDkuNSAzNTEuNSA4NzMgMzUxLjUgTCA5MzYuNSAzNTEuNSA5NDEuOSAzNDkuNiBMIDk0Ny4zIDM0Ny43IDk1MS45IDM0My4xIEwgOTU2LjUgMzM4LjQgOTU4LjIgMzMyLjQgTCA5NjAgMzI2LjMgOTYwIDI3OS42IEwgOTYwIDIzMyA5MzQgMjMzIEwgOTA4IDIzMyA5MDggMjY5LjUgTCA5MDggMzA2IDg3My45IDMwNiBMIDgzOS45IDMwNiA4NDAuMiAxNzYuMiBMIDg0MC41IDQ2LjUgODc0IDQ2LjUgTCA5MDcuNSA0Ni41IDkwNy43IDgwLjcgTCA5MDguMCAxMTUgOTM0LjAgMTE1IEwgOTYwLjAgMTE1IDk1OS43IDY4LjIgTCA5NTkuNSAyMS41IDk1Ni42IDE1LjcgTCA5NTMuOCA5LjkgOTQ5LjUgNy4wIEMgOTQ3LjEgNS4zLCA5NDIuNSAzLjMsIDkzOS4zIDIuNSBMIDkzMy41IDEgODcyLjUgMS4wIEwgODExLjUgMS4wIDgwNi4zIDIuOCBNIDEwNjUuMyAyLjggQyAxMDYyLjQgMy44LCAxMDU4LjUgNS44LCAxMDU2LjYgNy4zIEwgMTA1My4xIDkuOSAxMDUwLjMgMTUuNyBMIDEwNDcuNSAyMS41IDEwNDcuNSAxNzYuNSBMIDEwNDcuNSAzMzEuNSAxMDQ5LjIgMzM1LjIgQyAxMDUxLjYgMzQwLjMsIDEwNTYuNiAzNDUuNywgMTA2MC45IDM0Ny45IEMgMTA2Mi45IDM0OC45LCAxMDY3LjIgMzUwLjMsIDEwNzAuNCAzNTAuOSBMIDEwNzYuMyAzNTIgMTEzNS40IDM1MS45IEwgMTE5NC41IDM1MS45IDEyMDEuNCAzNTAuNCBDIDEyMDkuOCAzNDguNywgMTIxNS4xIDM0NS4zLCAxMjE4LjkgMzM5LjMgTCAxMjIxLjggMzM0LjggMTIyMi45IDMyOC4xIEwgMTIyNC4xIDMyMS41IDEyMjMuOCAxNzIgTCAxMjIzLjUgMjIuNSAxMjIxLjEgMTcuMyBDIDEyMTguMyAxMS4wLCAxMjE0LjAgNi44LCAxMjA3LjUgMy44IEwgMTIwMi41IDEuNSAxMTM2LjUgMS4yIEwgMTA3MC41IDEuMCAxMDY1LjMgMi44IE0gMTU4My44IDIuMyBDIDE1NzUuMCA0LjcsIDE1NjkuMCAxMC40LCAxNTY1LjkgMTkuNSBMIDE1NjQuNSAyMy41IDE1NjQuNSAxNzcgTCAxNTY0LjUgMzMwLjUgMTU2Ny41IDMzNi41IEwgMTU3MC41IDM0Mi41IDE1NzQuNyAzNDUuNyBDIDE1NzcuMSAzNDcuNCwgMTU4MC43IDM0OS40LCAxNTgyLjcgMzUwLjEgTCAxNTg2LjUgMzUxLjQgMTY0NiAzNTEuNyBMIDE3MDUuNSAzNTIuMCAxNzEyIDM1MC45IEMgMTcxNS41IDM1MC4zLCAxNzIwLjcgMzQ4LjYsIDE3MjMuNSAzNDcuMSBMIDE3MjguNSAzNDQuNCAxNzMxLjUgMzM5LjggTCAxNzM0LjYgMzM1LjIgMTczNS44IDMyOS40IEwgMTczNyAzMjMuNiAxNzM3IDI3OC4zIEwgMTczNyAyMzMgMTcxMC41IDIzMyBMIDE2ODQgMjMzIDE2ODQgMjY5LjUgTCAxNjg0IDMwNiAxNjUwLjUgMzA2IEwgMTYxNyAzMDYgMTYxNyAxNzYgTCAxNjE3IDQ2IDE2NTAuNSA0NiBMIDE2ODQgNDYgMTY4NCA4MC41IEwgMTY4NCAxMTUgMTcxMC41IDExNSBMIDE3MzcuMSAxMTUgMTczNi44IDY4LjcgTCAxNzM2LjUgMjIuNSAxNzM0LjEgMTcuMyBDIDE3MzEuMyAxMS4wLCAxNzI3LjAgNi44LCAxNzIwLjUgMy44IEwgMTcxNS41IDEuNSAxNjUyIDEuMyBMIDE1ODguNSAxLjEgMTU4My44IDIuMyBNIDE4MjQgMTc2LjUgTCAxODI0IDM1MiAxODQ5LjkgMzUyIEwgMTg3NS45IDM1MiAxODc2LjIgMjczLjIgTCAxODc2LjUgMTk0LjUgMTkxMS41IDE5NC41IEwgMTk0Ni41IDE5NC41IDE5NDcgMjczIEwgMTk0Ny41IDM1MS41IDE5NzMuNyAzNTEuNyBMIDIwMDAgMzUyLjAgMjAwMCAxNzYuNSBMIDIwMDAgMSAxOTczLjUgMSBMIDE5NDcgMSAxOTQ3IDczIEwgMTk0NyAxNDUgMTkxMS41IDE0NSBMIDE4NzYgMTQ1IDE4NzYgNzMgTCAxODc2IDEgMTg1MCAxIEwgMTgyNCAxIDE4MjQgMTc2LjUgTSAzMTkgMTc2IEwgMzE5IDMwNiAzNTQuNSAzMDYgTCAzOTAgMzA2IDM5MCAxNzYgTCAzOTAgNDYgMzU0LjUgNDYgTCAzMTkgNDYgMzE5IDE3NiBNIDExMDAgMTc2IEwgMTEwMCAzMDYgMTEzNS41IDMwNiBMIDExNzEgMzA2IDExNzEgMTc2IEwgMTE3MSA0NiAxMTM1LjUgNDYgTCAxMTAwIDQ2IDExMDAgMTc2IE0gMTM5Mi42IDg5LjUgQyAxMzkyLjMgOTEuNywgMTM4Ny4yIDEyMi41LCAxMzgxLjUgMTU4IEMgMTM3NS43IDE5My40LCAxMzcwLjMgMjI2LjIsIDEzNjkuNiAyMzAuNyBDIDEzNjguOSAyMzUuMiwgMTM2OC41IDIzOS4yLCAxMzY4LjggMjM5LjQgQyAxMzY5LjEgMjM5LjcsIDEzODAuNSAyNDAsIDEzOTQuMiAyNDAgTCAxNDE5LjEgMjQwIDE0MTguNSAyMzcuMiBDIDE0MTguMiAyMzUuNywgMTQxNS45IDIyMS40LCAxNDEzLjUgMjA1LjUgQyAxNDA0LjggMTUwLjAsIDEzOTQuOCA4OS40LCAxMzk0LjAgODcuNSBMIDEzOTMuMiA4NS41IDEzOTIuNiA4OS41IiAvPgo8L3N2Zz4K") left center / contain no-repeat; }
+  .rail-tag { display: block; margin-top: 5px; font-size: 9.5px; letter-spacing: .18em; font-weight: 600; color: rgba(255,255,255,.55); }
+  .rail-me { display: flex; align-items: center; gap: 9px; margin: 16px 0 12px; font-size: 12.5px; font-weight: 600; }
+  .rail-me small { display: block; font-size: 10.5px; font-weight: 500; color: rgba(255,255,255,.55); }
+  .rail-me i { width: 26px; height: 26px; border-radius: 99px; background: #fff; color: var(--ink); display: grid; place-items: center; font-style: normal; font-size: 11px; }
+  .nav { display: grid; gap: 2px; position: relative; }
+  .nav a { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 10px; border-radius: 99px; font-size: 13px; font-weight: 600; color: #fff; text-decoration: none; }
+  .nav a.on { background: #fff; color: var(--ink); }
+  .nav a em { margin-left: auto; font-style: normal; font-size: 11.5px; font-weight: 600; color: #f2a888; }
+  .nav a.on em { color: var(--rust); }
+  .nav svg { width: 15px; height: 15px; flex: none; }
+  .rail-paper { flex: 1; margin-top: -20px; background: #fff; border-radius: 20px 20px 0 0; position: relative; }
+  .main { min-width: 0; padding: 24px 28px; overflow: hidden; }
+
+  /* shared parts */
+  .head { display: flex; align-items: center; gap: 12px; min-height: 36px; margin-bottom: 16px; }
+  .head h3 { margin: 0; font-size: 22px; font-weight: 600; }
+  .head .push { margin-left: auto; }
+  .cap2 { display: inline-flex; height: 36px; padding: 3px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1px var(--btn); }
+  .cap2 span { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--sec); }
+  .cap2 span.on { background: var(--ink); color: #fff; }
+  .cap2 span b { font-weight: 600; font-size: 11.5px; color: var(--rust); }
+  .cap2 span.on b { color: #f2a888; }
+  .card { background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .lab { margin: 18px 0 8px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--ink); }
+  .lab small { color: var(--muted); letter-spacing: .16em; }
+  .sep { display: inline-block; width: 1px; height: 11px; margin: 0 8px; background: currentColor; opacity: .35; vertical-align: -1px; }
+  .face { flex: none; width: 24px; height: 24px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--ink); overflow: hidden; }
+  .face.photo { background: linear-gradient(135deg, #c9b8a6, #8a7563); box-shadow: none; }
+  .face.big { width: 56px; height: 56px; font-size: 22px; }
+  .face.mid { width: 32px; height: 32px; font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 10px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .pill.green { color: var(--green); box-shadow: inset 0 0 0 1px rgba(47,122,63,.35); }
+  .pill.rust { color: var(--rust); box-shadow: inset 0 0 0 1px rgba(184,71,31,.4); }
+  .pill.ink { color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--rust); flex: none; }
+  .act { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .act.grey { color: var(--sec); }
+  .act.red { color: var(--red); }
+  .ink-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; }
+  .white-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1px var(--btn); color: var(--ink); font-size: 13px; font-weight: 600; gap: 6px; }
+  .search { display: inline-flex; align-items: center; gap: 8px; height: 36px; width: 260px; padding: 0 14px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--ink); font-size: 13px; color: var(--muted); }
+  .note { margin: 12px 0 0; font-size: 12.5px; color: var(--sec); line-height: 19px; max-width: 1180px; }
+  .note b { color: var(--ink); font-weight: 600; }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 12px 12px 6px; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--sec); white-space: nowrap; }
+  td { padding: 0 12px; height: 52px; border-top: 1px solid var(--div); font-size: 13.5px; color: var(--body); white-space: nowrap; }
+  th:first-child, td:first-child { padding-left: 18px; }
+  th:last-child, td:last-child { padding-right: 18px; }
+  td .who { display: flex; align-items: center; gap: 10px; }
+  td .who b { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  td .who small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th.num { text-align: right; }
+  .struck { text-decoration: line-through; color: var(--faint); }
+
+  /* support */
+  .split { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; height: calc(100% - 52px); }
+  .tickets { display: grid; align-content: start; }
+  .tk { display: grid; grid-template-columns: 32px minmax(0,1fr) auto; gap: 10px; align-items: start; padding: 12px 14px; border-top: 1px solid var(--div); }
+  .tk:first-child { border-top: 0; }
+  .tk.on { background: #f5f6f8; }
+  .tk b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tk .t { display: block; margin-top: 2px; font-size: 12.5px; color: var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tk .t .kind { color: var(--rust); font-weight: 600; }
+  .tk .r { display: grid; justify-items: end; gap: 6px; font-size: 11.5px; color: var(--muted); }
+  .tk .r .n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--rust); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+  .chat { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .chat::before { content: ""; position: absolute; right: -90px; top: 40px; width: 330px; height: 330px; background: var(--ink); opacity: .045; -webkit-mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE5Ny4wNyAyMDAuMTMgNjQwLjkgNjE0Ljg4IiBmaWxsPSIjMTQxYTI0Ij4KICA8cGF0aCBkPSJNODI5Ljk3LDUxNC4xOUw1OTMuNDMsNTUzLjEyTDU2MS44OCw0ODQuMTlaIi8+CiAgPHBhdGggZD0iTTQ0Ny4zNyw0NDcuNDJMNDA3LjM2LDIwOC4xM0w1MjMuNDcsNDU2LjM1WiIvPgogIDxwYXRoIGQ9Ik0yMDUuMDcsNTE0LjQ3TDQ3NS41LDU1NC41M0ExMS42MywxMS42MyAwIDAgMSA0ODQuMTcsNTYwLjc4TDYwOS4wMSw4MDcuMDFMNTMzLjgzLDQ4Mi45WiIvPgo8L3N2Zz4K") center / contain no-repeat; mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE5Ny4wNyAyMDAuMTMgNjQwLjkgNjE0Ljg4IiBmaWxsPSIjMTQxYTI0Ij4KICA8cGF0aCBkPSJNODI5Ljk3LDUxNC4xOUw1OTMuNDMsNTUzLjEyTDU2MS44OCw0ODQuMTlaIi8+CiAgPHBhdGggZD0iTTQ0Ny4zNyw0NDcuNDJMNDA3LjM2LDIwOC4xM0w1MjMuNDcsNDU2LjM1WiIvPgogIDxwYXRoIGQ9Ik0yMDUuMDcsNTE0LjQ3TDQ3NS41LDU1NC41M0ExMS42MywxMS42MyAwIDAgMSA0ODQuMTcsNTYwLjc4TDYwOS4wMSw4MDcuMDFMNTMzLjgzLDQ4Mi45WiIvPgo8L3N2Zz4K") center / contain no-repeat; pointer-events: none; }
+  .chat-head { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+  .chat-head .tt b { display: block; font-size: 16px; font-weight: 600; }
+  .chat-head .tt small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+  .chat-head .push { margin-left: auto; display: flex; gap: 14px; align-items: center; }
+  .thread { position: relative; flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 6px 18px 12px; overflow: hidden; justify-content: flex-end; }
+  .day { align-self: center; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin: 6px 0 2px; }
+  .bub { max-width: 70%; padding: 9px 13px; border-radius: 16px; font-size: 13.5px; line-height: 19px; color: var(--ink); }
+  .bub.them { align-self: flex-start; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+  .bub.us { align-self: flex-end; background: #e9edf3; }
+  .bub small { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); }
+  .bub .prob { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; box-shadow: inset 0 0 0 1px rgba(184,71,31,.4); color: var(--rust); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+  .shot { display: block; width: 180px; height: 110px; margin-top: 8px; border-radius: 10px; background: linear-gradient(135deg, #dfe5ee, #c6cfdc); }
+  .compose { position: relative; display: flex; gap: 10px; align-items: center; padding: 10px 14px 14px; }
+  .compose .box { flex: 1; height: 40px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; padding: 0 16px; font-size: 13.5px; color: var(--faint); }
+  .send { width: 40px; height: 40px; border-radius: 99px; background: var(--ink); display: grid; place-items: center; }
+  .done-line { position: relative; align-self: center; display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: 12px; color: var(--green); font-weight: 600; }
+
+  /* coach page */
+  .back { display: inline-block; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--sec); }
+  .chead { display: flex; align-items: center; gap: 16px; }
+  .chead h3 { margin: 0; font-size: 22px; font-weight: 600; }
+  .chead .facts { margin-top: 3px; font-size: 13px; color: var(--muted); }
+  .chead .push { margin-left: auto; }
+  .figs { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); margin-top: 18px; }
+  .fig { padding: 14px 18px; border-left: 1px solid var(--div); }
+  .fig:first-child { border-left: 0; }
+  .fig small { display: block; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--sec); }
+  .fig b { display: block; margin-top: 8px; font-size: 22px; font-weight: 300; color: var(--ink); }
+  .fig span { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+  .tabs { margin-top: 18px; }
+  .kvs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .kv { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 18px; border-top: 1px solid var(--div); font-size: 13.5px; }
+  .kv:first-child { border-top: 0; }
+  .kv .k { width: 130px; flex: none; color: var(--sec); }
+  .kv .v { color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kv .end { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .switch { width: 36px; height: 22px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1px var(--btn); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 99px; background: #c9cfd8; }
+  .switch.on { background: var(--ink); box-shadow: none; }
+  .switch.on::after { left: 17px; background: #fff; }
+  .stripe { display: inline-flex; align-items: center; gap: 6px; }
+  .stripe i { width: 7px; height: 7px; border-radius: 99px; background: var(--green); }
+  .stripe.off i { background: #c9cfd8; }
+  .menu { position: absolute; right: 0; top: 30px; width: 230px; padding: 5px; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgba(20,30,50,.16); z-index: 2; }
+  .menu div { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 10px; border-radius: 7px; font-size: 13px; font-weight: 600; }
+  .menu div small { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .menu div.on { background: #fafbfd; }
+  .menu .chk { color: var(--ink); }
+  .menu hr { border: 0; height: 1px; background: var(--div); margin: 4px 6px; }
+  .cat { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--sec); white-space: nowrap; }
+  .cat svg { width: 13px; height: 13px; translate: 0 -0.5px; }
+  .cat.rust { color: var(--rust); }
+  .pill.growth { color: #7a4fc2; box-shadow: inset 0 0 0 1px rgba(122,79,194,.4); }
+  .pill.scale { color: #a37a1e; box-shadow: inset 0 0 0 1px rgba(163,122,30,.45); }
+  .pill.starter { color: #2f6fd6; box-shadow: inset 0 0 0 1px rgba(47,111,214,.4); }
+  .flab { margin: 14px 0 6px; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--sec); }
+  .flab:first-child { margin-top: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 6px; }
+  .tile { display: grid; justify-items: center; gap: 5px; padding: 10px 4px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--btn); font-size: 12px; font-weight: 600; color: var(--ink); }
+  .tile svg { width: 18px; height: 18px; color: var(--sec); }
+  .tile.on { background: var(--ink); color: #fff; box-shadow: none; }
+  .tile.on svg { color: #fff; }
+  .line { height: 34px; display: flex; align-items: center; border-bottom: 1px solid var(--ink); font-size: 15px; color: var(--ink); }
+  .foot { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+  .dlg { width: 440px; border-radius: 20px; overflow: hidden; background: #fff; box-shadow: 0 30px 60px -24px rgba(16,24,40,.35); }
+  .dlg-head { position: relative; background: var(--dark); color: #fff; padding: 18px 20px 40px; overflow: hidden; }
+  .dlg-head .star { position: absolute; right: -53px; top: 0; width: 160px; height: 160px; background: #fff; opacity: .07; -webkit-mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE5Ny4wNyAyMDAuMTMgNjQwLjkgNjE0Ljg4IiBmaWxsPSIjMTQxYTI0Ij4KICA8cGF0aCBkPSJNODI5Ljk3LDUxNC4xOUw1OTMuNDMsNTUzLjEyTDU2MS44OCw0ODQuMTlaIi8+CiAgPHBhdGggZD0iTTQ0Ny4zNyw0NDcuNDJMNDA3LjM2LDIwOC4xM0w1MjMuNDcsNDU2LjM1WiIvPgogIDxwYXRoIGQ9Ik0yMDUuMDcsNTE0LjQ3TDQ3NS41LDU1NC41M0ExMS42MywxMS42MyAwIDAgMSA0ODQuMTcsNTYwLjc4TDYwOS4wMSw4MDcuMDFMNTMzLjgzLDQ4Mi45WiIvPgo8L3N2Zz4K") center / contain no-repeat; mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE5Ny4wNyAyMDAuMTMgNjQwLjkgNjE0Ljg4IiBmaWxsPSIjMTQxYTI0Ij4KICA8cGF0aCBkPSJNODI5Ljk3LDUxNC4xOUw1OTMuNDMsNTUzLjEyTDU2MS44OCw0ODQuMTlaIi8+CiAgPHBhdGggZD0iTTQ0Ny4zNyw0NDcuNDJMNDA3LjM2LDIwOC4xM0w1MjMuNDcsNDU2LjM1WiIvPgogIDxwYXRoIGQ9Ik0yMDUuMDcsNTE0LjQ3TDQ3NS41LDU1NC41M0ExMS42MywxMS42MyAwIDAgMSA0ODQuMTcsNTYwLjc4TDYwOS4wMSw4MDcuMDFMNTMzLjgzLDQ4Mi45WiIvPgo8L3N2Zz4K") center / contain no-repeat; }
+  .dlg-head .who { display: flex; align-items: center; gap: 8px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: rgba(255,255,255,.7); }
+  .dlg-head h4 { margin: 10px 0 0; font-size: 18px; font-weight: 600; }
+  .dlg-paper { position: relative; margin-top: -20px; background: #fff; border-radius: 20px 20px 0 0; padding: 20px 20px 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips span { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1px var(--btn); font-size: 12.5px; font-weight: 600; color: var(--ink); }
+  .chips span.on { background: var(--ink); color: #fff; box-shadow: none; }
+  .tile { font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<h1>Staff admin: Support and a coach</h1>
+<p class="lede">Alex, 4 Dec: Support A, tickets with a category and a title, Complete asking them once more; the coach page in tabs with their ticket history; a colour for each plan, the list filtered by plan and sorted four ways; nothing about what clients pay a coach; no Message all coaches.</p>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="i-coaches" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M16 5.2a3 3 0 0 1 0 5.6M17.6 14.6c1.6.6 2.6 2 3 4.4"/></symbol>
+  <symbol id="i-signups" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.2"/><path d="M4 19c.8-3 3-4.6 6-4.6 1.4 0 2.6.3 3.6.9M18 13.5v6M15 16.5h6"/></symbol>
+  <symbol id="i-support" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16v10H9l-5 3.5z"/></symbol>
+  <symbol id="i-guides" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="12" rx="2"/><path d="M10.5 9v4.5l3.8-2.25z"/></symbol>
+  <symbol id="i-staff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9v-5z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></symbol>
+  <symbol id="c-problem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+  <symbol id="c-billing" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14.5h3"/></symbol>
+  <symbol id="c-account" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1-3.3 3.8-5 7-5s6 1.7 7 5"/></symbol>
+  <symbol id="c-how" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.6M12 16.8v.1"/></symbol>
+  <symbol id="c-feedback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2-3.8-3.7 5.2-.8z"/></symbol>
+</defs></svg>
+
+<!-- =============================== SUPPORT (A) =============================== -->
+<section class="sec">
+  <h2>Support: tickets on the left, the open one as a chat beside it (A, picked)</h2>
+  <p class="why">A ticket is one thing a coach asked, with the <b>kind</b> (Broken or Question), the <b>part of Norcoach</b> and the <b>title</b> they gave it; Feedback goes to its own screen (below). <b>Active | Completed</b> as the capsule. Clicking a ticket opens its chat on the right; <b>Complete</b> in the chat's head asks for the title and category once more, filled in, then moves it to Completed. The rail's Support counts the active tickets with something unread.</p>
+  <div class="frame">
+    <div class="rail">
+      <div class="rail-dark">
+        <span class="word"></span><span class="rail-tag">STAFF</span>
+        <div class="rail-me"><i>A</i><div>Alex Arvio Lucini<small>Owner</small></div></div>
+        <nav class="nav">
+          <a><svg><use href="#i-coaches"/></svg>Coaches</a>
+          <a><svg><use href="#i-signups"/></svg>Sign-ups</a>
+          <a class="on"><svg><use href="#i-support"/></svg>Support<em>2</em></a>
+          <a><svg><use href="#c-feedback"/></svg>Feedback<em>3</em></a>
+          <a><svg><use href="#i-guides"/></svg>Guides</a>
+          <a><svg><use href="#i-staff"/></svg>Staff</a>
+        </nav>
+      </div>
+      <div class="rail-paper"></div>
+    </div>
+    <div class="main">
+      <div class="head"><h3>Support</h3><span class="cap2 push"><span class="on">Active <b>3</b></span><span>Completed</span></span></div>
+      <div class="split">
+        <div class="card tickets">
+          <div class="tk on"><span class="face mid">S</span><div><b>New phase won't save</b><span class="t"><span class="cat rust">Broken</span><span class="sep"></span><span class="cat">Phases</span><span class="sep"></span>Sebastian Zambrano Alfonso</span></div><div class="r">10:42<span class="n">2</span></div></div>
+          <div class="tk"><span class="face mid photo"></span><div><b>Can clients pay by iDEAL?</b><span class="t"><span class="cat">Question</span><span class="sep"></span><span class="cat">Payments</span><span class="sep"></span>Finlay Chedd</span></div><div class="r">Yesterday<span class="n">1</span></div></div>
+          <div class="tk"><span class="face mid">A</span><div><b>Can't sign in on my iPad</b><span class="t"><span class="cat rust">Broken</span><span class="sep"></span><span class="cat">Sign in</span><span class="sep"></span>Alex Arvio Lucini</span></div><div class="r">2/12</div></div>
+        </div>
+        <div class="card chat">
+          <div class="chat-head"><span class="face mid">S</span><div class="tt"><b>New phase won't save</b><small><span class="cat rust">Broken</span><span class="sep"></span><span class="cat">Phases</span><span class="sep"></span>Sebastian Zambrano Alfonso<span class="sep"></span>Opened 10:31</small></div><div class="push"><span class="white-pill"><svg width="14" height="14"><use href="#i-check"/></svg>Complete</span></div></div>
+          <div class="thread">
+            <span class="day">Today</span>
+            <div class="bub them">When I press Save on New phase nothing happens. Laptop, Chrome.<span class="shot"></span><small>10:31</small></div>
+            <div class="bub us">Thanks Sebastian, looking at it now. Which client?<small>Alex<span class="sep"></span>10:35</small></div>
+            <div class="bub them">Maria, the training phase from 8 Dec<small>10:42</small></div>
+          </div>
+          <div class="compose"><span class="box">Message</span><span class="send"><svg width="18" height="18"><use href="#i-send"/></svg></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== OPEN + COMPLETE =============================== -->
+<section class="sec">
+  <h2>How a ticket starts, and how it ends</h2>
+  <p class="why">Left: the coach's Settings › Support (and Help's Message us). <b>New ticket</b> asks two quick things, <b>what kind</b> (three tiles) and <b>where</b> (one chip), then a short title, the message and a screenshot if they like. Below the form, their own tickets, Active and Completed. Right: <b>Complete</b> on the staff side, the pop-up in C with the kind, where and title filled in from the coach, to fix if they picked wrong, then Complete.</p>
+  <div class="row">
+    <div class="frame" style="width:600px;height:560px;grid-template-columns:minmax(0,1fr)">
+      <div class="main">
+        <div class="head" style="margin-bottom:10px"><h3 style="font-size:20px">Support</h3></div>
+        <div class="card" style="padding:18px 20px 16px">
+          <div class="flab">What kind</div>
+          <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <span class="tile on"><svg><use href="#c-problem"/></svg>Something's broken</span>
+            <span class="tile"><svg><use href="#c-how"/></svg>A question</span>
+            <span class="tile"><svg><use href="#c-feedback"/></svg>Feedback</span>
+          </div>
+          <div class="flab">Where</div>
+          <div class="chips"><span>Sign in</span><span>Clients</span><span class="on">Phases</span><span>Training</span><span>Nutrition</span><span>Check-ins</span><span>Calls</span><span>Payments</span><span>App</span><span>Other</span></div>
+          <div class="flab">Title</div>
+          <div class="line">New phase won't save</div>
+          <div class="flab">Message</div>
+          <div class="line" style="height:auto;min-height:34px">When I press Save on New phase nothing happens. Laptop, Chrome.</div>
+          <div class="foot"><span class="act grey">Attach screenshot</span><span style="margin-left:auto" class="act grey">Cancel</span><span class="ink-pill">Send</span></div>
+        </div>
+        <div class="lab">Your tickets <small><span class="sep"></span>1 active</small></div>
+        <div class="card">
+          <div class="kv"><span class="v"><b style="font-weight:600">How do I add my logo?</b></span><span class="end"><span class="act grey">28/11</span><span class="pill green">Completed</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame" style="width:520px;height:560px;grid-template-columns:minmax(0,1fr);display:grid;place-items:center;background:rgba(16,20,28,.35)">
+      <div class="dlg">
+        <div class="dlg-head"><i class="star"></i><span class="who"><span class="face" style="width:28px;height:28px">S</span>Sebastian Zambrano Alfonso</span><h4>Complete this ticket?</h4></div>
+        <div class="dlg-paper">
+          <div class="flab">Title</div>
+          <div class="line">New phase won't save</div>
+          <div class="flab">What kind</div>
+          <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+            <span class="tile on"><svg><use href="#c-problem"/></svg>Something's broken</span>
+            <span class="tile"><svg><use href="#c-how"/></svg>A question</span>
+            <span class="tile"><svg><use href="#c-feedback"/></svg>Feedback</span>
+          </div>
+          <div class="flab">Where</div>
+          <div class="chips"><span>Sign in</span><span>Clients</span><span class="on">Phases</span><span>Training</span><span>Nutrition</span><span>Check-ins</span><span>Calls</span><span>Payments</span><span>App</span><span>Other</span></div>
+          <div class="foot"><span style="margin-left:auto" class="act grey">Cancel</span><span class="ink-pill">Complete</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Broken is rust, so it stands out in the list; a question and where are grey. A coach writing in a completed ticket opens a new one.</p>
+</section>
+
+<!-- =============================== FEEDBACK =============================== -->
+<section class="sec">
+  <h2>Feedback: its own screen in the rail</h2>
+  <p class="why">What coaches send as <b>Feedback</b> lands here, never in Support, so it's one click away and never mixed with what's broken. <b>New | Seen</b> as the capsule, the rail's count the new ones. A row: the day, the coach's face and name, where, their title and words grey. A click opens it beside the list as a chat, so you can say thanks or ask more; opening it makes it Seen. Filter by where with the pill on the right.</p>
+  <div class="frame" style="height:340px">
+    <div class="rail">
+      <div class="rail-dark">
+        <span class="word"></span><span class="rail-tag">STAFF</span>
+        <div class="rail-me"><i>A</i><div>Alex Arvio Lucini<small>Owner</small></div></div>
+        <nav class="nav">
+          <a><svg><use href="#i-coaches"/></svg>Coaches</a>
+          <a><svg><use href="#i-signups"/></svg>Sign-ups</a>
+          <a><svg><use href="#i-support"/></svg>Support<em>2</em></a>
+          <a class="on"><svg><use href="#c-feedback"/></svg>Feedback<em>3</em></a>
+          <a><svg><use href="#i-guides"/></svg>Guides</a>
+          <a><svg><use href="#i-staff"/></svg>Staff</a>
+        </nav>
+      </div>
+      <div class="rail-paper"></div>
+    </div>
+    <div class="main">
+      <div class="head"><h3>Feedback</h3><span class="cap2"><span class="on">New <b>3</b></span><span>Seen</span></span><span class="white-pill push">Everywhere ⌄</span></div>
+      <div class="card">
+        <table>
+          <tr><th>Date</th><th>Coach</th><th>Where</th><th>Feedback</th></tr>
+          <tr><td>Thu, 4 Dec</td><td><div class="who"><span class="face photo"></span><b>Finlay Chedd</b></div></td><td><span class="cat">Payments</span></td><td><b style="color:var(--ink);font-weight:600">Love the new invoices</b><span style="color:var(--muted)">&nbsp; “Clients said it looks way more professional”</span></td></tr>
+          <tr><td>Wed, 3 Dec</td><td><div class="who"><span class="face">S</span><b>Sebastian Z.</b></div></td><td><span class="cat">Training</span></td><td><b style="color:var(--ink);font-weight:600">Copy one exercise to all weeks</b><span style="color:var(--muted)">&nbsp; “Would save me a lot of clicks”</span></td></tr>
+          <tr><td>Mon, 1 Dec</td><td><div class="who"><span class="face">M</span><b>Maya Brooks</b></div></td><td><span class="cat">App</span></td><td><b style="color:var(--ink);font-weight:600">Dark mode on the phone</b><span style="color:var(--muted)">&nbsp; “For late check-ins”</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== COACHES LIST =============================== -->
+<section class="sec">
+  <h2>Coaches: a colour for each plan, filter by plan, sort four ways</h2>
+  <p class="why">Pays goes. Each plan its own colour on its pill: <b>Free</b> grey as now, <b>Trial</b> ink, <b>Starter</b> blue, <b>Growth</b> violet, <b>Scale</b> gold. Over the list the plans as a capsule with their counts to filter, and a sort as a white pill opening the floating list: Newest first, Oldest first, Most clients, Fewest clients.</p>
+  <div class="frame" style="height:420px;grid-template-columns:minmax(0,1fr)">
+    <div class="main">
+      <div class="head"><h3>Coaches</h3><span class="search push">⌕&nbsp; Name, business, email or Norcode</span></div>
+      <div class="head" style="margin-bottom:12px;position:relative">
+        <span class="cap2"><span class="on">All 6</span><span>Free 3</span><span>Trial 1</span><span>Starter 0</span><span>Growth 1</span><span>Scale 1</span></span>
+        <span class="white-pill push">Newest first ⌄</span>
+        <div class="menu" style="top:40px;width:190px"><div class="on"><span class="chk">Newest first</span><small>✓</small></div><div>Oldest first</div><div>Most clients</div><div>Fewest clients</div></div>
+      </div>
+      <div class="card">
+        <table>
+          <tr><th>Coach</th><th>Plan</th><th>With us</th><th class="num">Clients</th><th>Last in</th><th>Region</th></tr>
+          <tr><td><div class="who"><span class="face">M</span><div><b>Maya Brooks</b><small>Brooks Strength<span class="sep"></span>NC-K7M2XQ9T</small></div></div></td><td><span class="pill growth">Growth</span></td><td>Since 2/12<span class="sep"></span>2 days</td><td class="num">8</td><td>Today</td><td>London, United Kingdom</td></tr>
+          <tr><td><div class="who"><span class="face">J</span><div><b>Jonas Weber</b><small>Weber Athletics<span class="sep"></span>NC-P4T8WQ2D</small></div></div></td><td><span class="pill scale">Scale</span></td><td>Since 28/11<span class="sep"></span>6 days</td><td class="num">41</td><td>Yesterday</td><td>Berlin, Germany</td></tr>
+          <tr><td><div class="who"><span class="face">S</span><div><b>Sebastian Zambrano Alfonso</b><small>Sebastian PT<span class="sep"></span>NC-WWB324N2</small></div></div></td><td><span class="pill ink">Trial</span></td><td>Since 25/11<span class="sep"></span>9 days</td><td class="num">3</td><td>Today</td><td>Amstelveen, The Netherlands</td></tr>
+          <tr><td><div class="who"><span class="face photo"></span><div><b>Finlay Chedd</b><small>Full Potential Coaching<span class="sep"></span>NC-8RM45TBY</small></div></div></td><td><span class="pill">Free</span></td><td>Since 1/9<span class="sep"></span>3 months</td><td class="num">25</td><td>Today</td><td>Khlong Luang, Thailand</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== COACH: ACCOUNT =============================== -->
+<section class="sec">
+  <h2>A coach: Account | Billing | Transactions | Support</h2>
+  <p class="why">One tab at a time across the width, so no two cards of different heights side by side. Account is two cards of the same rows: who they are, and how they use Norcoach. Nothing about what their clients pay them. <b>Remove</b> in red words on the head, for a coach with no real clients.</p>
+  <div class="frame" style="height:640px">
+    <div class="rail">
+      <div class="rail-dark">
+        <span class="word"></span><span class="rail-tag">STAFF</span>
+        <div class="rail-me"><i>A</i><div>Alex Arvio Lucini<small>Owner</small></div></div>
+        <nav class="nav">
+          <a class="on"><svg><use href="#i-coaches"/></svg>Coaches</a>
+          <a><svg><use href="#i-signups"/></svg>Sign-ups</a>
+          <a><svg><use href="#i-support"/></svg>Support<em>2</em></a>
+          <a><svg><use href="#c-feedback"/></svg>Feedback<em>3</em></a>
+          <a><svg><use href="#i-guides"/></svg>Guides</a>
+          <a><svg><use href="#i-staff"/></svg>Staff</a>
+        </nav>
+      </div>
+      <div class="rail-paper"></div>
+    </div>
+    <div class="main">
+      <span class="back">‹ Coaches</span>
+      <div class="chead"><span class="face big photo"></span><div><h3>Finlay Chedd</h3><div class="facts">Full Potential Coaching<span class="sep"></span>Thailand<span class="sep"></span>NC-8RM45TBY</div></div><span class="push act red">Remove</span></div>
+      <div class="card figs"><div class="fig"><small>Plan</small><b>Free</b><span>Since 1/9</span></div><div class="fig"><small>With us</small><b>3 months</b><span>Since 1/9</span></div><div class="fig"><small>Clients</small><b>25</b><span>22 in the app</span></div><div class="fig"><small>Last in</small><b>Today</b><span>Khlong Luang, Thailand</span></div></div>
+      <div class="tabs"><span class="cap2"><span class="on">Account</span><span>Billing</span><span>Transactions</span><span>Support <b>1</b></span></span></div>
+      <div class="kvs">
+        <div>
+          <div class="lab">Account</div>
+          <div class="card">
+            <div class="kv"><span class="k">Email</span><span class="v">finlay@fullpotential.co</span></div>
+            <div class="kv"><span class="k">Phone</span><span class="v">+66 81 234 5678</span></div>
+            <div class="kv"><span class="k">Signs in with</span><span class="v">Google</span></div>
+            <div class="kv"><span class="k">Country</span><span class="v">Thailand<span class="sep"></span>ICT, GMT+7</span></div>
+            <div class="kv"><span class="k">Devices</span><span class="v">iPhone app<span class="sep"></span>Chrome on Mac</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="lab">Using Norcoach</div>
+          <div class="card">
+            <div class="kv"><span class="k">Their Stripe</span><span class="v stripe"><i></i>Connected</span></div>
+            <div class="kv"><span class="k">Branding</span><span class="v">Logo<span class="sep"></span>Banner<span class="sep"></span>Colour</span></div>
+            <div class="kv"><span class="k">Tour</span><span class="v">Done 2/9</span></div>
+            <div class="kv"><span class="k">Example client</span><span class="v">Deleted</span></div>
+            <div class="kv"><span class="k">Last sign-in</span><span class="v">Today 09:12<span class="sep"></span>Khlong Luang</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== COACH: BILLING =============================== -->
+<section class="sec">
+  <h2>Billing: their plan as it is, Free a switch</h2>
+  <p class="why">The coach picks their own plan in their Settings, so here it is read only: its pill in its colour and its price, monthly or yearly. No <b>Make them pay</b> and no Change. <b>Uses Norcoach free</b> stays a switch, for a coach you let in for nothing. Then what Stripe has. Two cards of four rows each.</p>
+  <div class="frame" style="height:420px;grid-template-columns:minmax(0,1fr)">
+    <div class="main">
+      <div class="tabs" style="margin-top:0"><span class="cap2"><span>Account</span><span class="on">Billing</span><span>Transactions</span><span>Support <b>1</b></span></span></div>
+      <div class="kvs">
+        <div>
+          <div class="lab">Plan</div>
+          <div class="card" style="overflow:visible">
+            <div class="kv"><span class="k">Uses Norcoach free</span><span class="end"><span class="switch"></span></span></div>
+            <div class="kv"><span class="k">Plan</span><span class="v"><span class="pill growth">Growth</span><span class="sep"></span>€79 a month<span class="sep"></span>Monthly</span></div>
+            <div class="kv"><span class="k">State</span><span class="v"><span class="pill green">Active</span></span></div>
+            <div class="kv"><span class="k">Next charge</span><span class="v">€79 on 2/1</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="lab">Stripe</div>
+          <div class="card">
+            <div class="kv"><span class="k">Card</span><span class="v">Visa •••• 4242<span class="sep"></span>ends 08/28</span></div>
+            <div class="kv"><span class="k">Trial</span><span class="v">Used<span class="sep"></span>18/11 – 2/12</span></div>
+            <div class="kv"><span class="k">Customer</span><span class="v">cus_Q8x…</span><span class="end"><span class="act">Open in Stripe</span></span></div>
+            <div class="kv"><span class="k">Clients</span><span class="v">25<span class="sep"></span>limit 50 on Growth</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== COACH: TRANSACTIONS =============================== -->
+<section class="sec">
+  <h2>Transactions: every payment to Norcoach</h2>
+  <p class="why">What they paid Norcoach, from Stripe, newest first: the day, what for, how, the amount, the state, the PDF.</p>
+  <div class="frame" style="height:400px;grid-template-columns:minmax(0,1fr)">
+    <div class="main">
+      <div class="tabs" style="margin-top:0"><span class="cap2"><span>Account</span><span>Billing</span><span class="on">Transactions</span><span>Support <b>1</b></span></span></div>
+      <div class="card figs" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fig"><small>Paid in all</small><b>€237</b><span>3 payments</span></div><div class="fig"><small>This year</small><b>€237</b><span>since 18/11</span></div><div class="fig"><small>Failed</small><b>1</b><span>retried 3/12</span></div></div>
+      <div class="card" style="margin-top:16px">
+        <table>
+          <tr><th>Date</th><th>What for</th><th>How</th><th class="num">Amount</th><th>State</th><th></th></tr>
+          <tr><td>Wed, 3 Dec</td><td>Growth<span class="sep"></span>Dec</td><td>Visa •••• 4242</td><td class="num">€79.00</td><td><span class="pill green">Paid</span></td><td><span class="act">PDF</span></td></tr>
+          <tr><td>Tue, 2 Dec</td><td>Growth<span class="sep"></span>Dec</td><td>Visa •••• 4242</td><td class="num">€79.00</td><td><span class="pill rust">Failed</span></td><td><span class="act grey">Card declined</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============================== COACH: SUPPORT HISTORY =============================== -->
+<section class="sec">
+  <h2>Support: their ticket history</h2>
+  <p class="why">Every ticket and feedback they've sent, newest first: the date, the title, the kind, where, the state. A row opens its chat. <b>New ticket</b> on the head is the way to write to them first (question 2).</p>
+  <div class="frame" style="height:330px;grid-template-columns:minmax(0,1fr)">
+    <div class="main">
+      <div class="head" style="margin-bottom:12px"><span class="cap2"><span>Account</span><span>Billing</span><span>Transactions</span><span class="on">Support <b>1</b></span></span><span class="white-pill push">+ New ticket</span></div>
+      <div class="card">
+        <table>
+          <tr><th>Date</th><th>Title</th><th>Kind</th><th>Where</th><th>State</th></tr>
+          <tr><td>Thu, 4 Dec</td><td><b style="color:var(--ink);font-weight:600">New phase won't save</b></td><td><span class="cat rust">Broken</span></td><td><span class="cat">Phases</span></td><td><span class="pill ink">Active</span></td></tr>
+          <tr><td>Fri, 28 Nov</td><td><b style="color:var(--ink);font-weight:600">How do I add my logo?</b></td><td><span class="cat">Question</span></td><td><span class="cat">Payments</span></td><td><span class="pill green">Completed</span></td></tr>
+          <tr><td>Wed, 19 Nov</td><td><b style="color:var(--ink);font-weight:600">Invoice shows the wrong VAT</b></td><td><span class="cat">Question</span></td><td><span class="cat">Payments</span></td><td><span class="pill green">Completed</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <h2>Questions for you</h2>
+  <p class="why">1. <b>The plan colours</b> (Starter blue, Growth violet, Scale gold, Trial ink, Free grey): good, or other ones?<br>
+  2. <b>New ticket</b> on a coach's Support tab, to write to a coach first: keep, or leave out?<br>
+  3. <b>Where</b>: Sign in, Clients, Phases, Training, Nutrition, Check-ins, Calls, Payments, App, Other. Anything missing?</p>
+</section>
+</body>
+</html>

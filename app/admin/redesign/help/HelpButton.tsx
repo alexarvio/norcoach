@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { ChevronLeftIcon, SearchIcon } from "../../../components/icons";
-import type { SupportLine } from "../../../lib/support";
-import { loadSupportThreadAction } from "../../../lib/supportActions";
+import type { CoachSupportData } from "../../../lib/supportTickets";
+import { loadCoachSupportAction } from "../../../lib/supportActions";
 import { helpUnreadAction, loadHelpAction, markGuideWatchedAction, type HelpState } from "../../../lib/guidesActions";
 import type { GuideView } from "../../../lib/guides";
 import { clockOf, hasTimedSteps, stepAt, stepIndexAt, stepText } from "../../../lib/guideSteps";
@@ -97,7 +97,7 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
   const [mode, setMode] = useState<Mode>({ at: "list" });
   const [help, setHelp] = useState<HelpState | null>(null);
   const [q, setQ] = useState("");
-  const [thread, setThread] = useState<SupportLine[] | null>(null);
+  const [thread, setThread] = useState<CoachSupportData | null>(null);
   const tab = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -246,7 +246,7 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
     if (mode.at === "guide") leaveGuide();
     setMode({ at: "chat" });
     setThread(null);
-    loadSupportThreadAction().then(setThread, () => setThread((t) => t ?? []));
+    loadCoachSupportAction().then(setThread, () => setThread((t) => t ?? { tickets: [], lines: [] }));
   };
 
   // The list: For this screen, then the rest under their topics; a search, every match in one run.

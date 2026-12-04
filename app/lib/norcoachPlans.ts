@@ -4,7 +4,7 @@
 // client limits and lines below are PLACEHOLDERS until Alex sets the real ones; the section stays hidden until billing
 // is switched on with a price for every plan (billing.ts membershipOn), so no coach sees them before then.
 
-export type NorcoachPlanKey = "starter" | "pro" | "studio";
+export type NorcoachPlanKey = "starter" | "growth" | "scale";
 export type NorcoachInterval = "month" | "year";
 export type NorcoachPlan = {
   key: NorcoachPlanKey;
@@ -20,11 +20,12 @@ export type NorcoachPlan = {
 
 export const NORCOACH_CURRENCY = "EUR";
 
-// PLACEHOLDERS (29 Nov): set the real plans here before switching billing on.
+// PLACEHOLDERS (29 Nov): set the real plans here before switching billing on. Named Starter, Growth and Scale since
+// 4 Dec (Alex, on the staff admin: "if it's starter, if it's growth, if it's scaled, different colors"); were Pro and Studio.
 export const NORCOACH_PLANS: NorcoachPlan[] = [
   { key: "starter", name: "Starter", clients: 10, month: 29, year: 290, features: ["Everything in the app", "Your logo and colour", "Invoices and payments"] },
-  { key: "pro", name: "Pro", clients: 25, month: 59, year: 590, features: ["Everything in Starter", "Your own banner", "Priority support"] },
-  { key: "studio", name: "Studio", clients: null, month: 119, year: 1190, features: ["Everything in Pro", "More coaches in one business", "Help moving your clients over"] },
+  { key: "growth", name: "Growth", clients: 25, month: 59, year: 590, features: ["Everything in Starter", "Your own banner", "Priority support"] },
+  { key: "scale", name: "Scale", clients: null, month: 119, year: 1190, features: ["Everything in Growth", "More coaches in one business", "Help moving your clients over"] },
 ];
 
 export const norcoachPlan = (key: string | null | undefined): NorcoachPlan | null => NORCOACH_PLANS.find((p) => p.key === key) ?? null;

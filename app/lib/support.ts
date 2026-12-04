@@ -1,59 +1,22 @@
 import fs from "fs";
 import path from "path";
 import { randomBytes } from "crypto";
-import { allocId, DATA_DIR, getData, persist, type SupportMessage } from "./db";
-import { ownerEmail, type SessionUser } from "./auth";
+import { allocId, DATA_DIR, getData, persist, type SupportMessage, type SupportTicket } from "./db";
+import { type SessionUser } from "./auth";
 import { getCoachProfileView } from "./queries";
 import { dayMonth, logDate } from "./dayMonth";
-import { isReviewEmail } from "./reviewAccount";
+import { isTicketKind, isTicketWhere, TICKET_TITLE_MAX, type CoachSupportData, type SupportLine, type TicketKind, type TicketRow } from "./supportTickets";
 
-// Support (23 Oct, Alex: "where the coaches can go in and talk to someone from the company or report an issue"): one
-// thread a coach with the company, which lands with the owner. A coach writes from Settings' Support (a message, or a
-// problem with where it happened and a screenshot); the owner answers from the Support inbox on Coaches and closes a
-// problem with Done. A coach only ever sees their own thread; the owner has none of their own. The rows live in
-// `support_messages` (db.ts, kept in kv on Postgres); a screenshot under uploads/support/<coachId>/ and, with the
-// bucket on, in the bucket (putUpload), served by /api/support/<id> to that coach and the owner alone.
+// Support (23 Oct, Alex: "where the coaches can go in and talk to someone from the company or report an issue"), in
+// tickets since 4 Dec (Alex: docs/boards/staff-support-coach-mockup.html, "each request should open up a chat"). A coach
+// opens a ticket from Settings' Support or Help's Message us: what kind (Something's broken, A question, Feedback), where
+// in Norcoach, a title and the first message, a screenshot if they like; each ticket is its own chat. Staff answer on the
+// staff admin (Support for the first two kinds, Feedback for the third) and complete it, which closes its chat; the coach
+// writing again opens a new one. A coach only ever sees their own tickets. Tickets live in `support_tickets`, their lines
+// in `support_messages` (db.ts, both kept in kv on Postgres); a screenshot under uploads/support/<coachId>/ and, with the
+// bucket on, in the bucket (putUpload), served by /api/support/<id> to that coach and staff alone.
 
-/** One line of a thread, as the viewer sees it: `mine` is the viewer's own side. */
-export type SupportLine = {
-  id: number;
-  mine: boolean;
-  kind: "message" | "problem";
-  text: string;
-  where: string | null;
-  /** The screenshot, "/api/support/<id>" (add ?w=480 for the thumbnail). */
-  image: string | null;
-  /** The day's heading: Today, Yesterday, else `Tue, 21 Oct`. */
-  day: string;
-  /** 14:05 */
-  time: string;
-  /** A problem the owner closed. */
-  done: boolean;
-  /** From the other side, not yet seen by the viewer. */
-  unread: boolean;
-  /** Who on staff wrote a Norcoach line (the staff admin, 26 Nov): on the owner's side only, null for the coach. */
-  by?: string | null;
-};
-
-/** A coach's thread, a row of the owner's inbox. */
-export type SupportInboxRow = {
-  coachId: number;
-  name: string;
-  avatarPath: string | null;
-  /** The last line's words. */
-  last: string;
-  lastFrom: "coach" | "owner";
-  /** The time today, else 9/11. */
-  when: string;
-  at: string;
-  /** The coach's lines the owner hasn't seen. */
-  unread: number;
-  /** Problems not yet closed. */
-  problems: number;
-};
-
-/** What Settings' Support part needs (SupportSection): the coach's thread. The owner has none (loadSupportSection). */
-export type SupportSectionData = { thread: SupportLine[] };
+export type { CoachSupportData, SupportLine, TicketRow } from "./supportTickets";
 
 /** A screenshot's ceiling, a chat photo's (20 MB). */
 export const SUPPORT_IMAGE_BYTES = 20 * 1024 * 1024;
@@ -62,73 +25,79 @@ export const SUPPORT_IMAGE_TYPES: Record<string, string> = { "image/png": "png",
 /** A type a screenshot may be: an own key only, never one off the prototype ("__proto__", "constructor"). */
 export const isSupportImageType = (type: string) => Object.hasOwn(SUPPORT_IMAGE_TYPES, type);
 const MAX_TEXT = 4000;
-const MAX_WHERE = 200;
 
-const rows = (): SupportMessage[] => {
+const lines = (): SupportMessage[] => {
   const data = getData();
   if (!data.support_messages) data.support_messages = [];
   return data.support_messages;
 };
+const tickets = (): SupportTicket[] => {
+  const data = getData();
+  if (!data.support_tickets) data.support_tickets = [];
+  return data.support_tickets;
+};
 
-/** The owner's own account id (OWNER_EMAIL), or null when none is set. */
-function ownerId(): number | null {
-  const email = ownerEmail();
-  return email ? (getData().users.find((u) => u.role === "coach" && u.email === email)?.id ?? null) : null;
+const firstLine = (s: string) => (s.trim().split(/\r?\n/)[0] ?? "").trim();
+/** A problem's screen from before tickets, as the coach typed it ("Training", "invoices"), read as one of the wheres. */
+const WHERE_WORDS: [RegExp, string][] = [
+  [/sign|log ?in|password|account/, "signin"],
+  [/phase|plan/, "phases"],
+  [/train|workout|exercise|session|library/, "training"],
+  [/nutrition|food|meal|macro|supplement/, "nutrition"],
+  [/check|lifestyle|metric|shape/, "checkins"],
+  [/call|meeting|calendar/, "calls"],
+  [/pay|invoice|billing|stripe/, "payments"],
+  [/client|feed|home|chat/, "clients"],
+  [/app|phone|iphone|android/, "app"],
+];
+const whereFromText = (list: SupportMessage[]) => {
+  const said = list.map((m) => m.where ?? "").join(" ").toLowerCase();
+  return WHERE_WORDS.find(([re]) => re.test(said))?.[1] ?? "other";
+};
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+/**
+ * The threads from before tickets, one each (4 Dec): every coach's lines with no ticket become one ticket, titled by their
+ * first line, a problem in it making it Broken, active while a problem in it is open or a line of theirs unread, else
+ * completed. Runs before every read and write; with nothing left over it changes nothing.
+ */
+function ticketsFromThreads(): void {
+  const loose = lines().filter((m) => m.ticket_id == null);
+  if (loose.length === 0) return;
+  const byCoach = new Map<number, SupportMessage[]>();
+  for (const m of loose) byCoach.set(m.coach_id, [...(byCoach.get(m.coach_id) ?? []), m]);
+  for (const [coachId, list] of byCoach) {
+    list.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id);
+    const first = list[0];
+    const fromCoach = list.find((m) => m.from === "coach") ?? first;
+    const open = list.some((m) => (m.kind === "problem" && !m.done) || (m.from === "coach" && !m.seen_by_owner));
+    const last = list[list.length - 1];
+    const t: SupportTicket = {
+      id: allocId("support_tickets"),
+      coach_id: coachId,
+      kind: list.some((m) => m.kind === "problem") ? "broken" : "question",
+      where: whereFromText(list),
+      title: clip(firstLine(fromCoach.text) || "Support", TICKET_TITLE_MAX),
+      status: open ? "active" : "completed",
+      opened_by: first.from === "coach" ? "coach" : "staff",
+      created_at: first.created_at,
+      completed_at: open ? null : last.created_at,
+      completed_by: null,
+    };
+    tickets().push(t);
+    for (const m of list) m.ticket_id = t.id;
+  }
+  persist();
 }
 
-/** A coach account that can hold a thread: a coach, let in. The owner's too since 4 Dec (Alex: "make this in finlays
- *  account too I need to be able to see how it looks and works"): their lines land in the inbox as any coach's. */
+/** A coach account that can hold tickets: a coach, let in. The owner's too since 4 Dec (Alex: "make this in finlays
+ *  account too I need to be able to see how it looks and works"). */
 export function isSupportCoach(coachId: number): boolean {
   const u = getData().users.find((x) => x.id === coachId && x.role === "coach");
   return !!u && !u.pending;
 }
 
-/** Every coach a thread can be with (isSupportCoach), oldest account first: who the staff admin's Message all coaches
- *  writes to (26 Nov). Never the owner's account, one still waiting for a yes, or the App Store review account. */
-export function listSupportCoachIds(): number[] {
-  return getData()
-    .users.filter((u) => u.role === "coach" && !isReviewEmail(u.email) && u.id !== ownerId() && isSupportCoach(u.id))
-    .map((u) => u.id);
-}
-
 // ---- Reading -------------------------------------------------------------------------------------------------------
-
-/** A coach's thread, oldest first. */
-export function listSupportThread(coachId: number): SupportMessage[] {
-  return rows()
-    .filter((m) => m.coach_id === coachId)
-    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id);
-}
-
-/** Every coach's thread for the owner, the newest word first: coaches still on the app, the owner's own among them. */
-export function listSupportThreads(): SupportInboxRow[] {
-  const by = new Map<number, SupportMessage[]>();
-  for (const m of rows()) {
-    const list = by.get(m.coach_id) ?? [];
-    list.push(m);
-    by.set(m.coach_id, list);
-  }
-  const now = new Date();
-  const out: SupportInboxRow[] = [];
-  for (const [coachId, list] of by) {
-    if (!isSupportCoach(coachId)) continue;
-    const last = list.reduce((a, b) => (b.created_at > a.created_at || (b.created_at === a.created_at && b.id > a.id) ? b : a));
-    const profile = getCoachProfileView(coachId);
-    const at = new Date(last.created_at);
-    out.push({
-      coachId,
-      name: profile?.displayName ?? getData().users.find((u) => u.id === coachId)?.email ?? "Coach",
-      avatarPath: profile?.avatarPath ?? null,
-      last: last.text,
-      lastFrom: last.from,
-      when: at.toDateString() === now.toDateString() ? clock(at) : dayMonth(at),
-      at: last.created_at,
-      unread: list.filter((m) => m.from === "coach" && !m.seen_by_owner).length,
-      problems: list.filter((m) => m.kind === "problem" && !m.done).length,
-    });
-  }
-  return out.sort((a, b) => b.at.localeCompare(a.at));
-}
 
 const clock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
@@ -140,77 +109,189 @@ function dayHeading(d: Date, now: Date): string {
   return logDate(d);
 }
 
-/** A thread as one side sees it. */
-export function supportThreadView(coachId: number, viewer: "coach" | "owner"): SupportLine[] {
+const byTime = (a: SupportMessage, b: SupportMessage) => a.created_at.localeCompare(b.created_at) || a.id - b.id;
+
+/** A coach's every line, oldest first, whatever the ticket (the phone's "asked to delete" check reads it). */
+export function listSupportThread(coachId: number): SupportMessage[] {
+  ticketsFromThreads();
+  return lines()
+    .filter((m) => m.coach_id === coachId)
+    .sort(byTime);
+}
+
+/** A ticket by id. */
+export function getTicket(id: number): SupportTicket | null {
+  ticketsFromThreads();
+  return tickets().find((t) => t.id === id) ?? null;
+}
+
+const coachName = (coachId: number) => getCoachProfileView(coachId)?.displayName?.trim() || getData().users.find((u) => u.id === coachId)?.email || "Coach";
+
+function rowOf(t: SupportTicket, ls: SupportMessage[], viewer: "coach" | "owner", now: Date): TicketRow {
+  const last = ls[ls.length - 1];
+  const at = new Date(last?.created_at ?? t.created_at);
+  const profile = getCoachProfileView(t.coach_id);
+  return {
+    id: t.id,
+    coachId: t.coach_id,
+    coachName: coachName(t.coach_id),
+    coachPhoto: profile?.avatarPath ?? null,
+    kind: isTicketKind(t.kind) ? t.kind : "question",
+    where: t.where,
+    title: t.title,
+    status: t.status,
+    openedBy: t.opened_by,
+    createdAt: t.created_at,
+    date: logDate(new Date(t.created_at)),
+    when: at.toDateString() === now.toDateString() ? clock(at) : dayMonth(at),
+    at: last?.created_at ?? t.created_at,
+    last: last?.text ?? "",
+    lastFrom: last?.from ?? "coach",
+    unread: ls.filter((m) => m.from !== viewer && !(viewer === "owner" ? m.seen_by_owner : m.seen_by_coach)).length,
+    completedBy: t.completed_by ?? null,
+    completedAt: t.completed_at ?? null,
+  };
+}
+
+/** Tickets as rows, the newest line first. `kind`: "support" (Broken and Question) or "feedback"; `coachId` one coach's. */
+export function listTickets(viewer: "coach" | "owner", filter: { kind?: "support" | "feedback"; coachId?: number } = {}): TicketRow[] {
+  ticketsFromThreads();
+  const byTicket = new Map<number, SupportMessage[]>();
+  for (const m of lines()) if (m.ticket_id != null) byTicket.set(m.ticket_id, [...(byTicket.get(m.ticket_id) ?? []), m]);
   const now = new Date();
-  return listSupportThread(coachId).map((m) => {
-    const at = new Date(m.created_at);
-    return {
-      id: m.id,
-      mine: m.from === viewer,
-      kind: m.kind,
-      text: m.text,
-      where: m.kind === "problem" ? (m.where?.trim() || null) : null,
-      image: m.image_path ? `/api/support/${m.id}` : null,
-      day: dayHeading(at, now),
-      time: clock(at),
-      done: m.kind === "problem" && !!m.done,
-      unread: m.from !== viewer && !(viewer === "owner" ? m.seen_by_owner : m.seen_by_coach),
-      by: viewer === "owner" && m.from === "owner" ? (m.by ?? null) : null,
-    };
-  });
+  return tickets()
+    .filter((t) => (filter.coachId == null || t.coach_id === filter.coachId) && (viewer === "coach" || isSupportCoach(t.coach_id)))
+    .filter((t) => !filter.kind || (filter.kind === "feedback") === (t.kind === "feedback"))
+    .map((t) => rowOf(t, (byTicket.get(t.id) ?? []).sort(byTime), viewer, now))
+    .sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id);
 }
 
-/** The owner's lines a coach hasn't seen (the rail's count, later). */
+/** A ticket's chat as one side sees it, oldest first. */
+export function ticketLines(ticketId: number, viewer: "coach" | "owner"): SupportLine[] {
+  ticketsFromThreads();
+  const now = new Date();
+  return lines()
+    .filter((m) => m.ticket_id === ticketId)
+    .sort(byTime)
+    .map((m) => lineOf(m, viewer, now));
+}
+
+function lineOf(m: SupportMessage, viewer: "coach" | "owner", now: Date): SupportLine {
+  const at = new Date(m.created_at);
+  return {
+    id: m.id,
+    ticketId: m.ticket_id ?? 0,
+    mine: m.from === viewer,
+    text: m.text,
+    image: m.image_path ? `/api/support/${m.id}` : null,
+    day: dayHeading(at, now),
+    time: clock(at),
+    unread: m.from !== viewer && !(viewer === "owner" ? m.seen_by_owner : m.seen_by_coach),
+    by: viewer === "owner" && m.from === "owner" ? (m.by ?? null) : null,
+  };
+}
+
+/** A coach's side of Support: their tickets and every line of them. */
+export function coachSupportView(coachId: number): CoachSupportData {
+  ticketsFromThreads();
+  const now = new Date();
+  return {
+    tickets: listTickets("coach", { coachId }),
+    lines: lines()
+      .filter((m) => m.coach_id === coachId && m.ticket_id != null)
+      .sort(byTime)
+      .map((m) => lineOf(m, "coach", now)),
+  };
+}
+
+/** Settings' Support part, for the signed-in coach. */
+export function loadSupportSection(coach: SessionUser): CoachSupportData {
+  return coachSupportView(coach.id);
+}
+
+/** Norcoach's lines a coach hasn't seen, every ticket together (the rail's Support dot, Help's). */
 export function supportUnreadForCoach(coachId: number): number {
-  return rows().filter((m) => m.coach_id === coachId && m.from === "owner" && !m.seen_by_coach).length;
+  return lines().filter((m) => m.coach_id === coachId && m.from === "owner" && !m.seen_by_coach).length;
 }
 
-/** The coaches' lines the owner hasn't seen, every thread together (the rail's count, later). */
-export function supportUnreadForOwner(): number {
-  return rows().filter((m) => m.from === "coach" && !m.seen_by_owner && isSupportCoach(m.coach_id)).length;
+/** The staff rail's Support count: active tickets (not feedback) with a coach's line nobody on staff has read. */
+export function staffSupportCount(): number {
+  ticketsFromThreads();
+  const waiting = new Set(lines().filter((m) => m.from === "coach" && !m.seen_by_owner && m.ticket_id != null).map((m) => m.ticket_id));
+  return tickets().filter((t) => t.kind !== "feedback" && t.status === "active" && waiting.has(t.id) && isSupportCoach(t.coach_id)).length;
 }
 
-/** Problems the owner hasn't closed, every thread together. */
-export function supportOpenProblems(): number {
-  return rows().filter((m) => m.kind === "problem" && !m.done && isSupportCoach(m.coach_id)).length;
-}
-
-/** Settings' Support part, for the signed-in coach: their thread. Null for the owner, who answers from Coaches and
-    has no Support section. */
-export function loadSupportSection(coach: SessionUser): SupportSectionData | null {
-  return { thread: supportThreadView(coach.id, "coach") };
+/** The staff rail's Feedback count: feedback nobody on staff has seen yet. */
+export function staffFeedbackCount(): number {
+  ticketsFromThreads();
+  return tickets().filter((t) => t.kind === "feedback" && t.status === "active" && isSupportCoach(t.coach_id)).length;
 }
 
 // ---- Writing -------------------------------------------------------------------------------------------------------
 
-/** Adds a line to a coach's thread; the side that wrote it has seen it. */
-export function addSupportMessage(input: { coachId: number; from: "coach" | "owner"; kind: "message" | "problem"; text: string; where?: string | null; imagePath?: string | null; by?: string | null }): SupportMessage {
-  const problem = input.kind === "problem" && input.from === "coach";
+function addLine(t: SupportTicket, from: "coach" | "owner", text: string, opts: { imagePath?: string | null; by?: string | null } = {}): SupportMessage {
   const m: SupportMessage = {
     id: allocId("support_messages"),
-    coach_id: input.coachId,
-    from: input.from,
-    kind: problem ? "problem" : "message",
-    text: input.text.trim().slice(0, MAX_TEXT),
-    where: problem ? input.where?.trim().slice(0, MAX_WHERE) || null : null,
-    image_path: problem ? input.imagePath ?? null : null,
+    coach_id: t.coach_id,
+    ticket_id: t.id,
+    from,
+    kind: "message",
+    text: text.trim().slice(0, MAX_TEXT),
+    image_path: from === "coach" ? (opts.imagePath ?? null) : null,
     created_at: new Date().toISOString(),
-    seen_by_owner: input.from === "owner",
-    seen_by_coach: input.from === "coach",
-    done: problem ? false : undefined,
-    ...(input.from === "owner" && input.by?.trim() ? { by: input.by.trim().slice(0, 80) } : {}),
+    seen_by_owner: from === "owner",
+    seen_by_coach: from === "coach",
+    ...(from === "owner" && opts.by?.trim() ? { by: opts.by.trim().slice(0, 80) } : {}),
   };
-  rows().push(m);
+  lines().push(m);
+  return m;
+}
+
+export type OpenTicketInput = { coachId: number; from: "coach" | "owner"; kind: string; where: string; title: string; text: string; imagePath?: string | null; by?: string | null };
+
+/** Opens a ticket with its first line: a coach asking, or staff writing to a coach first. Null when it doesn't hold. */
+export function openTicket(input: OpenTicketInput): SupportTicket | null {
+  ticketsFromThreads();
+  const title = clip(input.title.trim().replace(/\s+/g, " "), TICKET_TITLE_MAX);
+  const text = input.text.trim();
+  if (!title || !text || !isTicketKind(input.kind) || !isTicketWhere(input.where) || !isSupportCoach(input.coachId)) return null;
+  const t: SupportTicket = {
+    id: allocId("support_tickets"),
+    coach_id: input.coachId,
+    kind: input.kind as TicketKind,
+    where: input.where,
+    title,
+    status: "active",
+    opened_by: input.from === "coach" ? "coach" : "staff",
+    created_at: new Date().toISOString(),
+  };
+  tickets().push(t);
+  addLine(t, input.from, text, { imagePath: input.imagePath, by: input.by });
+  persist();
+  return t;
+}
+
+/** A line into a ticket's chat; null when the ticket is closed (a completed support ticket: writing again opens a new
+ *  one) or isn't this coach's. */
+export function addTicketLine(input: { ticketId: number; from: "coach" | "owner"; text: string; coachId?: number; by?: string | null }): SupportMessage | null {
+  const t = getTicket(input.ticketId);
+  if (!t || !input.text.trim()) return null;
+  if (input.coachId != null && t.coach_id !== input.coachId) return null;
+  if (t.status !== "active" && t.kind !== "feedback") return null;
+  // Answering is reading what came before.
+  markTicketSeen(t.id, input.from, null, false);
+  const m = addLine(t, input.from, input.text, { by: input.by });
   persist();
   return m;
 }
 
-/** Marks the other side's lines in a coach's thread seen by `by`. Returns how many changed. */
-export function markSupportSeen(coachId: number, by: "coach" | "owner"): number {
+/** The other side's lines in a ticket read by `by`; staff opening a feedback marks it Seen. How many changed. */
+export function markTicketSeen(ticketId: number, by: "coach" | "owner", staffName: string | null = null, save = true): number {
+  const t = getTicket(ticketId);
+  if (!t) return 0;
   let n = 0;
-  for (const m of rows()) {
-    if (m.coach_id !== coachId || m.from === by) continue;
+  for (const m of lines()) {
+    if (m.ticket_id !== ticketId || m.from === by) continue;
     if (by === "owner" && !m.seen_by_owner) {
       m.seen_by_owner = true;
       n += 1;
@@ -219,27 +300,35 @@ export function markSupportSeen(coachId: number, by: "coach" | "owner"): number 
       n += 1;
     }
   }
-  if (n) persist();
+  if (by === "owner" && t.kind === "feedback" && t.status === "active") {
+    t.status = "completed";
+    t.completed_at = new Date().toISOString();
+    t.completed_by = staffName;
+    n += 1;
+  }
+  if (n && save) persist();
   return n;
 }
 
-/** The owner closes a problem. Returns it, or null when there is no such open problem. */
-export function markSupportProblemDone(id: number): SupportMessage | null {
-  const m = rows().find((x) => x.id === id && x.kind === "problem");
-  if (!m) return null;
-  if (!m.done) {
-    m.done = true;
-    m.done_at = new Date().toISOString();
-    // Closing it is reading it.
-    m.seen_by_owner = true;
-    persist();
-  }
-  return m;
+/** Staff complete a ticket, its title, kind and where as they set them in the pop-up. Null when there is no such ticket. */
+export function completeTicket(id: number, input: { title: string; kind: string; where: string; by: string | null }): SupportTicket | null {
+  const t = getTicket(id);
+  if (!t) return null;
+  const title = clip(input.title.trim().replace(/\s+/g, " "), TICKET_TITLE_MAX);
+  if (title) t.title = title;
+  if (isTicketKind(input.kind)) t.kind = input.kind;
+  if (isTicketWhere(input.where)) t.where = input.where;
+  t.status = "completed";
+  t.completed_at = new Date().toISOString();
+  t.completed_by = input.by;
+  for (const m of lines()) if (m.ticket_id === id && m.from === "coach") m.seen_by_owner = true;
+  persist();
+  return t;
 }
 
 /** A support line by id (the screenshot route). */
 export function getSupportMessage(id: number): SupportMessage | null {
-  return rows().find((m) => m.id === id) ?? null;
+  return lines().find((m) => m.id === id) ?? null;
 }
 
 /** Writes a screenshot to the disk, as the app's other uploads are; returns its stored path. The caller copies it to
