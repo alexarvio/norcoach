@@ -15,7 +15,6 @@ import { meetingRemindersOn } from "../../lib/meetingReminders";
 import { todoRows, type DotTab, type DotTrail, type TodoItem } from "./dots";
 import type { NeedRow } from "../../lib/feedBoard";
 import { titleParts } from "../../lib/titleParts";
-import { muscleMapFor } from "../../lib/muscleMap";
 import { getUserForClient, isOwner } from "../../lib/auth";
 import { mailConfigured } from "../../lib/mail";
 import { clerkOn } from "../../lib/clerk";
@@ -682,7 +681,6 @@ function trainingParts(coachId: number, clientId: number, params: { program?: st
       gyms,
       allGyms,
       note: noteMeta ? { seen: noteMeta.seen, text: noteMeta.text, when: dayMonth(noteMeta.updatedAt) } : null,
-      muscleMap: sub("muscleMap", () => muscleMapFor(sr, clientId, program.id)),
     };
   };
   return { program, extras, weekFor, week, draft } as const;

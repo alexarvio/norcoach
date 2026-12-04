@@ -10,7 +10,6 @@ import { addExerciseToLibraryAction, backToTargetAction, markProgramNoteSeenActi
 import type { MessageLink } from "../../../lib/messageLinks";
 import { uploadFirst } from "../../../lib/uploadFirst";
 import { newOnceKey } from "../../../lib/onceKey";
-import type { MuscleMapData } from "../../../lib/muscles";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
 import { Dialog, DialogClose, DialogContent, DialogDescription } from "../../../components/ui/dialog";
 import { Popover, PopoverAnchor, PopoverContent } from "../../../components/ui/popover";
@@ -18,7 +17,6 @@ import { ApplyIcon, ArrowDownIcon, IntoIcon, CalendarIcon, ChatIcon, NoteIcon, C
 import { PhotoIcon, VideoIcon } from "../../VideoRequestButton";
 import HelpTip from "../HelpTip";
 import ClientNote from "./ClientNote";
-import MuscleMap from "./MuscleMap";
 import ApplyChangesDialog from "./ApplyChanges";
 import { previewApplySessionAction, previewApplyWeekAction } from "./applyPreview";
 import { changedWeeks, type ApplyPreview } from "./applyShape";
@@ -144,8 +142,6 @@ export type DraftAnswered = { dayId: number; weekIdx: number; weekLabel: string;
 /** A rogue session as the coach sees it: when, how long, and what was logged. */
 export type DraftProgram = {
   id: number;
-  /** The muscle map (2 Nov, Alex; lib/muscleMap.ts): per muscle, its sets and the exercises behind them, this phase and this week's split. */
-  muscleMap?: MuscleMapData | null;
   /** The plan behind the tab (10 Oct): today, this week, every phase and programme, for the New phase dialog the Plan tab has. */
   planCtx: Pick<DraftPlan, "today" | "thisWeek" | "phases" | "programs">;
   /** Every workout ended in this programme, newest first, with its answers. */
@@ -2098,7 +2094,6 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
       </div>
 
       {/* ---- The muscle map (2 Nov, Alex): what each muscle got this phase and in this week's split, a row that opens. */}
-      {program.muscleMap && <MuscleMap data={program.muscleMap} />}
 
       {/* ---- The week's sessions. */}
       <div className="trn-weekhead">
