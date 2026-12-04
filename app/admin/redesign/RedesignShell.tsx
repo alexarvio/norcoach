@@ -31,6 +31,7 @@ import { SHOW_TAB_EVENT } from "./followLink";
 import { visitClient, type VisitRoute } from "./visit";
 import { forgetPrefetches } from "./RedesignRail";
 import { clientScreenOf, clientTab } from "./paths";
+import { OPEN_SUPPORT_EVENT } from "./supportOpen";
 
 // The redesign drafts on one page: Training, Nutrition and Measurements all
 // loaded, one shown at a time, beside the rail (drawn by the layout since
@@ -272,6 +273,16 @@ export default function RedesignShell({ clientId, clientName, firstName, units, 
       requestAnimationFrame(() => requestAnimationFrame(() => setChat(next)));
     }
   }, []);
+  // Support asked for (Help's Message us; supportOpen.ts): the panel open on its list, which shows Support (4 Dec).
+  useEffect(() => {
+    const onSupport = () => {
+      openChat();
+      picking.current = null;
+      setView("list");
+    };
+    window.addEventListener(OPEN_SUPPORT_EVENT, onSupport);
+    return () => window.removeEventListener(OPEN_SUPPORT_EVENT, onSupport);
+  }, [openChat]);
   // Kept for the next screen as it changes (4 Nov), once the saved one has been read, so arriving never wipes it.
   useEffect(() => {
     if (!keptRead.current) return;

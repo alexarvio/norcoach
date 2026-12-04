@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SETTINGS, resolveSetting, sectionOf } from "../settingsNav";
+import { openSupport } from "../supportOpen";
 import { logoutAction } from "../../../lib/auth-actions";
 import { SaveHost, SectionSaveStatus, useUnsaved } from "./SaveHost";
 import { onGoToSetting, sayOpen } from "./settingsScroll";
@@ -99,11 +100,13 @@ function Sections({ sections }: { sections: SettingsSection[] }) {
 
   useEffect(() => {
     const fromHash = () => window.location.hash.slice(1);
+    // Support lives in the chat panel since 4 Dec: an old #support link opens it there.
+    const go = (k: string) => (k === "support" ? openSupport() : pick.current(k));
     const asked = fromHash();
-    if (asked) pick.current(asked);
+    if (asked) go(asked);
     const onHash = () => {
       const k = fromHash();
-      if (k) pick.current(k);
+      if (k) go(k);
     };
     window.addEventListener("hashchange", onHash);
     const off = onGoToSetting((k) => pick.current(k));

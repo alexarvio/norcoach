@@ -40,6 +40,18 @@ export function ticketAbout(kind: string, where: string): string {
   return kind === "broken" ? `Something's broken with ${w}` : kind === "feedback" ? `Feedback on ${w}` : `Question about ${w}`;
 }
 
+/** A ticket's one category, as the coach picks it since 4 Dec (Alex: docs/boards/support-in-chats-mockup.html, A
+ *  revised, "feedback should be a category on its own"): where in Norcoach, or Feedback, which is the feedback kind (its
+ *  where Other); any other category is a question about that place. No Something's broken or A question to pick. */
+export const TICKET_CATEGORIES = [...TICKET_WHERE.filter((w) => w.key !== "other"), { key: "feedback", word: "Feedback" }, { key: "other", word: "Other" }] as const;
+export type TicketCategory = (typeof TICKET_CATEGORIES)[number]["key"];
+
+/** A category as the ticket's kind and where. */
+export const categoryParts = (c: TicketCategory): { kind: TicketKind; where: TicketWhere } => (c === "feedback" ? { kind: "feedback", where: "other" } : { kind: "question", where: c });
+
+/** A ticket's category in words: `Feedback`, else its where (`Payments`, `Sign in`). */
+export const ticketCategory = (t: { kind: string; where: string }) => (t.kind === "feedback" ? "Feedback" : whereWord(t.where));
+
 /** A title's longest. */
 export const TICKET_TITLE_MAX = 80;
 

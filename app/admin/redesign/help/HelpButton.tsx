@@ -2,15 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { ChevronLeftIcon, SearchIcon } from "../../../components/icons";
-import type { CoachSupportData } from "../../../lib/supportTickets";
-import { loadCoachSupportAction } from "../../../lib/supportActions";
 import { helpUnreadAction, loadHelpAction, markGuideWatchedAction, type HelpState } from "../../../lib/guidesActions";
 import type { GuideView } from "../../../lib/guides";
 import { clockOf, hasTimedSteps, stepAt, stepIndexAt, stepText } from "../../../lib/guideSteps";
 import { CLIENT_TAB_SLUG } from "../paths";
 import type { RailData } from "../loaders";
 import { SepJoin } from "../Sep";
-import { CoachSupport } from "../settings/SupportSection";
+import { openSupport } from "../supportOpen";
 import { GuidePlayer, GuideThumb, minutes } from "./guideMedia";
 import { ExpandIcon, GuideStage, stageable, timeFact, type StageControl, type StageInfo, type StagePlace } from "./GuideStage";
 import { useSidePanel } from "./sidePanels";
@@ -29,13 +27,13 @@ import "./help.css";
 // (one panel on the right at a time, sidePanels.ts) shut it. In it the search over the guides, the guides for the screen
 // on show first (For this screen), then every other guide under its topic; a guide opens on its video, then its steps,
 // the step the video is on in ink (a timed step tapped plays from it); Message us at the foot turns the panel into the
-// coach's thread with the team (Settings' Support, CoachSupport), the owner's own too since 4 Dec, its unread lines a dot. A
+// coach's tickets with the team (in the chat panel since 4 Dec, CoachSupport), the owner's own too, its unread lines a dot. A
 // guide playing never stops for the panel (GuideStage): on another view it is a line at the top, shut it is the
 // small player in a corner. Prefix hlp-.
 
 const POLL_MS = 60_000;
 
-type Mode = { at: "list" } | { at: "guide"; id: number } | { at: "chat" };
+type Mode = { at: "list" } | { at: "guide"; id: number };
 
 /** The screen a guide is tagged with, as the address names it ("training", "shape-update", "feed"). A client's chat
  *  address opens the chat over their Home (RedesignShell's pageTab), so the screen under it is Home. */
@@ -89,7 +87,7 @@ function GuideRow({ g, watched, onOpen }: { g: GuideView; watched: boolean; onOp
   );
 }
 
-export default function HelpButton({ view, rail, reread }: { /** The screen on show (paths.ts viewOfPath). */ view: string | null; /** The rail's newest read: who is signed in and their unread lines. */ rail: RailData | null; /** Reads the rail again (its Support dot, once the lines are read). */ reread: () => void }) {
+export default function HelpButton({ view, rail }: { /** The screen on show (paths.ts viewOfPath). */ view: string | null; /** The rail's newest read: who is signed in and their unread lines. */ rail: RailData | null; /** Reads the rail again (its Support dot, once the lines are read). */ reread: () => void }) {
   const screen = screenOf(view);
   // Mounted on first use, then kept, so it slides both ways (as the chat's panel).
   const [mounted, setMounted] = useState(false);
@@ -97,7 +95,6 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
   const [mode, setMode] = useState<Mode>({ at: "list" });
   const [help, setHelp] = useState<HelpState | null>(null);
   const [q, setQ] = useState("");
-  const [thread, setThread] = useState<CoachSupportData | null>(null);
   const tab = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -241,13 +238,9 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
     if (mode.at === "guide") leaveGuide();
     setMode({ at: "list" });
   };
-  // The thread read afresh each time, never the one from an earlier open (CoachSupport takes its lines as it mounts).
-  const messageUs = () => {
-    if (mode.at === "guide") leaveGuide();
-    setMode({ at: "chat" });
-    setThread(null);
-    loadCoachSupportAction().then(setThread, () => setThread((t) => t ?? { tickets: [], lines: [] }));
-  };
+  // Support lives in the chat panel since 4 Dec (Alex: docs/boards/support-in-chats-mockup.html): Message us opens it
+  // there, on Support, and help makes way as the chat opens (sidePanels.ts).
+  const messageUs = () => openSupport();
 
   // The list: For this screen, then the rest under their topics; a search, every match in one run.
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -293,7 +286,7 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
 
   // The guide on show: from the list, else the one playing (opened from the small player before the list is read).
   const guide = mode.at === "guide" ? (guides.find((g) => g.id === mode.id) ?? (live?.id === mode.id ? live : null)) : null;
-  const title = mode.at === "guide" ? (guide?.title ?? "Help") : mode.at === "chat" ? "Message us" : "Help";
+  const title = mode.at === "guide" ? (guide?.title ?? "Help") : "Help";
 
   // Where the player is: over the guide's own video slot, a line at the top of any other view, or the small player.
   const inLiveGuide = open && live != null && mode.at === "guide" && mode.id === live.id;
@@ -308,7 +301,7 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
   };
   const stop = () => takeLive(null);
 
-  const back = mode.at === "list" ? null : mode.at === "chat" ? "Help" : "Guides";
+  const back = mode.at === "list" ? null : "Guides";
 
   return (
     <>
@@ -441,22 +434,7 @@ export default function HelpButton({ view, rail, reread }: { /** The screen on s
             </>
           )}
 
-          {mode.at === "chat" && (
-            <div className="hlp-chat">
-              {thread && (
-                <CoachSupport
-                  initial={thread}
-                  look="panel"
-                  onSeen={() => {
-                    setUnread(0);
-                    reread();
-                  }}
-                />
-              )}
-            </div>
-          )}
-
-          {mode.at !== "chat" && help && (
+          {help && (
             <div className="hlp-foot">
               <button type="button" className="hlp-go" onClick={messageUs} aria-label={unread > 0 ? "Message us, a reply from Norcoach" : undefined}>
                 Message us
