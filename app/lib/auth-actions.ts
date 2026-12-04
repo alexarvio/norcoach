@@ -29,7 +29,6 @@ import { createPasswordlessUser, setUserEmail } from "./auth";
 import { cookies } from "next/headers";
 import { clerkIdentity, clerkOn } from "./clerk";
 import { acceptWaitingCoach, declineWaitingCoach, letCoachInOrWait } from "./coachSignUp";
-import { hostOf, isStaffHost } from "./staffHost";
 
 // Server actions for logging in and out, and for the coach handing a client
 // their credentials. Kept separate from actions.ts so the auth surface is
@@ -61,8 +60,6 @@ export async function loginAction(formData: FormData) {
   await startSession(user.id);
 
   if (user.must_change_password) redirect("/login/change-password");
-  // On the staff admin's host (26 Nov) its own home; requireStaff decides who may stay.
-  if (isStaffHost(hostOf(await headers()))) redirect("/");
   redirect(user.role === "coach" ? "/clients" : "/client");
 }
 

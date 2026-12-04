@@ -5,7 +5,7 @@ import Link from "next/link";
 import { dayMonth } from "../../lib/dayMonth";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import "./onboarding-tour.css";
-import { AccountIcon, BusinessIcon, CalendarIcon, FeedIcon, GearIcon, PhasesIcon, PlusIcon, SearchIcon } from "../../components/icons";
+import { BusinessIcon, CalendarIcon, FeedIcon, GearIcon, PhasesIcon, PlusIcon, SearchIcon } from "../../components/icons";
 import { TRAINING_ICON } from "../../lib/eventTypes";
 import { logoutAction } from "../../lib/auth-actions";
 import NewClientDialog from "../NewClientDialog";
@@ -27,7 +27,7 @@ import { PrefetchKind } from "next/dist/client/components/router-reducer/router-
 // brings the list back. Only the client list scrolls.
 
 const VIEWS = [
-  // Every day first, the two counts side by side, then what is opened now and then, Coaches (the owner's) and Settings
+  // Every day first, the two counts side by side, then what is opened now and then, and Settings
   // last, all evenly spaced (22 Nov, Alex: "feed, phases, calendar, library, business settings"; "take the space out").
   { key: "feed", label: "Feed", Icon: FeedIcon },
   { key: "phases", label: "Phases", Icon: PhasesIcon },
@@ -48,7 +48,6 @@ function LibraryIcon() {
 }
 // Views already redrawn here open in the redesign; the rest where they always were.
 const REDRAWN: Partial<Record<string, string>> = { feed: "/feed", calendar: "/calendar", phases: "/phases", business: "/business", library: "/library" };
-const COACHES = "/coaches";
 const SETTINGS_HREF = "/settings";
 
 // A view as near instant as Next allows (22 Nov, Alex: "I go to feed, I go to phases, and then maybe I go to settings, it
@@ -66,7 +65,7 @@ const SETTINGS_HREF = "/settings";
 // past the rows never prefetches them: the client's page writes nothing for being drawn (the visit is written once
 // it is on screen, visitClient from RedesignShell), so a hover is no visit.
 // Every view row warm (26 Nov, Alex: "I just clicked on my profile picture, and it took 0.7 seconds… it needs to be
-// instant"; the Feed, Phases, Calendar, Library, Business, Coaches and Settings). Measured: each view's server render is
+// instant"; the Feed, Phases, Calendar, Library, Business and Settings). Measured: each view's server render is
 // 2–15 ms (Settings too, now that Clerk's part comes after it: it was 230), but every request from the coach's side of the world crosses to the
 // server in Europe and back, about 0.3 s before the first byte, so a click that asks the server can never be instant.
 // So the rail draws every view ahead in full once the page it is on has landed and the coach is calm (router.prefetch,
@@ -280,7 +279,7 @@ export default function RedesignRail({ rail, clientId, settings = false, onArriv
   // The page on screen as keyOf names it: the view, and the client on a client's screens.
   const landedKey = keyOf(`${path}?${search.toString()}`);
   // Every view row warm, the likeliest first: the Feed, Settings (the coach's face opens it), then the rail's order.
-  useWarmViews(["/feed", SETTINGS_HREF, "/phases", "/calendar", "/library", "/business", ...(rail.isOwner ? [COACHES] : [])], landedKey);
+  useWarmViews(["/feed", SETTINGS_HREF, "/phases", "/calendar", "/library", "/business"], landedKey);
   // Landed on a view shown from a prefetch older than FRESH_MS (ViewLink): read it again in the background, once nothing holds the page, and never across a deploy (a read from a newer build
   // loads the whole page again; RefreshOnReturn).
   useEffect(() => {
@@ -551,15 +550,6 @@ export default function RedesignRail({ rail, clientId, settings = false, onArriv
             </ViewLink>
           );
         })}
-        {/* Owner only, as before; the coaches page in the redesign (22 Oct). */}
-        {rail.isOwner && (
-          <ViewLink href={COACHES} className={`rr-navrow${viewOn(COACHES, !!path?.startsWith(COACHES)) ? " active" : ""}`} aria-current={path?.startsWith(COACHES) ? "page" : undefined} onClick={goView(COACHES, !!path?.startsWith(COACHES))}>
-            <AccountIcon />
-            <span>Coaches</span>
-            {/* A coach's support line the owner hasn't read: a rust dot (the inbox is on Coaches). */}
-            {rail.supportUnread > 0 && <i className="rd-due" role="img" aria-label="Unread support" title="Unread support" />}
-          </ViewLink>
-        )}
         {/* Settings, the last view (22 Nov, Alex): the gear, the white pill while on it; its sections are on its page. */}
         <ViewLink href={SETTINGS_HREF} className={`rr-navrow${viewOn(SETTINGS_HREF, onSettings) ? " active" : ""}`} aria-current={onSettings ? "page" : undefined} onClick={goView(SETTINGS_HREF, onSettings)}>
           <GearIcon />

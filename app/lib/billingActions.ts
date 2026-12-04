@@ -1,12 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireCoachAccount, requireOwner } from "./auth";
+import { requireCoachAccount } from "./auth";
 import { applySubscription, billingOn, canSubscribe, getBilling, keepCheckout, markTrialUsed, membershipOn, priceFor, TRIAL_DAYS, type BillingInterval } from "./billing";
 import { billingPortal, customerSubscriptions, expireCheckout, subscriptionCheckout, switchSubscriptionPrice } from "./stripe";
 import { membershipPreview, norcoachPlan, norcoachPrice, type NorcoachInterval } from "./norcoachPlans";
 import { appUrl } from "./passwordReset";
-import { setCoachPays } from "./coachAdminCore";
 
 // What coaches pay Norcoach (28 Oct, Alex; lib/billing.ts). These open when nothing else does (requireCoachAccount):
 // a coach who has to subscribe, or whose plan lapsed, can always reach Stripe.
@@ -99,13 +98,3 @@ export async function openBillingPortalAction(): Promise<{ url?: string; error?:
   }
 }
 
-/** The owner on Coaches: this coach pays Norcoach from now on, or uses it free. Free ends a live subscription on
- *  Stripe too, so nothing is charged for a plan that says Free. */
-export async function setCoachPaysAction(coachId: number, pays: boolean): Promise<{ ok: boolean; error?: string }> {
-  await requireOwner();
-  // Shared with the staff admin's coach page (lib/coachAdminCore.ts).
-  const done = await setCoachPays(Number(coachId), pays);
-  if (!done.ok) return done;
-  revalidatePath("/admin/redesign/coaches");
-  return { ok: true };
-}

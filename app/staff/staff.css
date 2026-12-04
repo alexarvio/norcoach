@@ -193,6 +193,23 @@ textarea.stf-line { height: auto; min-height: 34px; padding: 7px 0; resize: none
 .stf-out-card { display: grid; justify-items: center; gap: 6px; text-align: center; }
 .stf-out-card h1 { margin: 0; font-size: 20px; font-weight: 600; }
 .stf-out-card p { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--stf-muted); }
+/* The sign-in and Not on Norcoach staff (3 Dec, Alex: B of docs/boards/staff-signin-mockup.html): the paper with the
+   star huge and faint off the top right, as every admin screen; NORCOACH, STAFF in small caps, the one white Google pill
+   with the hairline (no shadow), the Workspace domain grey under it. */
+.stf-signin { position: relative; overflow: hidden; }
+.stf-signin::before { content: ""; position: absolute; right: -120px; top: -80px; width: min(760px, 90vw); aspect-ratio: 1; background: var(--stf-ink); opacity: 0.045; pointer-events: none; -webkit-mask: url("/brand/mark.svg") center / contain no-repeat; mask: url("/brand/mark.svg") center / contain no-repeat; }
+.stf-signin .stf-out-card { position: relative; gap: 10px; }
+.stf-signin .stf-signin-word { font-size: 26px; line-height: 1; color: var(--stf-ink); }
+.stf-signin-tag { margin: 0 0 18px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--stf-sec); }
+.stf-signin h1 { margin-bottom: 2px; }
+.stf-signin .stf-out-card p { margin: 0; font-size: 12.5px; }
+.stf-signin .stf-out-card .stf-error { color: var(--stf-rust); font-size: 13px; }
+.stf-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 44px; padding: 0 22px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--stf-btn); font-size: 14px; font-weight: 600; color: var(--stf-ink); text-decoration: none; }
+.stf-google svg { translate: 0 -0.5px; }
+.stf-google:hover { box-shadow: inset 0 0 0 1px var(--stf-ink); }
+.stf-google:focus-visible { outline: 2px solid var(--stf-ink); outline-offset: 2px; }
+.stf-google.off { opacity: 0.45; cursor: default; }
+.stf-google.off:hover { box-shadow: inset 0 0 0 1px var(--stf-btn); }
 
 /* ---- Narrow pages --------------------------------------------------------------------------------------------- */
 @media (max-width: 860px) {

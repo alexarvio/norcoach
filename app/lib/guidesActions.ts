@@ -89,7 +89,6 @@ export async function saveGuideAction(id: number | null, fields: GuideFields): P
   const saved = saveGuide(id == null ? null : Number(id), clean);
   if (!saved) return { ok: false, error: "That guide is gone." };
   await dropUnused(saved.dropped);
-  revalidatePath("/coaches");
   revalidatePath("/staff/guides");
   return { ok: true, guides: listGuidesForOwner(), id: saved.guide.id };
 }
@@ -100,7 +99,6 @@ export async function deleteGuideAction(id: number): Promise<GuideView[] | null>
   const gone = deleteGuide(Number(id));
   if (!gone) return null;
   await dropUnused(gone.dropped);
-  revalidatePath("/coaches");
   revalidatePath("/staff/guides");
   return listGuidesForOwner();
 }

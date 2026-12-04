@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { oldAdminAddress } from "./app/admin/redesign/paths";
-import { hostOf, isStaffHost } from "./app/lib/staffHost";
+import { STAFF_COOKIE, STAFF_COOKIE_DEV, hostOf, isStaffHost } from "./app/lib/staffHost";
 
 // Next 16 renamed `middleware.ts` to `proxy.ts` — same mechanism, new name.
 //
@@ -97,12 +97,22 @@ function toSite(request: NextRequest, event: NextFetchEvent): NextResponse | Pro
 }
 
 // The staff admin (26 Nov, Alex: admin.norcoachapp.com; app/lib/staffHost.ts): on its host every page is one of
-// app/staff's, rewritten under /staff (`/` the Coaches list, `/coaches/NC-…` a coach), while the sign-in, Clerk's way in,
-// the API, the uploads and Next's own files pass through as they are. Clerk's middleware still runs on all of it, so
-// auth() works in the staff pages, and a signed-out visitor goes to /login; with Clerk off, the session cookie as
-// below. Anywhere else /staff answers 404. The real check is requireStaff (app/lib/staff.ts) in every page and action.
-const STAFF_PASS = ["/login", "/auth", "/api", "/uploads", "/sso-callback", "/_next"];
-const staffPasses = (pathname: string) => STAFF_PASS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || /\.[a-z0-9]{2,5}$/i.test(pathname);
+// app/staff's, rewritten under /staff (`/` the Coaches list, `/coaches/NC-…` a coach), the API, the uploads and Next's
+// own files passing through as they are. Its sign-in is its own (3 Dec, Alex: Sign in with Google, app/lib/staffSession.ts):
+// /login and /auth/google are app/staff's too, open to anyone; every other page wants the staff cookie, else /login.
+// Clerk's middleware still runs on the host so a shared part calling auth() never throws, but it signs nobody in here.
+// Anywhere else /staff answers 404. The real check is requireStaff (app/lib/staff.ts) in every page and action.
+const STAFF_PASS = ["/api", "/uploads", "/_next"];
+const STAFF_OPEN = ["/login", "/auth/google"];
+const under = (pathname: string, list: string[]) => list.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+const staffPasses = (pathname: string) => under(pathname, STAFF_PASS) || /\.[a-z0-9]{2,5}$/i.test(pathname);
+const staffSignedIn = (request: NextRequest) => request.cookies.has(STAFF_COOKIE) || request.cookies.has(STAFF_COOKIE_DEV);
+function staffGate(request: NextRequest): NextResponse | undefined {
+  const { pathname } = request.nextUrl;
+  if (staffPasses(pathname)) return undefined;
+  if (!under(pathname, STAFF_OPEN) && !staffSignedIn(request)) return staffToLogin(request);
+  return staffRewrite(request);
+}
 function staffRewrite(request: NextRequest): NextResponse {
   const url = request.nextUrl.clone();
   url.pathname = `/staff${url.pathname === "/" ? "" : url.pathname}`;
@@ -117,12 +127,7 @@ function staffToLogin(request: NextRequest): NextResponse {
 }
 // Clerk's middleware for the staff host: it hands back our rewrite, which Clerk decorates with its own headers so auth()
 // works on the rewritten page (a rewrite returned from outside it would lose them).
-const withClerkStaff = !clerkOn ? null : clerkMiddleware(async (auth, request) => {
-  if (staffPasses(request.nextUrl.pathname)) return;
-  const { userId } = await auth();
-  if (!userId) return staffToLogin(request);
-  return staffRewrite(request);
-}, { signInUrl: "/login", signUpUrl: "/signup" });
+const withClerkStaff = !clerkOn ? null : clerkMiddleware(async (_auth, request) => staffGate(request), { signInUrl: "/login", signUpUrl: "/signup" });
 function toStaff(request: NextRequest, event: NextFetchEvent): NextResponse | Promise<Response | void> | null {
   const { pathname } = request.nextUrl;
   if (!isStaffHost(hostOf(request.headers))) {
@@ -130,9 +135,7 @@ function toStaff(request: NextRequest, event: NextFetchEvent): NextResponse | Pr
     return null;
   }
   if (withClerkStaff) return withClerkStaff(request, event) as Promise<Response | void>;
-  if (staffPasses(pathname)) return NextResponse.next();
-  if (!request.cookies.has("ironline_session")) return staffToLogin(request);
-  return staffRewrite(request);
+  return staffGate(request) ?? NextResponse.next();
 }
 
 export function proxy(request: NextRequest, event: NextFetchEvent) {

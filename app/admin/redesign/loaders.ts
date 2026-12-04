@@ -131,7 +131,7 @@ import { clientPlanId, clientPlanNext, clientPlanSeries, listCoachPlans } from "
 import { billingCardFor, invoiceComposeFor, invoiceRowsFor, type BillingCard, type InvoiceCompose, type InvoiceRow } from "../../lib/invoiceBilling";
 import { coachIdOfClient } from "../../lib/tenancy";
 import { getCoachFocus } from "../../lib/focus";
-import { supportUnreadForCoach, supportUnreadForOwner } from "../../lib/support";
+import { supportUnreadForCoach } from "../../lib/support";
 import { exerciseTrends, personalBests } from "../../lib/homeBoardData";
 import { applyReader, applyReads } from "./training/applyPreviewData";
 import { changedWeeks } from "./training/applyShape";
@@ -1062,7 +1062,7 @@ export function loadRail(coach: { id: number; email: string; role: "coach" | "cl
   return sub("coach", () => {
     const profile = getCoachProfile(coach.id);
     const owner = isOwner(coach);
-    return { clients, coach: { name: profile?.display_name?.trim() || nameFromEmail(coach.email), photoPath: profile?.avatar_path ?? null, units: getData().users.find((u) => u.id === coach.id)?.coach_settings?.units === "lbs" ? "lbs" : "kg", business: getCoachSettings(coach.id).business?.business_name?.trim() ?? "", ...railBanner(coach.id) }, isOwner: owner, inviteReady: mailConfigured(), clerk: clerkOn(), supportUnread: owner ? supportUnreadForOwner() : supportUnreadForCoach(coach.id), billing: billingAccess(coach.id, owner), billingOn: billingOn(), ...joinsOf(coach.id) };
+    return { clients, coach: { name: profile?.display_name?.trim() || nameFromEmail(coach.email), photoPath: profile?.avatar_path ?? null, units: getData().users.find((u) => u.id === coach.id)?.coach_settings?.units === "lbs" ? "lbs" : "kg", business: getCoachSettings(coach.id).business?.business_name?.trim() ?? "", ...railBanner(coach.id) }, isOwner: owner, inviteReady: mailConfigured(), clerk: clerkOn(), supportUnread: owner ? 0 : supportUnreadForCoach(coach.id), billing: billingAccess(coach.id, owner), billingOn: billingOn(), ...joinsOf(coach.id) };
   });
 }
 

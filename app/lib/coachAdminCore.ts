@@ -5,8 +5,8 @@ import { eraseClient } from "./erase";
 import { getBilling, requireBilling } from "./billing";
 import { cancelSubscription } from "./stripe";
 
-// What the owner does to a coach account, once (26 Nov, Alex; the staff spec): the coach admin's owner Coaches screen
-// (setCoachPaysAction, removeCoachAction) and the staff admin's coach page (app/staff/coachActions.ts) both call these,
+// What the owner does to a coach account, once (26 Nov, Alex; the staff spec): the old admin's owner Coaches
+// (removeCoachAction) and the staff admin's coach page (app/staff/coachActions.ts) both call these,
 // each checking who may first. Nothing here checks who is asking.
 
 /** This coach pays Norcoach from now on, or uses it free. Free ends a live subscription on Stripe too, so nothing is

@@ -16,7 +16,6 @@ const coachRow = (id: number) => getData().users.find((u) => u.id === id && u.ro
 
 function refresh() {
   revalidatePath("/staff", "layout");
-  revalidatePath("/admin/redesign/coaches");
 }
 
 /** Change a coach's billing: they pay Norcoach from now on, or use it free (ending a live subscription on Stripe). */
