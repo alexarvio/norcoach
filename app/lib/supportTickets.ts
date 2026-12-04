@@ -49,7 +49,12 @@ export type TicketCategory = (typeof TICKET_CATEGORIES)[number]["key"];
 /** A category as the ticket's kind and where. */
 export const categoryParts = (c: TicketCategory): { kind: TicketKind; where: TicketWhere } => (c === "feedback" ? { kind: "feedback", where: "other" } : { kind: "question", where: c });
 
-/** A ticket's category in words: `Feedback`, else its where (`Payments`, `Sign in`). */
+/** A ticket's category, to pick it again (the staff's Complete): Feedback, else its where. */
+export const categoryOf = (t: { kind: string; where: string }): TicketCategory =>
+  t.kind === "feedback" ? "feedback" : TICKET_CATEGORIES.some((c) => c.key === t.where) ? (t.where as TicketCategory) : "other";
+
+/** A ticket's category in words, the one thing said of it beside its title (4 Dec, Alex: "drop the whole question or
+ *  whatever only show the cateogry"): `Feedback`, else its where (`Payments`, `Sign in`). */
 export const ticketCategory = (t: { kind: string; where: string }) => (t.kind === "feedback" ? "Feedback" : whereWord(t.where));
 
 /** A title's longest. */

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "../../../components/ui/dialog";
-import { categoryParts, ticketAbout, ticketCategory, ticketOpen, TICKET_CATEGORIES, TICKET_TITLE_MAX, type CoachSupportData, type SupportLine, type TicketCategory, type TicketRow } from "../../../lib/supportTickets";
+import { categoryParts, ticketCategory, ticketOpen, TICKET_CATEGORIES, TICKET_TITLE_MAX, type CoachSupportData, type SupportLine, type TicketCategory, type TicketRow } from "../../../lib/supportTickets";
 import { loadCoachSupportAction, markTicketSeenAction, openTicketAction, replyTicketAction } from "../../../lib/supportActions";
 import { newOnceKey } from "../../../lib/onceKey";
 import { dayMonth } from "../../../lib/dayMonth";
@@ -108,11 +108,11 @@ export function SupportThread({ lines, pending = [] }: { lines: SupportLine[]; p
   );
 }
 
-/** A ticket's kind and where, as its rows say them: `Broken | Phases`, Broken in rust. */
+/** A ticket's category alone, as its rows say it (4 Dec, Alex): `Payments`, `Feedback`. */
 export function TicketTags({ kind, where }: { kind: string; where: string }) {
   return (
     <span className="sup-tags">
-      <span className={kind === "broken" ? "sup-kind broken" : "sup-kind"}>{ticketAbout(kind, where)}</span>
+      <span className="sup-kind">{ticketCategory({ kind, where })}</span>
     </span>
   );
 }
