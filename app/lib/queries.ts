@@ -481,13 +481,17 @@ export function listExercises(coachId: number): Exercise[] {
 
 // Muscle-group catalog for the exercise picker — coaches browse by group
 // first, then pick (or add) an exercise, instead of scanning one long list.
-// Six broad groups, the way a coach thinks about a session, rather than one
-// per muscle. Shoulders sit under Arms. "Other" is a catch-all for anything
-// tagged outside these and is only shown when it has something in it.
+// Broad groups, the way a coach thinks about a session, rather than one
+// per muscle. Shoulders are a group of their own since 4 Dec (Alex: "do we have
+// shoulders as a muscle group to add an exercise to"; they sat under Arms until
+// then, and db.ts prepareStore moved each library's shoulder movements over once).
+// "Other" is a catch-all for anything tagged outside these and is only shown
+// when it has something in it.
 export const MUSCLE_GROUPS = [
   { slug: "back", label: "Back" },
   { slug: "chest", label: "Chest" },
   { slug: "legs", label: "Legs" },
+  { slug: "shoulders", label: "Shoulders" },
   { slug: "arms", label: "Arms" },
   { slug: "abs", label: "Abs" },
   { slug: "cardio", label: "Cardio" },
@@ -514,8 +518,10 @@ const TAG_TO_GROUP: Record<string, string> = {
   biceps: "arms",
   triceps: "arms",
   forearms: "arms",
-  shoulders: "arms",
-  delts: "arms",
+  shoulders: "shoulders",
+  delts: "shoulders",
+  "front delts": "shoulders",
+  "side delts": "shoulders",
   abs: "abs",
   core: "abs",
   obliques: "abs",

@@ -5,6 +5,10 @@
 
 export type GroupColour = { color: string; rgb: string };
 
+/** A shoulder movement by its name: what moved from Arms to Shoulders when Shoulders became a group of its own (4 Dec,
+ *  db.ts prepareStore), and what Home's Muscle balance counts as Shoulders when it is still filed under Arms. */
+export const SHOULDER_NAME = /shoulder|overhead press|military press|arnold|lateral raise|side raise|front raise|delt|upright row|ohp/i;
+
 const COLOURS: Record<string, GroupColour> = {
   back: { color: "#2f5d8f", rgb: "47,93,143" },
   chest: { color: "#b8471f", rgb: "184,71,31" },

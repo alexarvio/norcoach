@@ -10,6 +10,7 @@ import { NOTES_PG } from "./notes/mode";
 import { FOOD_PG } from "./food/mode";
 import { CHECKINS_PG } from "./checkins/mode";
 import { SETS_PG } from "./sets/mode";
+import { SHOULDER_NAME } from "./muscleGroups";
 
 // Pure-JS JSON file store — no native module, no compiler, works identically
 // on any machine. Swap this file for a real database later without touching
@@ -1673,6 +1674,9 @@ export type Data = {
   // one-time move never runs again and never deletes an empty session a
   // coach has just added.
   sessions_migrated?: string;
+  // When Shoulders became a built-in library group and each coach's shoulder movements moved to it from Arms (4 Dec,
+  // prepareStore below), so the one-time move never runs again and an exercise filed back under Arms stays there.
+  shoulders_group_at?: string;
   // When every client from before the locked app was marked opened (19 Nov, app/lib/appLock.ts), so the one-time sweep
   // never runs again and never opens a client let in after it.
   app_lock_swept?: string;
@@ -1873,6 +1877,30 @@ export function prepareStore(parsed: Partial<Data>): { data: Data; changed: bool
       }
     }
     if (respelled) changed = true;
+    // Shoulders became a built-in library group (4 Dec, Alex: "do we have shoulders as a muscle group to add an
+    // exercise to"). Once: the shoulder movements every library kept under Arms, there being nowhere else for them, go
+    // to it, and a group a coach made themselves and named Shoulders becomes the built-in one, its exercises with it,
+    // so no library shows two. Marked on the store: an exercise a coach files back under Arms afterwards stays there.
+    if (!data.shoulders_group_at) {
+      const ownShoulders = new Set<string>();
+      for (const u of data.users) {
+        const groups = u.library_groups ?? [];
+        const mine = groups.filter((g) => g.slug.startsWith("g-") && /^shoulders?$/i.test(g.label.trim()));
+        if (!mine.length) continue;
+        for (const g of mine) ownShoulders.add(`${u.id}:${g.slug}`);
+        u.library_groups = groups.filter((g) => !mine.includes(g));
+      }
+      for (const e of data.exercises) {
+        const tags = (e.muscle_tags ?? "").split(",");
+        const first = (tags[0] ?? "").trim().toLowerCase();
+        if ((first === "arms" && SHOULDER_NAME.test(e.name ?? "")) || ownShoulders.has(`${e.coach_id}:${first}`)) {
+          tags[0] = "shoulders";
+          e.muscle_tags = tags.join(",");
+        }
+      }
+      data.shoulders_group_at = new Date().toISOString();
+      changed = true;
+    }
     // Twin set logs (same assignment, same set number) from double taps:
     // keep the most recent row for each set, drop the rest.
     // With SETS_STORE=pg the sets are in Postgres: the pg boot's twin pass keeps the same row (sets/boot.ts, newerSetTwin).

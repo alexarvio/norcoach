@@ -4,6 +4,7 @@
 
 import type { ConsistencyDay, HomeBoard, MuscleGroup, MuscleWindow, PerGroup, StrengthWindow } from "./homeBoard";
 import { getData, persist, type Data, type PhaseTrack } from "./db";
+import { SHOULDER_NAME } from "./muscleGroups";
 import type { ChatThread } from "./chat/rows";
 import type { FoodRows } from "./food/rows";
 import type { CheckInRows } from "./checkins/rows";
@@ -82,9 +83,9 @@ const TAG_GROUP: Record<string, MuscleGroup> = {
   core: "Core",
   obliques: "Core",
 };
-// The library files shoulder work under Arms (queries.ts MUSCLE_GROUPS: "Shoulders sit under Arms"), so an exercise
-// tagged plain "arms" whose name is a shoulder movement counts as Shoulders; otherwise that axis would always be empty.
-const SHOULDER_NAME = /shoulder|overhead press|military press|arnold|lateral raise|side raise|front raise|delt|upright row|\bohp\b/i;
+// The library filed shoulder work under Arms until Shoulders became a group of its own (4 Dec, queries.ts
+// MUSCLE_GROUPS), so an exercise tagged plain "arms" whose name is a shoulder movement counts as Shoulders
+// (SHOULDER_NAME, muscleGroups.ts): one a coach files under Arms still does.
 
 // ---- Dates ----------------------------------------------------------------------
 

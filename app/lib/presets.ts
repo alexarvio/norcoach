@@ -68,13 +68,15 @@ export const EXERCISE_PRESETS: Record<string, string[]> = {
     "Overhead Tricep Extension",
     "Skull Crusher",
     "Close-Grip Bench Press",
+    "Wrist Curl",
+  ],
+  shoulders: [
     "Overhead Press",
     "Seated Dumbbell Shoulder Press",
     "Side Raise Machine",
     "Dumbbell Lateral Raise",
     "Cable Lateral Raise",
     "Front Raise",
-    "Wrist Curl",
   ],
   abs: [
     "Plank",
