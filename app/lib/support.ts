@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { randomBytes } from "crypto";
 import { allocId, DATA_DIR, getData, persist, type SupportMessage } from "./db";
-import { isOwner, ownerEmail, type SessionUser } from "./auth";
+import { ownerEmail, type SessionUser } from "./auth";
 import { getCoachProfileView } from "./queries";
 import { dayMonth, logDate } from "./dayMonth";
 import { isReviewEmail } from "./reviewAccount";
@@ -76,17 +76,18 @@ function ownerId(): number | null {
   return email ? (getData().users.find((u) => u.role === "coach" && u.email === email)?.id ?? null) : null;
 }
 
-/** A coach account that can hold a thread: a coach, let in, not the owner. */
+/** A coach account that can hold a thread: a coach, let in. The owner's too since 4 Dec (Alex: "make this in finlays
+ *  account too I need to be able to see how it looks and works"): their lines land in the inbox as any coach's. */
 export function isSupportCoach(coachId: number): boolean {
   const u = getData().users.find((x) => x.id === coachId && x.role === "coach");
-  return !!u && !u.pending && u.id !== ownerId();
+  return !!u && !u.pending;
 }
 
 /** Every coach a thread can be with (isSupportCoach), oldest account first: who the staff admin's Message all coaches
  *  writes to (26 Nov). Never the owner's account, one still waiting for a yes, or the App Store review account. */
 export function listSupportCoachIds(): number[] {
   return getData()
-    .users.filter((u) => u.role === "coach" && !isReviewEmail(u.email) && isSupportCoach(u.id))
+    .users.filter((u) => u.role === "coach" && !isReviewEmail(u.email) && u.id !== ownerId() && isSupportCoach(u.id))
     .map((u) => u.id);
 }
 
@@ -99,7 +100,7 @@ export function listSupportThread(coachId: number): SupportMessage[] {
     .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id);
 }
 
-/** Every coach's thread for the owner, the newest word first: coaches still on the app, never the owner's own. */
+/** Every coach's thread for the owner, the newest word first: coaches still on the app, the owner's own among them. */
 export function listSupportThreads(): SupportInboxRow[] {
   const by = new Map<number, SupportMessage[]>();
   for (const m of rows()) {
@@ -178,7 +179,6 @@ export function supportOpenProblems(): number {
 /** Settings' Support part, for the signed-in coach: their thread. Null for the owner, who answers from Coaches and
     has no Support section. */
 export function loadSupportSection(coach: SessionUser): SupportSectionData | null {
-  if (isOwner(coach)) return null;
   return { thread: supportThreadView(coach.id, "coach") };
 }
 

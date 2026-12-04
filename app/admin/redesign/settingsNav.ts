@@ -26,7 +26,7 @@ export const SETTINGS = [
   { key: "preferences", label: "Preferences", href: `${SETTINGS_PATH}#preferences`, Icon: GearIcon },
   // The export, then the privacy policy and what happens to the clients' data (23 Nov, Alex).
   { key: "privacy", label: "Data & privacy", href: `${SETTINGS_PATH}#privacy`, Icon: ShieldIcon },
-  // A coach's line to the company (lib/support.ts): coaches only.
+  // A coach's line to the company (lib/support.ts): every coach, the owner too since 4 Dec.
   { key: "support", label: "Support", href: `${SETTINGS_PATH}#support`, Icon: ChatIcon },
 ] as const;
 export type SettingsKey = (typeof SETTINGS)[number]["key"];
@@ -41,9 +41,6 @@ export const SETTINGS_ALIASES = {
 export type SettingsAlias = keyof typeof SETTINGS_ALIASES;
 /** Anything the address may say after its #: a section's key, or one of the old ones that lands inside a section. */
 export type SettingsAddress = SettingsKey | SettingsAlias;
-
-/** The rows an account sees: the owner answers Support from Coaches, so has no Support row (nor section). */
-export const settingsFor = (owner: boolean) => SETTINGS.filter((s) => !(owner && s.key === "support"));
 
 export const isSettingsKey = (k: string): k is SettingsKey => SETTINGS.some((s) => s.key === k);
 export const isSettingsAddress = (k: string): k is SettingsAddress => isSettingsKey(k) || Object.prototype.hasOwnProperty.call(SETTINGS_ALIASES, k);
