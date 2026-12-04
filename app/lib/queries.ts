@@ -10854,19 +10854,6 @@ export function getClientExerciseNotes(clientId: number, gymId: number | null = 
   return out;
 }
 
-/** exercise_id -> the client's most recent note on it, at whichever gym: the
- *  fallback where the gym being trained at has none of its own, so a note
- *  written at one gym is still there at another. */
-export function getLatestClientExerciseNotes(clientId: number): Map<number, string> {
-  const latest = new Map<number, { text: string; at: string }>();
-  for (const n of getData().client_exercise_notes ?? []) {
-    if (n.client_id !== clientId) continue;
-    const had = latest.get(n.exercise_id);
-    if (!had || (n.updated_at ?? "") > had.at) latest.set(n.exercise_id, { text: n.text, at: n.updated_at ?? "" });
-  }
-  return new Map([...latest].map(([id, v]) => [id, v.text]));
-}
-
 export function setClientExerciseNote(clientId: number, exerciseId: number, text: string, gymId: number | null = null) {
   const data = getData();
   if (!data.client_exercise_notes) data.client_exercise_notes = [];
@@ -11511,18 +11498,24 @@ export async function pickGymForDay(programDayId: number, gymId: number): Promis
  * week's warm-up starts from. Only where the same lift was done (28 Oct, Alex: a 10 kg warm-up came back on a 130 kg
  * press): a session where it was swapped holds the substitute's warm-up, and another variation is another lift.
  */
-export function getLastWarmupSets(assignmentId: number): { weight_kg: number | null; reps: number | null }[] {
+export function getLastWarmupSets(assignmentId: number, here?: { sr: SetRows; gymId: number | null }): { weight_kg: number | null; reps: number | null }[] {
   const data = getData();
   const wa = data.workout_assignments.find((x) => x.id === assignmentId);
   const day = wa && data.program_days.find((pd) => pd.id === wa.program_day_id);
   if (!wa || !day || wa.exercise_id === 0 || isRogue(day)) return [];
+  // Each gym its own (4 Dec, as last time's sets): a warm-up done at another gym is another machine's. A session's
+  // gym is where its sets of the lift were logged, else the gym picked for it, else home.
+  const home = homeGymId(day.client_id);
+  const gymOf = new Map<number, number | null>();
+  if (here?.gymId != null) for (const h of exerciseHistoryFor(here.sr, assignmentId)) gymOf.set(h.day.id, h.logs[0]?.gym_id ?? home);
+  const elsewhere = (pd: ProgramDay) => here?.gymId != null && (gymOf.get(pd.id) ?? pd.gym_id ?? home) !== here.gymId;
   const days = new Map(data.program_days.filter((pd) => pd.client_id === day.client_id).map((pd) => [pd.id, pd]));
   const at = planAt;
   let best: { when: number; sets: { weight_kg: number | null; reps: number | null }[] } | null = null;
   for (const other of data.workout_assignments) {
     if (other.exercise_id !== wa.exercise_id || !other.warmup_sets?.length || other.swap || (other.variation_id ?? null) !== (wa.variation_id ?? null)) continue;
     const pd = days.get(other.program_day_id);
-    if (!pd || at(pd) >= at(day)) continue;
+    if (!pd || at(pd) >= at(day) || elsewhere(pd)) continue;
     if (!best || at(pd) > best.when) best = { when: at(pd), sets: other.warmup_sets };
   }
   return best?.sets ?? [];
@@ -12351,8 +12344,8 @@ const setView = (l: SetLog): LastSet => ({ setNumber: l.set_number, weight: l.we
 // A session continued (2 Dec, Alex) stays on the day it was trained, not the day it was ended again.
 const dayDate = (pd: ProgramDay, logs: SetLog[]) => ((pd.session_ended_at ? sessionDayStamp(pd) : null) ?? logs[0]?.logged_at ?? "").slice(0, 10);
 
-/** The sets from the last time the client did this exercise: the same gym
-    when there is a session there, else the most recent anywhere. */
+/** The sets from the last time the client did this exercise at this gym; with the lift never done there, none (4 Dec,
+    below). A client with no gyms: the most recent. */
 export function getLastSets(sr: SetRows, assignmentId: number, gymId: number | null): { date: string; sets: LastSet[] } | null {
   return lastSetsPicker(sr, assignmentId)(gymId);
 }
@@ -12378,13 +12371,14 @@ function lastSetsPicker(sr: SetRows, assignmentId: number): (gymId: number | nul
   // compares with last Thursday, not with Monday's.
   const earlier = own?.copy_of != null ? [] : history.filter((h) => own == null || h.day.week_number < own.week_number);
   return (gymId) => {
-    // The gym you are at first (9 Nov, Alex: 110 from Muscle Factory opened at Trainmore under its own 100; a machine is
-    // another machine), and only with the lift never done there, another gym's. Within either: the same session in an
+    // The gym you are at, alone (9 Nov, Alex: 110 from Muscle Factory opened at Trainmore under its own 100; a machine is
+    // another machine). With the lift never done there, no last time: until 4 Dec another gym's stood in, and Finlay,
+    // changing gyms, got that gym's weights on the same exercise (Alex: "should not be the case"). Within the gym: the same session in an
     // earlier week (an exercise in two sessions a week, one heavy and one light, otherwise compared each with the other),
     // then any earlier week, then the latest anywhere, this week's included, so the second time in a week starts from the
     // first (11 Oct). A set with no gym on it is the home gym's.
     const atGym = (h: (typeof history)[number]) => gymId != null && (h.logs[0]?.gym_id ?? home) === gymId;
-    const pick = sameSlot.find(atGym) || earlier.find(atGym) || history.find(atGym) || sameSlot[0] || earlier[0] || history[0];
+    const pick = sameSlot.find(atGym) || earlier.find(atGym) || history.find(atGym) || (gymId == null ? sameSlot[0] || earlier[0] || history[0] : undefined);
     return pick ? { date: dayDate(pick.day, pick.logs), sets: pick.logs.map(setView) } : null;
   };
 }

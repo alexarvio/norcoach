@@ -24,6 +24,7 @@ import {
   loggedCount,
 
 
+  noteHere,
   shownName,
   tidyDecimal,
 
@@ -221,7 +222,7 @@ export default function WorkoutScreen({
     setRequest({ kind, page, n: Date.now() });
   };
   const openMessages = useOpenMessages();
-  const currentNote = currentEx ? ((gymId != null ? currentEx.gymNotes?.[gymId] : "") || currentEx.myNote).trim() : "";
+  const currentNote = currentEx ? noteHere(currentEx, gymId).trim() : "";
   const gym = day.gyms.find((g) => g.id === gymId) ?? null;
   const gymName = gym?.name ?? null;
   // Every save here is kept on the phone until the server has it (7 Nov, Alex: offline saving; workoutOutbox.ts).

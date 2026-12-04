@@ -48,7 +48,6 @@ import {
   getLastSets,
   getLastSetsByGym,
   getExerciseUnit,
-  getLatestClientExerciseNotes,
   getExerciseHistory,
   liveSessionFor,
   listExercises,
@@ -795,8 +794,6 @@ function TrainingTab({
           // "My notes" are private to the client: a coach previewing the app
           // gets empty ones.
           const myNotes = showMyNotes ? getClientExerciseNotes(CLIENT_ID) : new Map<number, string>();
-          // Where the home gym has no note, the latest one from any gym.
-          const latestNotes = showMyNotes ? getLatestClientExerciseNotes(CLIENT_ID) : new Map<number, string>();
           // Gyms: each exercise carries its target and note at every gym, so
           // switching gym in the session changes them without a round trip.
           const gyms = listClientGyms(CLIENT_ID);
@@ -910,9 +907,10 @@ function TrainingTab({
                   // library's own video is the fallback.
                   // Swapped (17 Oct): the substitute's own demo from the library, or none; the original's would show the wrong exercise.
                   videoUrl: rogue ? null : a.swap ? (a.swap.library_exercise_id != null ? library.get(a.swap.library_exercise_id)?.video_url ?? null : null) : a.demo_hidden ? null : a.exercise_video_url ?? a.demo_url ?? null,
-                  myNote: myNotes.get(a.exercise_id) || latestNotes.get(a.exercise_id) || "",
+                  // A gym's note is its own (4 Dec, Alex): never the latest from another gym.
+                  myNote: myNotes.get(a.exercise_id) ?? "",
                   warmups: (a.warmup_sets ?? []).map((w) => ({ weight: w.weight_kg, reps: w.reps })),
-                  lastWarmups: getLastWarmupSets(a.id).map((w) => ({ weight: w.weight_kg, reps: w.reps })),
+                  lastWarmups: getLastWarmupSets(a.id, { sr, gymId }).map((w) => ({ weight: w.weight_kg, reps: w.reps })),
                   pbSets: bests.get(a.id)?.sets ?? [],
                   // The sheet's alone, never on a rogue session; the pager gets none, so nothing more is worked out.
                   pbBar: workoutSheet && !rogue ? pbBarOf(a.id) : undefined,
