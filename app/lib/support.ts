@@ -214,17 +214,12 @@ export function supportUnreadForCoach(coachId: number): number {
   return lines().filter((m) => m.coach_id === coachId && m.from === "owner" && !m.seen_by_coach).length;
 }
 
-/** The staff rail's Support count: active tickets (not feedback) with a coach's line nobody on staff has read. */
+/** The staff rail's Support count: active tickets, feedback among them since 4 Dec (Alex: "feedback can go away… since
+ *  we have it as a support category"), with a coach's line nobody on staff has read. */
 export function staffSupportCount(): number {
   ticketsFromThreads();
   const waiting = new Set(lines().filter((m) => m.from === "coach" && !m.seen_by_owner && m.ticket_id != null).map((m) => m.ticket_id));
-  return tickets().filter((t) => t.kind !== "feedback" && t.status === "active" && waiting.has(t.id) && isSupportCoach(t.coach_id)).length;
-}
-
-/** The staff rail's Feedback count: feedback nobody on staff has seen yet. */
-export function staffFeedbackCount(): number {
-  ticketsFromThreads();
-  return tickets().filter((t) => t.kind === "feedback" && t.status === "active" && isSupportCoach(t.coach_id)).length;
+  return tickets().filter((t) => t.status === "active" && waiting.has(t.id) && isSupportCoach(t.coach_id)).length;
 }
 
 // ---- Writing -------------------------------------------------------------------------------------------------------
@@ -277,7 +272,8 @@ export function addTicketLine(input: { ticketId: number; from: "coach" | "owner"
   const t = getTicket(input.ticketId);
   if (!t || !input.text.trim()) return null;
   if (input.coachId != null && t.coach_id !== input.coachId) return null;
-  if (t.status !== "active" && t.kind !== "feedback") return null;
+  // Feedback is a category like any other since 4 Dec: completed, a ticket takes no more lines, feedback too.
+  if (t.status !== "active") return null;
   // Answering is reading what came before.
   markTicketSeen(t.id, input.from, null, false);
   const m = addLine(t, input.from, input.text, { by: input.by });
@@ -285,7 +281,7 @@ export function addTicketLine(input: { ticketId: number; from: "coach" | "owner"
   return m;
 }
 
-/** The other side's lines in a ticket read by `by`; staff opening a feedback marks it Seen. How many changed. */
+/** The other side's lines in a ticket read by `by`. How many changed. */
 export function markTicketSeen(ticketId: number, by: "coach" | "owner", staffName: string | null = null, save = true): number {
   const t = getTicket(ticketId);
   if (!t) return 0;
@@ -300,12 +296,9 @@ export function markTicketSeen(ticketId: number, by: "coach" | "owner", staffNam
       n += 1;
     }
   }
-  if (by === "owner" && t.kind === "feedback" && t.status === "active") {
-    t.status = "completed";
-    t.completed_at = new Date().toISOString();
-    t.completed_by = staffName;
-    n += 1;
-  }
+  // Opening feedback no longer completes it (4 Dec, Alex: feedback is a Support category): it stays active until staff
+  // complete it, as every ticket. `staffName` is kept for the callers.
+  void staffName;
   if (n && save) persist();
   return n;
 }

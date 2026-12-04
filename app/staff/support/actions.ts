@@ -21,11 +21,11 @@ const idOf = (v: unknown) => {
 };
 const rowOf = (id: number, coachId: number) => listTickets("owner", { coachId }).find((t) => t.id === id) ?? null;
 
-/** Support's tickets (Broken and Question) or Feedback's, newest line first. */
+/** Support's tickets, every category (Feedback among them since 4 Dec), newest line first. */
 export async function loadStaffTicketsAction(kind: "support" | "feedback"): Promise<{ rows: TicketRow[]; error?: undefined } | Fail> {
   const who = await staffForAction("support");
   if (!who.staff) return { error: who.error };
-  return { rows: listTickets("owner", { kind: kind === "feedback" ? "feedback" : "support" }) };
+  return { rows: listTickets("owner", kind === "feedback" ? { kind: "feedback" } : {}) };
 }
 
 /** One ticket's chat as Norcoach reads it. */

@@ -3,6 +3,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { newOnceKey } from "../../lib/onceKey";
+import DoneCheck from "../../components/DoneCheck";
+import { ChatIcon } from "../../components/icons";
 import { dayMonth } from "../../lib/dayMonth";
 import { categoryOf, categoryParts, TICKET_WHERE, ticketOpen, whereWord, type SupportLine, type TicketCategory, type TicketRow } from "../../lib/supportTickets";
 import { TicketTags } from "../../admin/redesign/settings/SupportSection";
@@ -13,14 +15,14 @@ import "../../admin/redesign/measurements/measurements.css";
 import "../../admin/redesign/settings/support.css";
 import "./support.css";
 
-// The staff admin's Support and Feedback (4 Dec, Alex: A of docs/boards/staff-support-coach-mockup.html, "yes a is
-// good"): the tickets on the left, the open one as a chat beside them. Support holds what is broken and the questions,
-// Active | Completed; Feedback what coaches send as feedback, New | Seen, filtered by where on its head. A row: the
-// coach's face, the title, its kind and where (Broken in rust) and the coach grey, when, the unread count. The chat: the
-// face, the title, its facts; the coach's lines white with the hairline on the left, Norcoach's on the right on the
-// neutral tint, who wrote them under them; the reply line and the ink Send. On an active support ticket `Complete`, the
-// white pill, asks for its title, kind and where once more (the coach's, to fix if they picked wrong) and completes it;
-// opening a feedback marks it Seen. Read again every 20 seconds while the tab is visible.
+// The staff admin's Support (4 Dec, Alex: A of docs/boards/staff-support-coach-mockup.html, "yes a is good"): every
+// ticket, Feedback one category among the rest since 4 Dec (Alex: "feedback can go away right, since we have it as a
+// support category"), the tickets on the left, the open one as a chat beside them, Active | Completed. A row: the
+// coach's face, the title, its category alone and the coach grey, when, the unread count. The chat: the face, the title,
+// its facts; the coach's lines white with the hairline on the left, Norcoach's on the right on the neutral tint, who
+// wrote them under them; the reply line and the ink Send. On an active ticket `Complete`, the white pill, asks for its
+// title and category once more (the coach's, to fix if they picked wrong) and completes it. Read again every 20 seconds
+// while the tab is visible. (The `feedback` mode was the Feedback view's, gone on 4 Dec; /feedback goes on to Support.)
 
 const POLL_MS = 20_000;
 
@@ -120,7 +122,7 @@ export function TicketsBoard({ mode, initial, openId }: { mode: "support" | "fee
       <div className="stf-tix-split">
         <div className="stf-card stf-tix-list">
           {shown.length === 0 ? (
-            <div className="stf-empty">None</div>
+            <TixEmpty mode={mode} state={state} where={where === "all" ? null : whereWord(where)} />
           ) : (
             shown.map((r) => (
               <button key={r.id} type="button" className={`stf-tk${selected?.id === r.id ? " on" : ""}`} onClick={() => setPicked(r.id)}>
@@ -128,7 +130,7 @@ export function TicketsBoard({ mode, initial, openId }: { mode: "support" | "fee
                 <span className="stf-tk-main">
                   <b>{r.title}</b>
                   <small>
-                    {mode === "feedback" ? <span className="sup-kind">{whereWord(r.where)}</span> : <TicketTags kind={r.kind} where={r.where} />}
+                    <TicketTags kind={r.kind} where={r.where} />
                     <span className="sup-tagsep" aria-hidden="true" />
                     <span className="stf-tk-who">{r.coachName}</span>
                   </small>
@@ -153,9 +155,56 @@ export function TicketsBoard({ mode, initial, openId }: { mode: "support" | "fee
                 router.refresh();
               }}
             />
-          ) : null}
+          ) : (
+            <ChatEmpty mode={mode} none={shown.length === 0} />
+          )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The list with nothing in it (4 Dec, Alex: "something a bit more elaborate… that it shows that it is not lazy"): in the
+ *  middle of the card, nothing waiting the done check in green over `All caught up`, an empty history the chat mark in a
+ *  grey ring; under it one grey fact. */
+function TixEmpty({ mode, state, where }: { mode: "support" | "feedback"; state: "active" | "completed"; where: string | null }) {
+  const waiting = state === "active";
+  const title = waiting ? "All caught up" : mode === "feedback" ? "Nothing seen yet" : "Nothing completed yet";
+  const fact = waiting
+    ? mode === "feedback"
+      ? where
+        ? `No new feedback on ${where}`
+        : "No new feedback from coaches"
+      : "No open tickets from coaches"
+    : mode === "feedback"
+      ? "Feedback you have read lands here"
+      : "Tickets you complete land here";
+  return (
+    <div className="stf-tix-empty">
+      {waiting ? (
+        <DoneCheck size={36} />
+      ) : (
+        <span className="stf-tix-emptyring" aria-hidden="true">
+          <ChatIcon />
+        </span>
+      )}
+      <b>{title}</b>
+      <span>{fact}</span>
+    </div>
+  );
+}
+
+/** The chat side with no ticket open (4 Dec, Alex: "build the empty state for the chat also"): the Norcoach star big and
+ *  faint in its middle, as behind every chat, the chat mark in a grey ring over what will be here and one grey fact. */
+function ChatEmpty({ mode, none }: { mode: "support" | "feedback"; none: boolean }) {
+  const what = mode === "feedback" ? "feedback" : "ticket";
+  return (
+    <div className="stf-chat-empty">
+      <span className="stf-tix-emptyring" aria-hidden="true">
+        <ChatIcon />
+      </span>
+      <b>{none ? `No ${what} open` : `Pick a ${what}`}</b>
+      <span>{none ? (mode === "feedback" ? "When a coach sends feedback, it opens here" : "When a coach opens a ticket, its chat opens here") : `Its chat opens here`}</span>
     </div>
   );
 }
@@ -207,13 +256,13 @@ function TicketChat({ row, kept, onLines, onRow }: { row: TicketRow; /** Its cha
     };
   }, [load]);
 
-  // Read once on screen: the coach's lines, and a feedback becomes Seen.
-  const needsSeen = row.unread > 0 || (row.kind === "feedback" && row.status === "active");
+  // Read once on screen: the coach's lines (feedback too; it stays active until completed, as every ticket since 4 Dec).
+  const needsSeen = row.unread > 0;
   useEffect(() => {
     if (!needsSeen) return;
     void markStaffTicketSeenAction(row.id).then(
       (r) => {
-        if (!r.error) report.current({ ...row, unread: 0, status: row.kind === "feedback" ? "completed" : row.status });
+        if (!r.error) report.current({ ...row, unread: 0 });
       },
       () => {}
     );
@@ -275,14 +324,14 @@ function TicketChat({ row, kept, onLines, onRow }: { row: TicketRow; /** Its cha
         <div className="stf-tix-title">
           <b>{row.title}</b>
           <small>
-            {row.kind === "feedback" ? <span className="sup-kind">{whereWord(row.where)}</span> : <TicketTags kind={row.kind} where={row.where} />}
+            <TicketTags kind={row.kind} where={row.where} />
             <span className="sup-tagsep" aria-hidden="true" />
             <span>{row.coachName}</span>
             <span className="sup-tagsep" aria-hidden="true" />
             <span>{row.openedBy === "staff" ? `Started by Norcoach ${dayMonth(row.createdAt)}` : `Opened ${row.date}`}</span>
           </small>
         </div>
-        {row.kind !== "feedback" && row.status === "active" && (
+        {row.status === "active" && (
           <button type="button" className="stf-pill small stf-tix-complete" onClick={() => setCompleting(true)}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 12.5l4 4 8-9" />

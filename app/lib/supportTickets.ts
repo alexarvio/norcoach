@@ -108,5 +108,5 @@ export type TicketRow = {
 /** The coach's side of Support: their tickets, newest first, and every line of them. */
 export type CoachSupportData = { tickets: TicketRow[]; lines: SupportLine[] };
 
-/** A support ticket's chat can still be written in: an active one, or feedback, seen or not. */
-export const ticketOpen = (t: Pick<TicketRow, "status" | "kind">) => t.status === "active" || t.kind === "feedback";
+/** A support ticket's chat can still be written in: an active one (feedback too, a category like any since 4 Dec). */
+export const ticketOpen = (t: Pick<TicketRow, "status" | "kind">) => t.status === "active";

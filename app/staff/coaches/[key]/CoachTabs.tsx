@@ -42,10 +42,9 @@ export function CoachTabs({ tabs }: { tabs: CoachTab[] }) {
 }
 
 /** Where a ticket's chat is: Feedback's screen or Support's. */
-const hrefOf = (r: Pick<TicketRow, "id" | "kind">) => `${r.kind === "feedback" ? "/feedback" : "/support"}?ticket=${r.id}`;
+const hrefOf = (r: Pick<TicketRow, "id" | "kind">) => `/support?ticket=${r.id}`;
 
 function stateOf(r: TicketRow): { word: string; tone: string } {
-  if (r.kind === "feedback") return r.status === "active" ? { word: "New", tone: "ink" } : { word: "Seen", tone: "grey" };
   return r.status === "active" ? { word: "Active", tone: "ink" } : { word: "Completed", tone: "" };
 }
 

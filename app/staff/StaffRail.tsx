@@ -37,11 +37,6 @@ const ICONS: Record<StaffViewKey, ReactNode> = {
       <path d="M10.5 9v4.5l3.8-2.25z" />
     </svg>
   ),
-  feedback: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 4.2l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2-3.8-3.7 5.2-.8z" />
-    </svg>
-  ),
   staff: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 3.5l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9v-5z" />
@@ -52,7 +47,7 @@ const ICONS: Record<StaffViewKey, ReactNode> = {
 export function StaffRail({ name, email, role, views, counts }: { name: string | null; email: string; role: StaffRole; views: StaffView[]; counts: StaffRailCounts }) {
   const on = viewOfPath(usePathname() ?? "/");
   const shown = name?.trim() || email;
-  const count = (key: StaffViewKey) => (key === "signups" ? counts.signups : key === "support" ? counts.support : key === "feedback" ? counts.feedback : 0);
+  const count = (key: StaffViewKey) => (key === "signups" ? counts.signups : key === "support" ? counts.support : 0);
   return (
     <aside className="stf-rail">
       <div className="stf-rail-top">
