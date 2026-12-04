@@ -1,4 +1,4 @@
-import { AccountIcon, BookmarkIcon, BuildingIcon, ChatIcon, GearIcon, LockIcon, PaletteIcon, ReceiptIcon, ShieldIcon } from "../../components/icons";
+import { AccountIcon, BookmarkIcon, BuildingIcon, GearIcon, LockIcon, PaletteIcon, ReceiptIcon, ShieldIcon } from "../../components/icons";
 
 // Settings is one page, its sections listed on the left and the one picked on the right (27 Oct, Alex: mockup B); these
 // are its sections in the page's order, each section's key its id and the address's #key. A plain module, so the page
@@ -26,8 +26,6 @@ export const SETTINGS = [
   { key: "preferences", label: "Preferences", href: `${SETTINGS_PATH}#preferences`, Icon: GearIcon },
   // The export, then the privacy policy and what happens to the clients' data (23 Nov, Alex).
   { key: "privacy", label: "Data & privacy", href: `${SETTINGS_PATH}#privacy`, Icon: ShieldIcon },
-  // A coach's line to the company (lib/support.ts): every coach, the owner too since 4 Dec.
-  { key: "support", label: "Support", href: `${SETTINGS_PATH}#support`, Icon: ChatIcon },
 ] as const;
 export type SettingsKey = (typeof SETTINGS)[number]["key"];
 

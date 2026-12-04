@@ -1,25 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "../../../components/ui/dialog";
-import { ticketAbout, ticketOpen, TICKET_KINDS, TICKET_WHERE, type CoachSupportData, type SupportLine, type TicketKind, type TicketRow, type TicketWhere } from "../../../lib/supportTickets";
+import { categoryParts, ticketAbout, ticketCategory, ticketOpen, TICKET_CATEGORIES, TICKET_TITLE_MAX, type CoachSupportData, type SupportLine, type TicketCategory, type TicketRow } from "../../../lib/supportTickets";
 import { loadCoachSupportAction, markTicketSeenAction, openTicketAction, replyTicketAction } from "../../../lib/supportActions";
 import { newOnceKey } from "../../../lib/onceKey";
 import { dayMonth } from "../../../lib/dayMonth";
-import { Part } from "./Rows";
-import { KindIcon } from "./KindIcon";
+import { ArrowRightIcon, ChevronLeftIcon, PlusIcon } from "../../../components/icons";
+import { Bars } from "../../../client/Bars";
+import { OPEN_SUPPORT_EVENT } from "../supportOpen";
 import "./support.css";
+import "./support-dock.css";
 
-// Settings' Support (23 Oct, Alex: "where the coaches can go in and talk to someone from the company or report an
-// issue"), in tickets since 4 Dec (Alex: docs/boards/staff-support-coach-mockup.html, "Yes, build it"): the coach's
-// tickets, each its own chat with Norcoach. `New ticket` asks what kind (Something's broken, A question, Feedback, three
-// tiles), where in Norcoach (one chip), a title, the message and a screenshot if they like (a pasted picture too). Their
-// tickets as rows, newest first: the title, its kind and where grey, the state pill (Active ink, Completed green) or the
-// unread count. A ticket opens on its chat: theirs on the right on the neutral tint, Norcoach's white with a hairline on
-// the left, the reply line and Send while it is active; completed, one grey line saying so and New ticket. With no
-// tickets yet the form alone. The same in Help's Message us (`look="panel"`). Read again every 20 s while on screen;
-// Norcoach's lines are read once their ticket is open on screen. Prefix sup- (support.css).
+// A coach's Support (23 Oct, Alex: "where the coaches can go in and talk to someone from the company or report an
+// issue"), in tickets since 4 Dec, each its own chat with Norcoach. Since 4 Dec too (Alex: "move the whole suport
+// thing" into the chat panel; docs/boards/support-in-chats-mockup.html, A revised) it lives in the chat panel behind
+// its Clients | Support capsule (ChatList), no longer in Settings. The thread and the ticket's tags are shared with the
+// staff admin's Support (app/staff). Prefixes sup- (support.css) and sdk- (support-dock.css).
 
 const POLL_MS = 20_000;
 
@@ -120,25 +117,33 @@ export function TicketTags({ kind, where }: { kind: string; where: string }) {
   );
 }
 
-/** The Support section's body (SettingsBoard draws the section and its title). */
-export default function SupportSection(data: CoachSupportData) {
-  return <CoachSupport initial={data} />;
-}
-
 // As lib/support.ts's SUPPORT_IMAGE_TYPES: no HEIC, which most browsers can't draw (an iPhone hands over a JPEG).
 const SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const SCREENSHOT_MAX = 20 * 1024 * 1024;
 
 type View = { at: "list" } | { at: "new" } | { at: "ticket"; id: number };
 
-/** The coach's tickets. `look`: "settings", Settings' part round it; "panel", the help panel's Message us
- *  (help/HelpButton.tsx). `onSeen` in place of drawing the page again once Norcoach's lines are read. */
-export function CoachSupport({ initial, look = "settings", onSeen }: { initial: CoachSupportData; look?: "settings" | "panel"; onSeen?: () => void }) {
-  const panel = look === "panel";
-  const router = useRouter();
-  const [data, setData] = useState(initial);
-  const [view, setView] = useState<View>(initial.tickets.length ? { at: "list" } : { at: "new" });
+/** Norcoach's lines the coach hasn't read, over every ticket: the Support count in the chat panel's capsule. */
+export const supportUnreadOf = (d: CoachSupportData | null) => (d ? d.tickets.reduce((n, t) => n + t.unread, 0) : 0);
+
+/**
+ * The coach's Support in the chat panel (4 Dec, Alex: "maybe move the whole suport thing theere i feel like it is more
+ * convenient"; "A, revised" of docs/boards/support-in-chats-mockup.html): their tickets under the panel's Clients |
+ * Support capsule (`tabs`, drawn by ChatList), Support as the title with + New ticket on its right; a ticket a row, open
+ * ones first, its title, then its category and the day it opened grey, Norcoach's unread count or its state on the
+ * right. New ticket asks the Title, the Message and the Category (Feedback one of them; no kinds to pick), a screenshot
+ * if they like, Cancel and the brand Send; sent, it opens as its chat. `data` is ChatList's, so the capsule's count
+ * follows it. Read again every 20 s while on screen; Norcoach's lines are read once their ticket is open on screen.
+ */
+export function CoachSupport({ data, setData, tabs, onSeen }: { data: CoachSupportData; setData: (d: CoachSupportData) => void; tabs: ReactNode; onSeen?: () => void }) {
+  const [view, setView] = useState<View>({ at: "list" });
   const [busy, setBusy] = useState(false);
+  // Asked for again (Help's Message us): back on the list.
+  useEffect(() => {
+    const onOpen = () => setView({ at: "list" });
+    window.addEventListener(OPEN_SUPPORT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SUPPORT_EVENT, onOpen);
+  }, []);
   usePoll(() => {
     if (busy) return;
     loadCoachSupportAction().then(setData, () => {});
@@ -147,13 +152,15 @@ export function CoachSupport({ initial, look = "settings", onSeen }: { initial: 
   useEffect(() => {
     onSeenRef.current = onSeen;
   });
-  const seen = useCallback(() => (onSeenRef.current ? onSeenRef.current() : router.refresh()), [router]);
+  const seen = useCallback(() => {
+    onSeenRef.current?.();
+    loadCoachSupportAction().then(setData, () => {});
+  }, [setData]);
 
   const ticket = view.at === "ticket" ? (data.tickets.find((t) => t.id === view.id) ?? null) : null;
-  const body =
-    view.at === "new" ? (
+  if (view.at === "new")
+    return (
       <NewTicket
-        canCancel={data.tickets.length > 0}
         busy={busy}
         setBusy={setBusy}
         onCancel={() => setView({ at: "list" })}
@@ -162,7 +169,9 @@ export function CoachSupport({ initial, look = "settings", onSeen }: { initial: 
           setView(id ? { at: "ticket", id } : { at: "list" });
         }}
       />
-    ) : ticket ? (
+    );
+  if (ticket)
+    return (
       <TicketChat
         ticket={ticket}
         lines={data.lines.filter((l) => l.ticketId === ticket.id)}
@@ -173,59 +182,76 @@ export function CoachSupport({ initial, look = "settings", onSeen }: { initial: 
         onData={setData}
         onSeen={seen}
       />
-    ) : (
-      <TicketList tickets={data.tickets} onOpen={(id) => setView({ at: "ticket", id })} onNew={() => setView({ at: "new" })} />
     );
-  const card = <div className={`sup-card${panel ? " sup-panel" : ""}`}>{body}</div>;
-  return panel ? card : <Part label={view.at === "new" ? "New ticket" : "Your tickets"}>{card}</Part>;
+  return <TicketList tickets={data.tickets} tabs={tabs} onOpen={(id) => setView({ at: "ticket", id })} onNew={() => setView({ at: "new" })} />;
 }
 
-function TicketList({ tickets, onOpen, onNew }: { tickets: TicketRow[]; onOpen: (id: number) => void; onNew: () => void }) {
-  const active = tickets.filter((t) => t.status === "active" && t.kind !== "feedback").length;
+/** Back to the ticket list, as the chats' own ‹ All chats. */
+function BackToSupport({ onClick }: { onClick: () => void }) {
   return (
-    <div className="sup-list">
-      <div className="sup-listhead">
-        <span className="sup-count">{active ? `${active} active` : "None active"}</span>
-        <button type="button" className="sup-newpill" onClick={onNew}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
+    <button type="button" className="rd-dock-back sdk-back" onClick={onClick}>
+      <ChevronLeftIcon />
+      Support
+    </button>
+  );
+}
+
+function TicketList({ tickets, tabs, onOpen, onNew }: { tickets: TicketRow[]; tabs: ReactNode; onOpen: (id: number) => void; onNew: () => void }) {
+  const open = tickets.filter((t) => t.status === "active");
+  const closed = tickets.filter((t) => t.status !== "active");
+  const row = (t: TicketRow) => (
+    <button key={t.id} type="button" className={`sdk-row${t.unread > 0 ? " unread" : ""}`} onClick={() => onOpen(t.id)}>
+      <span className="sdk-row-main">
+        <b>{t.title}</b>
+        <small>
+          <Bars parts={[ticketCategory(t), t.date]} />
+        </small>
+      </span>
+      {t.unread > 0 ? (
+        <span className="sdk-count" aria-label={`${t.unread} new from Norcoach`}>
+          {t.unread}
+        </span>
+      ) : (
+        <span className={`sdk-state${t.status === "active" ? " live" : t.kind === "feedback" ? "" : " good"}`}>{t.kind === "feedback" ? (t.status === "active" ? "Sent" : "Seen") : t.status === "active" ? "Active" : "Completed"}</span>
+      )}
+    </button>
+  );
+  return (
+    <div className="rd-dock-list sdk">
+      <header className="rd-head rd-dock-head sdk-head">
+        <div className="rd-head-main">
+          <span className="rd-eyebrow">Chat</span>
+          <h1 className="rd-title">Support</h1>
+        </div>
+        <button type="button" className="sdk-newpill" onClick={onNew}>
+          <PlusIcon />
           New ticket
         </button>
-      </div>
-      {tickets.map((t) => (
-        <button key={t.id} type="button" className="sup-tk" onClick={() => onOpen(t.id)}>
-          <span className="sup-tk-main">
-            <b>{t.title}</b>
-            <small>
-              <TicketTags kind={t.kind} where={t.where} />
-              <span className="sup-tagsep" aria-hidden="true" />
-              <span>{t.date}</span>
-            </small>
-          </span>
-          {t.unread > 0 ? (
-            <span className="sup-unread" aria-label={`${t.unread} new from Norcoach`}>
-              {t.unread}
-            </span>
-          ) : (
-            <span className={`trn-state ${t.status === "active" ? "live" : "good"} sup-state`}>{t.kind === "feedback" ? (t.status === "active" ? "Sent" : "Seen") : t.status === "active" ? "Active" : "Completed"}</span>
-          )}
-        </button>
-      ))}
+      </header>
+      {tabs}
+      {tickets.length > 0 && (
+        <div className="rd-dock-rows sdk-rows">
+          {open.length > 0 && <span className="sdk-group">Open</span>}
+          {open.map(row)}
+          {closed.length > 0 && <span className="sdk-group">Closed</span>}
+          {closed.map(row)}
+        </div>
+      )}
     </div>
   );
 }
 
-function NewTicket({ canCancel, busy, setBusy, onCancel, onSent }: { canCancel: boolean; busy: boolean; setBusy: (b: boolean) => void; onCancel: () => void; onSent: (data: CoachSupportData, id?: number) => void }) {
-  const [kind, setKind] = useState<TicketKind | null>(null);
-  const [where, setWhere] = useState<TicketWhere | null>(null);
+function NewTicket({ busy, setBusy, onCancel, onSent }: { busy: boolean; setBusy: (b: boolean) => void; onCancel: () => void; onSent: (data: CoachSupportData, id?: number) => void }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
+  const [category, setCategory] = useState<TicketCategory | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const shown = useRef<string | null>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  useEffect(() => titleRef.current?.focus({ preventScroll: true }), []);
   const pick = (f: File | null) => {
     if (shown.current) URL.revokeObjectURL(shown.current);
     shown.current = f ? URL.createObjectURL(f) : null;
@@ -253,10 +279,11 @@ function NewTicket({ canCancel, busy, setBusy, onCancel, onSent }: { canCancel: 
     }
   };
 
-  const ready = !!kind && !!where && !!title.trim() && !!text.trim() && !busy;
+  const ready = !!title.trim() && !!text.trim() && !!category && !busy;
   const failed = useRef<{ what: string; key: string } | null>(null);
   const send = () => {
-    if (!ready || !kind || !where) return;
+    if (!ready || !category) return;
+    const { kind, where } = categoryParts(category);
     const fd = new FormData();
     fd.set("kind", kind);
     fd.set("where", where);
@@ -264,7 +291,7 @@ function NewTicket({ canCancel, busy, setBusy, onCancel, onSent }: { canCancel: 
     fd.set("text", text.trim());
     if (file) fd.set("file", file);
     // One key a ticket; sent again after "Not sent" it keeps the failed one's key, so one that landed isn't opened twice.
-    const what = JSON.stringify([kind, where, title.trim(), text.trim(), file ? [file.name, file.size] : null]);
+    const what = JSON.stringify([category, title.trim(), text.trim(), file ? [file.name, file.size] : null]);
     const key = failed.current?.what === what ? failed.current.key : newOnceKey();
     failed.current = { what, key };
     fd.set("onceKey", key);
@@ -286,81 +313,90 @@ function NewTicket({ canCancel, busy, setBusy, onCancel, onSent }: { canCancel: 
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
       send();
-    } else if (e.key === "Escape" && canCancel) {
+    } else if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       onCancel();
     }
   };
 
   return (
-    <div className={`sup-new${busy ? " busy" : ""}`} onPaste={paste} onKeyDown={keys}>
-      <span className="dlh-label">What kind</span>
-      <div className="sup-kinds" role="radiogroup" aria-label="What kind">
-        {TICKET_KINDS.map((k) => (
-          <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} className={`sup-kindtile${kind === k.key ? " on" : ""}`} onClick={() => setKind(k.key)}>
-            <KindIcon kind={k.key} />
-            {k.tile}
-          </button>
-        ))}
-      </div>
-      <span className="dlh-label">Where</span>
-      <div className="sup-chips" role="radiogroup" aria-label="Where">
-        {TICKET_WHERE.map((w) => (
-          <button key={w.key} type="button" role="radio" aria-checked={where === w.key} className={`sup-chip${where === w.key ? " on" : ""}`} onClick={() => setWhere(w.key)}>
-            {w.word}
-          </button>
-        ))}
-      </div>
-      <label className="sup-field">
-        <span className="dlh-label">Title</span>
-        <input className="dlh-line" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
-      </label>
-      <label className="sup-field">
-        <span className="dlh-label">Message</span>
-        <textarea className="dlh-line sup-line sup-msg" rows={2} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} />
-      </label>
-      <div className="sup-foot">
-        {file ? (
-          <span className="sup-file">
-            {/* eslint-disable-next-line @next/next/no-img-element -- the coach's own file, before it is sent */}
-            {preview && <img src={preview} alt="" />}
-            <span className="sup-file-name">{file.name || "Screenshot"}</span>
-            <button type="button" className="sup-textact" onClick={() => pick(null)}>
-              Remove
+    <div className="rd-dock-list sdk">
+      <BackToSupport onClick={onCancel} />
+      <h1 className="rd-title sdk-title">New ticket</h1>
+      <div className={`sdk-form${busy ? " busy" : ""}`} onPaste={paste} onKeyDown={keys}>
+        <div className="sdk-form-body">
+          <label className="sdk-field">
+            <span className="sdk-label">Title</span>
+            <input ref={titleRef} className="sdk-line" value={title} maxLength={TICKET_TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          <label className="sdk-field">
+            <span className="sdk-label">Message</span>
+            <textarea className="sdk-line sdk-msg" rows={3} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} />
+          </label>
+          <div className="sdk-field">
+            <span className="sdk-label" id="sdk-cat">
+              Category
+            </span>
+            <div className="sup-chips sdk-chips" role="radiogroup" aria-labelledby="sdk-cat">
+              {TICKET_CATEGORIES.map((c) => (
+                <button key={c.key} type="button" role="radio" aria-checked={category === c.key} className={`sup-chip${category === c.key ? " on" : ""}`} onClick={() => setCategory(c.key)}>
+                  {c.word}
+                </button>
+              ))}
+            </div>
+          </div>
+          {error && (
+            <p className="sup-err" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+        <div className="sdk-foot">
+          {file ? (
+            <span className="sup-file sdk-file">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the coach's own file, before it is sent */}
+              {preview && <img src={preview} alt="" />}
+              <span className="sup-file-name">{file.name || "Screenshot"}</span>
+              <button type="button" className="sup-textact" onClick={() => pick(null)}>
+                Remove
+              </button>
+            </span>
+          ) : (
+            <button type="button" className="sup-textact sdk-attach" onClick={() => picker.current?.click()}>
+              <PaperclipIcon />
+              Attach screenshot
             </button>
-          </span>
-        ) : (
-          <button type="button" className="sup-textact sup-attach" onClick={() => picker.current?.click()}>
-            Attach screenshot
-          </button>
-        )}
-        <input
-          ref={picker}
-          type="file"
-          accept={SCREENSHOT_TYPES.join(",")}
-          hidden
-          onChange={(e) => {
-            attach(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-        <span className="sup-foot-end">
-          {canCancel && (
+          )}
+          <input
+            ref={picker}
+            type="file"
+            accept={SCREENSHOT_TYPES.join(",")}
+            hidden
+            onChange={(e) => {
+              attach(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <span className="sdk-foot-end">
             <button type="button" className="sup-textact" onClick={onCancel}>
               Cancel
             </button>
-          )}
-          <button type="button" className="dlh-go sup-go" disabled={!ready} onClick={send}>
-            Send
-          </button>
-        </span>
+            <button type="button" className="sdk-send" disabled={!ready} onClick={send}>
+              Send
+            </button>
+          </span>
+        </div>
       </div>
-      {error && (
-        <p className="sup-err" role="alert">
-          {error}
-        </p>
-      )}
     </div>
+  );
+}
+
+function PaperclipIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m20 11.5-7.8 7.8a4.6 4.6 0 0 1-6.5-6.5l8.2-8.2a3 3 0 0 1 4.3 4.3l-8.2 8.2a1.5 1.5 0 0 1-2.1-2.1l7.6-7.6" />
+    </svg>
   );
 }
 
@@ -456,25 +492,22 @@ function TicketChat({
   const open = ticketOpen(ticket);
 
   return (
-    <div ref={card} className="sup-chat">
-      <div className="sup-chathead">
-        <button type="button" className="sup-back" onClick={onBack}>
-          ‹ Your tickets
-        </button>
-        <b>{ticket.title}</b>
+    <div ref={card} className="rd-dock-list sdk sdk-chat">
+      <BackToSupport onClick={onBack} />
+      <div className="sdk-chathead">
+        <h1 className="rd-title sdk-title">{ticket.title}</h1>
         <small>
-          <TicketTags kind={ticket.kind} where={ticket.where} />
-          <span className="sup-tagsep" aria-hidden="true" />
-          <span>{ticket.date}</span>
+          <Bars parts={[ticketCategory(ticket), `Opened ${ticket.date}`]} />
         </small>
       </div>
       <SupportThread lines={lines} pending={pending} />
       {open ? (
-        <div className="sup-compose">
+        <div className="sdk-compose">
           <textarea
-            className="dlh-line sup-line"
+            className="sdk-box"
             rows={1}
             value={text}
+            placeholder="Message"
             aria-label="Message to Norcoach"
             maxLength={4000}
             onChange={(e) => setText(e.target.value)}
@@ -485,12 +518,12 @@ function TicketChat({
               }
             }}
           />
-          <button type="button" className="dlh-go sup-send" disabled={!text.trim() || busy} onClick={send}>
-            Send
+          <button type="button" className="sdk-go" disabled={!text.trim() || busy} onClick={send} aria-label="Send">
+            <ArrowRightIcon />
           </button>
         </div>
       ) : (
-        <div className="sup-closed">
+        <div className="sup-closed sdk-closed">
           <span>{ticket.completedAt ? `Completed ${dayMonth(ticket.completedAt)}` : "Completed"}</span>
           <button type="button" className="sup-textact" onClick={onNew}>
             New ticket

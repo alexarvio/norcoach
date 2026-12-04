@@ -12,7 +12,6 @@ import { nameParts } from "../../../lib/coachNames";
 import { LEGAL } from "../../../lib/legal";
 import { paymentsState, refreshCoachStripe, type PaymentsState } from "../../../lib/payments";
 import { dayMonth } from "../../../lib/dayMonth";
-import { loadSupportSection } from "../../../lib/support";
 import { startTiming } from "../../../lib/timing";
 import { loadChatDock } from "../loaders";
 import ChatDock from "../ChatDock";
@@ -22,7 +21,6 @@ import { coachBrandInline } from "../../../lib/brandMark";
 import { coachCardPictures, coachCardsDefault } from "../../../lib/coachCards";
 import BrandingSection from "./BrandingSection";
 import { PHASE_COVERS } from "../../../lib/phaseCovers";
-import SupportSection from "./SupportSection";
 import BillingSettings from "./BillingSettings";
 import PlansSettings from "./PlansSettings";
 import { listCoachPlans, planBoard, planClientCounts, planPickList } from "../../../lib/coachPlans";
@@ -46,11 +44,12 @@ import "../profile/profile.css";
 // one fact, and the one picked on the right (27 Oct, Alex: mockup B; SettingsBoard). The rail keeps its own look here.
 // Nine sections since 23 Nov (Alex: docs/boards/settings-harmony-mockup.html): Profile (the owner opens any coach's
 // with ?coachId=), Account (sign-in and what the coach pays Norcoach), Business details, Branding, Plans, Invoicing &
-// payments, Preferences (units, the time zone, then notifications), Data & privacy (the export, then the legal), and
-// for a coach (not the owner) Support. Every section saves itself (SaveHost), saying where it stands after its title. #<key> opens a
+// payments, Preferences (units, the time zone, then notifications) and Data & privacy (the export, then the legal);
+// Support went to the chat panel on 4 Dec (Alex: docs/boards/support-in-chats-mockup.html), an old #support opening it
+// there. Every section saves itself (SaveHost), saying where it stands after its title. #<key> opens a
 // section; the old #billing, #notifications and #data land on the part of the section that holds them now
 // (settingsNav's SETTINGS_ALIASES). The old addresses redirect here (settings/[section], /admin/redesign/profile).
-//   /settings#profile | account | business | branding | plans | invoicing | preferences | privacy | support
+//   /settings#profile | account | business | branding | plans | invoicing | preferences | privacy
 export const dynamic = "force-dynamic";
 
 /** When Stripe was last asked about a coach's unfinished account (the page's own memory, per server). */
@@ -119,7 +118,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   // The banner inside the page, for its preview (19 Nov).
   const brandNow = await coachBrandInline(coach.id);
   const invoicing = settings.invoicing ?? {};
-  const support = t.time("support", () => loadSupportSection(coach));
   // Account & security's logins and devices, from Clerk (27 Oct); null with Clerk off or not answering. Handed on as a
   // promise, not awaited (26 Nov, Alex: "I just clicked on my profile picture, and it took 0.7 seconds… it needs to be
   // instant"): Clerk took about 230 ms of every render, so the page now answers without it and Account fills in as it
@@ -264,7 +262,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       ),
     },
     // A coach's thread with the company; the owner answers from Coaches and has none (null leaves it out).
-    { key: "support", label: "Support", body: support && <SupportSection {...support} /> },
   ];
 
   return t.end(

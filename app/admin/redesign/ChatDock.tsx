@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatIcon } from "../../components/icons";
 import MessagesDraft, { type DraftMessages } from "./messages/MessagesDraft";
 import { readChatThread } from "../../components/chatFetch";
@@ -9,6 +9,7 @@ import { chatListAction } from "./messages/actions";
 import ChatList, { ChatsBack, type DockChat } from "./ChatList";
 import { useCloseOnEmptyClick } from "./useCloseOnEmptyClick";
 import { useSidePanel } from "./help/sidePanels";
+import { OPEN_SUPPORT_EVENT } from "./supportOpen";
 
 // The chat on the screens that are not one client's (12 Oct): Feed, Calendar,
 // Phases, Library, Business. The same tab on the window's right edge as on
@@ -131,6 +132,20 @@ export default function ChatDock({ chats: fromPage }: { chats: DockChat[] }) {
       frame?.removeAttribute("data-chat-still");
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
+  // Support asked for (Help's Message us; supportOpen.ts): open on the list, which shows Support (4 Dec).
+  const showRef = useRef(show);
+  useEffect(() => {
+    showRef.current = () => {
+      remember(true, null);
+      setPick(null);
+      show();
+    };
+  });
+  useEffect(() => {
+    const onSupport = () => showRef.current();
+    window.addEventListener(OPEN_SUPPORT_EVENT, onSupport);
+    return () => window.removeEventListener(OPEN_SUPPORT_EVENT, onSupport);
   }, []);
   const inThread = pick && thread && thread.id === pick.id;
   const isUnread = (c: DockChat) => c.unread && !read.has(c.id);
