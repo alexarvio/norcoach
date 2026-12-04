@@ -70,7 +70,7 @@ export function CoachTickets({ coachId, first, rows }: { coachId: number; first:
               <tr>
                 <th>Date</th>
                 <th>Title</th>
-                <th>Kind</th>
+                <th>About</th>
                 <th>State</th>
               </tr>
             </thead>

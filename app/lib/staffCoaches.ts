@@ -335,15 +335,20 @@ export type StaffCoachPage = {
   /** Account (4 Dec, Alex: "toggles here… account information"): who they are, and how they use Norcoach. Nothing of
    *  what their clients pay them (Alex: "it is not our business"). */
   account: { email: string; phone: string | null; signIn: string[]; country: string | null; timezone: string | null; devices: string[]; lastInAt: string | null; region: string | null };
+  /** How they have set Norcoach up (4 Dec, Alex: "it's so vague… just have: if there's a logo, logo checkmark"), each
+   *  row a plain fact. */
   using: {
-    /** Their own Stripe, for their clients' invoices: Connected, Not finished, Not connected; null while payments are off. */
-    stripe: "Connected" | "Not finished" | "Not connected" | null;
-    /** What of their brand they set: Logo, Banner, Colour. */
-    branding: string[];
-    /** When they first saw the tour's welcome. */
-    tourSeen: string | null;
-    /** Their example client: Kept, Deleted, or null for a coach from before it. */
-    example: "Kept" | "Deleted" | null;
+    /** Their own Stripe, to take their clients' invoice payments. */
+    stripe: "Connected" | "Started, not finished" | "Not connected";
+    logo: boolean;
+    banner: boolean;
+    /** Their brand colour as picked, '#rrggbb'; null for none. */
+    colour: string | null;
+    /** The onboarding tour in words: `Finished 25/11`, `Stopped at step 4 of 13 on 25/11`, `Said Not now on 25/11`,
+     *  `Offered 25/11, result unknown` (shown before 4 Dec, when how it ended wasn't kept), `Never shown`. */
+    tour: string;
+    /** Their example client: `Sam Carter still there`, `Sam Carter deleted`, `None, joined before it`. */
+    example: string;
   };
   /** Remove a coach only: no client of their own. */
   removable: boolean;
@@ -380,6 +385,16 @@ const STATE_WORDS: Record<string, { word: string; tone: PlanTone }> = {
   incomplete_expired: { word: "Expired", tone: "grey" },
   paused: { word: "Paused", tone: "grey" },
 };
+
+/** The onboarding tour as one plain line (4 Dec, Alex: "Tour seen 25/11. What does that mean?"). */
+function tourWords(seen: string | null, end: { at: string; step: number; of: number } | null): string {
+  if (end) {
+    if (end.step >= end.of) return `Finished ${dayMonth(end.at)}`;
+    if (end.step === 0) return `Said Not now on ${dayMonth(end.at)}`;
+    return `Stopped at step ${end.step} of ${end.of} on ${dayMonth(end.at)}`;
+  }
+  return seen ? `Offered ${dayMonth(seen)}, result unknown` : "Never shown";
+}
 
 /** A Stripe call with a ceiling: what it gives in four seconds, else the fallback (a slow Stripe never holds the page). */
 const within = <T,>(p: Promise<T>, fallback: T, ms = 4000) => Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
@@ -441,10 +456,12 @@ export async function loadStaffCoach(viewer: StaffMember, key: string): Promise<
       region: place(f, true),
     },
     using: {
-      stripe: pay.status === "off" ? null : pay.status === "active" ? "Connected" : pay.status === "pending" ? "Not finished" : "Not connected",
-      branding: [brand.logo ? "Logo" : null, brand.banner ? "Banner" : null, brand.color ? "Colour" : null].filter((x): x is string => !!x),
-      tourSeen: cs.tour_seen_at ?? null,
-      example: exampleId != null ? "Kept" : cs.example_made_at ? "Deleted" : null,
+      stripe: pay.status === "active" ? "Connected" : pay.status === "pending" ? "Started, not finished" : "Not connected",
+      logo: !!brand.logo,
+      banner: !!brand.banner,
+      colour: /^#[0-9a-f]{6}$/i.test(brand.color ?? "") ? brand.color!.toUpperCase() : null,
+      tour: tourWords(cs.tour_seen_at ?? null, cs.tour_end ?? null),
+      example: exampleId != null ? "Sam Carter still there" : cs.example_made_at ? "Sam Carter deleted" : "None, joined before it",
     },
     removable: !owner && counts.now === 0,
   };
@@ -460,7 +477,7 @@ export async function loadStaffCoach(viewer: StaffMember, key: string): Promise<
       planLine: free ? null : [named?.name ?? null, price].filter(Boolean).join(", ") || null,
       price: free ? null : price,
       interval: free || !m.interval ? null : m.interval === "year" ? "Yearly" : "Monthly",
-      limit: named?.clients ?? null,
+      limit: free ? null : (named?.clients ?? null),
       state: view.access.state === "readonly" ? { word: "Read-only", tone: "red" } : (STATE_WORDS[free ? "free" : (b.status ?? "needed")] ?? { word: "Not started", tone: "grey" }),
       nextCharge: !free && m.status === "active" && view.periodEnd && !view.cancelAtPeriodEnd ? [dayMonth(view.periodEnd), price?.replace(/ a (month|year)$/, "")].filter(Boolean).join(", ") : null,
       card: card ? `${card.brand.charAt(0).toUpperCase()}${card.brand.slice(1)} •••• ${card.last4}` : null,

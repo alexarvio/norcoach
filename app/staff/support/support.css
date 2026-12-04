@@ -7,6 +7,7 @@
 .rd-btn-group button.on .stf-tix-n { color: #f2a888; }
 /* The two panes fill the window under the head: the list scrolls on its own, the chat too. */
 .stf-tix-split { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 16px; height: calc(100vh - 140px); height: calc(100dvh - 140px); min-height: 420px; margin-top: 20px; }
+.stf-tix-split > .stf-card { margin-top: 0; }
 .stf-tix-list { overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
 .stf-tk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; width: 100%; padding: 12px 14px 12px 16px; border: 0; border-top: 1px solid var(--stf-div); background: none; font: inherit; text-align: left; cursor: pointer; }
 .stf-tk:first-child { border-top: 0; }

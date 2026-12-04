@@ -7,6 +7,7 @@ import { typedNorcode } from "../lib/norcode";
 import { dayMonth } from "../lib/dayMonth";
 import { daysAgo, lastInWords, lengthSince } from "../lib/staffWords";
 import { SepJoin, StaffPick, StaffWho } from "./parts";
+import { CopyCode } from "./CopyCode";
 import "../admin/redesign/measurements/measurements.css";
 
 // Coaches (26 Nov, Alex; docs/boards/staff-admin-mockup.html, "1 · Coaches"): the figures, then a row a coach. The
@@ -161,7 +162,7 @@ export function CoachesList({ figures, rows, money }: { figures: StaffCoachFigur
                       onMouseEnter={() => router.prefetch(r.href)}
                     >
                       <td>
-                        <StaffWho name={r.name} photo={r.photo} sub={<SepJoin parts={[r.business, r.norcode]} />} />
+                        <StaffWho name={r.name} photo={r.photo} sub={<SepJoin parts={[r.business, r.norcode ? <CopyCode code={r.norcode} /> : null]} />} />
                       </td>
                       <td>
                         <span className={`stf-state${r.plan.tone ? ` ${r.plan.tone}` : ""}`}>{r.plan.word}</span>
