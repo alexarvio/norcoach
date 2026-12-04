@@ -166,12 +166,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     const charged = (key: string, i: "month" | "year", fallback: number) => prices.find(([k, ii]) => k === key && ii === i)?.[2]?.amount ?? fallback;
     const plansShown = NORCOACH_PLANS.map((p) => ({ ...p, month: charged(p.key, "month", p.month), year: charged(p.key, "year", p.year) }));
     const clientsNow = getData().clients.filter((cl) => cl.coach_id === coach.id && !cl.example).length;
-    // The preview's mid-trial look (MEMBERSHIP_PREVIEW=trial, the test copy alone): Pro, nine days left, a card on file.
+    // The preview's mid-trial look (MEMBERSHIP_PREVIEW=trial, the test copy alone): Growth, nine days left, a card on file.
     const trial = preview === "trial";
     const trialEnd = new Date(Date.now() + 9 * 86_400_000).toISOString();
     membershipData = {
       view: trial ? { ...billing, status: "trialing", trialEnd, pill: { word: "Trial", tone: "live" }, hasCustomer: false, canSubscribe: false } : billing,
-      current: trial ? { key: "pro" as NorcoachPlanKey, interval: "month" } : known ? { key: known.key, interval: b.interval === "year" ? "year" : "month" } : null,
+      current: trial ? { key: "growth" as NorcoachPlanKey, interval: "month" } : known ? { key: known.key, interval: b.interval === "year" ? "year" : "month" } : null,
       plans: plansShown,
       currency: NORCOACH_CURRENCY,
       clients: clientsNow,

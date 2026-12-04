@@ -1325,6 +1325,30 @@ export type SupportMessage = {
   /** Who on Norcoach's staff wrote an owner-side line (26 Nov, Alex; the staff admin): their name, shown on the staff
    *  side alone; the coach reads every such line as Norcoach, as before. None from the coach admin's Coaches screen. */
   by?: string | null;
+  /** The ticket it belongs to (4 Dec, Alex: "each request should open up a chat"; lib/support.ts). A line from before
+   *  tickets is given one the first time support is read (`ticketsFromThreads`). */
+  ticket_id?: number;
+};
+
+/** One thing a coach asked Norcoach (4 Dec, Alex: docs/boards/staff-support-coach-mockup.html): its own chat of
+ *  support_messages, what kind it is and where in Norcoach, the title the coach gave it, and whether staff completed it.
+ *  Feedback is a kind of its own, read on the staff admin's Feedback screen, never in Support: active is New there,
+ *  completed is Seen. */
+export type SupportTicket = {
+  id: number;
+  coach_id: number;
+  kind: "broken" | "question" | "feedback";
+  /** Where in Norcoach (support.ts TICKET_WHERE): signin, clients, phases, training, nutrition, checkins, calls,
+   *  payments, app, other. */
+  where: string;
+  title: string;
+  status: "active" | "completed";
+  /** Who opened it: the coach, or staff writing to a coach first. */
+  opened_by: "coach" | "staff";
+  created_at: string;
+  completed_at?: string | null;
+  /** Who on staff completed it (their name), or saw it for feedback. */
+  completed_by?: string | null;
 };
 
 // A log of coach-side changes worth surfacing to the client — "your coach
@@ -1702,6 +1726,7 @@ export type Data = {
   client_departures?: { id: number; coach_id: number | null; client_id: number; name: string; start: string | null; at: string; by: "coach" | "client" }[];
   // The coaches' threads with the company (23 Oct, lib/support.ts). Not a Postgres table of its own: kept in `kv`.
   support_messages?: SupportMessage[];
+  support_tickets?: SupportTicket[];
   // A client asking to join a coach by their code (18 Nov, Alex; lib/joinRequests.ts), before they are a client. Not a
   // Postgres table of its own: kept in `kv`.
   join_requests?: JoinRequest[];

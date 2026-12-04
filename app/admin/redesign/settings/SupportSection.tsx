@@ -1,36 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "../../../components/ui/dialog";
-import type { SupportLine, SupportSectionData } from "../../../lib/support";
-import { loadSupportThreadAction, markSupportSeenAction, sendSupportAction } from "../../../lib/supportActions";
+import { kindTag, ticketOpen, TICKET_KINDS, TICKET_WHERE, whereWord, type CoachSupportData, type SupportLine, type TicketKind, type TicketRow, type TicketWhere } from "../../../lib/supportTickets";
+import { loadCoachSupportAction, markTicketSeenAction, openTicketAction, replyTicketAction } from "../../../lib/supportActions";
 import { newOnceKey } from "../../../lib/onceKey";
-import { Fields, Line, Part, Pill, Word } from "./Rows";
+import { dayMonth } from "../../../lib/dayMonth";
+import { Part } from "./Rows";
+import { KindIcon } from "./KindIcon";
 import "./support.css";
 
 // Settings' Support (23 Oct, Alex: "where the coaches can go in and talk to someone from the company or report an
-// issue"; docs/DESIGN-RULES-ADMIN.md 9b). The body of the Settings page's Support section (SettingsBoard draws its
-// title), in Settings' one system since 23 Nov (Alex: docs/boards/settings-harmony-mockup.html): the part `Your thread
-// with Norcoach` over one hairline card: the coach's thread with the company as the chat draws one (their own words on
-// the right on the neutral tint, the company's white with a hairline on the left; a problem with its rust state pill,
-// where in grey, its screenshot as a thumbnail that opens big, a green Done pill once the owner closed it), then at its
-// foot the message line (words on a clean line, no sample text) with Report a problem beside it as a white pill and
-// Send the brand pill, faded until something is typed; Report a problem turns the line into a problem: what happened
-// and where on clean lines, Attach screenshot in words (a pasted picture too), Cancel in words and the brand Send. The
-// owner answers from Coaches and has no Support section (loadSupportSection is null). Read again
-// every so often while open; the company's lines are read once the card is really on screen. Prefix sup- (support.css).
+// issue"), in tickets since 4 Dec (Alex: docs/boards/staff-support-coach-mockup.html, "Yes, build it"): the coach's
+// tickets, each its own chat with Norcoach. `New ticket` asks what kind (Something's broken, A question, Feedback, three
+// tiles), where in Norcoach (one chip), a title, the message and a screenshot if they like (a pasted picture too). Their
+// tickets as rows, newest first: the title, its kind and where grey, the state pill (Active ink, Completed green) or the
+// unread count. A ticket opens on its chat: theirs on the right on the neutral tint, Norcoach's white with a hairline on
+// the left, the reply line and Send while it is active; completed, one grey line saying so and New ticket. With no
+// tickets yet the form alone. The same in Help's Message us (`look="panel"`). Read again every 20 s while on screen;
+// Norcoach's lines are read once their ticket is open on screen. Prefix sup- (support.css).
 
 const POLL_MS = 20_000;
 
 /** Reads `load` every POLL_MS while the tab is visible, and at once when it comes back. */
-function usePoll(load: () => void, on = true) {
+function usePoll(load: () => void) {
   const ref = useRef(load);
   useEffect(() => {
     ref.current = load;
   });
   useEffect(() => {
-    if (!on) return;
     const tick = () => {
       if (document.visibilityState === "visible") ref.current();
     };
@@ -40,26 +39,15 @@ function usePoll(load: () => void, on = true) {
       window.clearInterval(t);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [on]);
-}
-
-/** A flag, drawn as the app's icons are (stroke 1.6, round). */
-function FlagIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M3.5 14V2.5m0 0h7.2l-1.4 2.75 1.4 2.75H3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  }, []);
 }
 
 /** A line still on its way, drawn faded on the sender's side. */
-export type SupportPending = { key: string; text: string };
+type Pending = { key: string; text: string };
 
-/**
- * A thread, oldest first, a heading over each day, the viewer's own words on the right. `onDone` (the owner) puts
- * Done in words on an open problem. Scrolls itself to its newest line, never the page.
- */
-export function SupportThread({ lines, pending = [], onDone }: { lines: SupportLine[]; pending?: SupportPending[]; onDone?: (id: number) => void }) {
+/** A ticket's chat, oldest first, a heading over each day, the viewer's own words on the right. Scrolls itself to its
+ *  newest line, never the page. */
+export function SupportThread({ lines, pending = [] }: { lines: SupportLine[]; pending?: Pending[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [big, setBig] = useState<string | null>(null);
   const newest = `${lines.length}:${lines[lines.length - 1]?.id ?? 0}:${pending.length}`;
@@ -77,28 +65,13 @@ export function SupportThread({ lines, pending = [], onDone }: { lines: SupportL
   }
   return (
     <>
-      <div ref={box} className="sup-thread" role="log" aria-label="Support thread">
+      <div ref={box} className="sup-thread" role="log" aria-label="Ticket">
         {days.map((d, i) => (
           <div key={`${d.day}-${i}`} className="sup-day">
             <span className="sup-dayname">{d.day}</span>
             {d.items.map((l) => (
               <div key={l.id} className={`sup-row${l.mine ? " mine" : ""}`}>
-                <div className={`sup-bubble${l.kind === "problem" ? " problem" : ""}`}>
-                  {l.kind === "problem" && (
-                    <div className="sup-tagline">
-                      <span className="trn-state warn sup-tag">Problem</span>
-                      {l.where && <span className="sup-where">{l.where}</span>}
-                      {l.done ? (
-                        <span className="trn-state good sup-done">Done</span>
-                      ) : (
-                        onDone && (
-                          <button type="button" className="sup-doneact" aria-label="Mark problem done" onClick={() => onDone(l.id)}>
-                            Done
-                          </button>
-                        )
-                      )}
-                    </div>
-                  )}
+                <div className="sup-bubble">
                   <div className="sup-text">
                     {l.text}
                     <span className="sup-time">{l.time}</span>
@@ -138,61 +111,122 @@ export function SupportThread({ lines, pending = [], onDone }: { lines: SupportL
   );
 }
 
-/** The message line: words on a clean line, Enter sends (Shift+Enter a new line), the ink Send; `extra` beside it.
- *  `pills`: Settings' own pills (Rows.tsx), Send the brand pill faded until something is typed, and no sample text
- *  in the line (23 Nov, Alex: docs/boards/settings-harmony-mockup.html). */
-export function SupportLineBox({ value, onChange, onSend, placeholder, label, busy = false, extra, pills = false }: { value: string; onChange: (v: string) => void; onSend: () => void; placeholder?: string; label: string; busy?: boolean; extra?: ReactNode; pills?: boolean }) {
-  const ready = !!value.trim() && !busy;
-  const key = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      if (ready) onSend();
-    }
-  };
+/** A ticket's kind and where, as its rows say them: `Broken | Phases`, Broken in rust. */
+export function TicketTags({ kind, where }: { kind: string; where: string }) {
   return (
-    <div className={`sup-compose${pills ? " pills" : ""}`}>
-      <textarea className="dlh-line sup-line" rows={1} value={value} placeholder={placeholder} aria-label={label} maxLength={4000} onChange={(e) => onChange(e.target.value)} onKeyDown={key} />
-      {extra}
-      <button type="button" className={pills ? "rsr-pill go sup-send" : "dlh-go sup-send"} disabled={!ready} onClick={onSend}>
-        Send
-      </button>
-    </div>
+    <span className="sup-tags">
+      <span className={kind === "broken" ? "sup-kind broken" : "sup-kind"}>{kindTag(kind)}</span>
+      <span className="sup-tagsep" aria-hidden="true" />
+      <span className="sup-kind">{whereWord(where)}</span>
+    </span>
   );
 }
 
-/** The Support section's body: the card alone (SettingsBoard draws the section, its title and Fold). */
-export default function SupportSection({ thread }: SupportSectionData) {
-  return <CoachSupport initial={thread} />;
+/** The Support section's body (SettingsBoard draws the section and its title). */
+export default function SupportSection(data: CoachSupportData) {
+  return <CoachSupport initial={data} />;
 }
 
 // As lib/support.ts's SUPPORT_IMAGE_TYPES: no HEIC, which most browsers can't draw (an iPhone hands over a JPEG).
 const SCREENSHOT_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const SCREENSHOT_MAX = 20 * 1024 * 1024;
 
-/** The coach's thread with the team and its sending. `look`: "settings", Settings' part and pills; "panel", the help
- *  panel's Message us (help/HelpButton.tsx), no part round it, the problem form on the .dlh clean lines. `onSeen` in
- *  place of drawing the page again once the team's lines are read (the panel clears its own dot). */
-export function CoachSupport({ initial, look = "settings", onSeen }: { initial: SupportLine[]; look?: "settings" | "panel"; onSeen?: () => void }) {
+type View = { at: "list" } | { at: "new" } | { at: "ticket"; id: number };
+
+/** The coach's tickets. `look`: "settings", Settings' part round it; "panel", the help panel's Message us
+ *  (help/HelpButton.tsx). `onSeen` in place of drawing the page again once Norcoach's lines are read. */
+export function CoachSupport({ initial, look = "settings", onSeen }: { initial: CoachSupportData; look?: "settings" | "panel"; onSeen?: () => void }) {
   const panel = look === "panel";
-  const [lines, setLines] = useState(initial);
-  const [pending, setPending] = useState<SupportPending[]>([]);
-  const [mode, setMode] = useState<"message" | "problem">("message");
-  const [text, setText] = useState("");
-  const [where, setWhere] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
-  const card = useRef<HTMLDivElement>(null);
-  const picker = useRef<HTMLInputElement>(null);
-  const seeing = useRef(false);
+  const [data, setData] = useState(initial);
+  const [view, setView] = useState<View>(initial.tickets.length ? { at: "list" } : { at: "new" });
+  const [busy, setBusy] = useState(false);
+  usePoll(() => {
+    if (busy) return;
+    loadCoachSupportAction().then(setData, () => {});
+  });
   const onSeenRef = useRef(onSeen);
   useEffect(() => {
     onSeenRef.current = onSeen;
   });
+  const seen = useCallback(() => (onSeenRef.current ? onSeenRef.current() : router.refresh()), [router]);
 
-  // The screenshot's own little picture while it is attached, let go with it.
+  const ticket = view.at === "ticket" ? (data.tickets.find((t) => t.id === view.id) ?? null) : null;
+  const body =
+    view.at === "new" ? (
+      <NewTicket
+        canCancel={data.tickets.length > 0}
+        busy={busy}
+        setBusy={setBusy}
+        onCancel={() => setView({ at: "list" })}
+        onSent={(next, id) => {
+          setData(next);
+          setView(id ? { at: "ticket", id } : { at: "list" });
+        }}
+      />
+    ) : ticket ? (
+      <TicketChat
+        ticket={ticket}
+        lines={data.lines.filter((l) => l.ticketId === ticket.id)}
+        busy={busy}
+        setBusy={setBusy}
+        onBack={() => setView({ at: "list" })}
+        onNew={() => setView({ at: "new" })}
+        onData={setData}
+        onSeen={seen}
+      />
+    ) : (
+      <TicketList tickets={data.tickets} onOpen={(id) => setView({ at: "ticket", id })} onNew={() => setView({ at: "new" })} />
+    );
+  const card = <div className={`sup-card${panel ? " sup-panel" : ""}`}>{body}</div>;
+  return panel ? card : <Part label={view.at === "new" ? "New ticket" : "Your tickets"}>{card}</Part>;
+}
+
+function TicketList({ tickets, onOpen, onNew }: { tickets: TicketRow[]; onOpen: (id: number) => void; onNew: () => void }) {
+  const active = tickets.filter((t) => t.status === "active" && t.kind !== "feedback").length;
+  return (
+    <div className="sup-list">
+      <div className="sup-listhead">
+        <span className="sup-count">{active ? `${active} active` : "None active"}</span>
+        <button type="button" className="sup-newpill" onClick={onNew}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          New ticket
+        </button>
+      </div>
+      {tickets.map((t) => (
+        <button key={t.id} type="button" className="sup-tk" onClick={() => onOpen(t.id)}>
+          <span className="sup-tk-main">
+            <b>{t.title}</b>
+            <small>
+              <TicketTags kind={t.kind} where={t.where} />
+              <span className="sup-tagsep" aria-hidden="true" />
+              <span>{t.date}</span>
+            </small>
+          </span>
+          {t.unread > 0 ? (
+            <span className="sup-unread" aria-label={`${t.unread} new from Norcoach`}>
+              {t.unread}
+            </span>
+          ) : (
+            <span className={`trn-state ${t.status === "active" ? "live" : "good"} sup-state`}>{t.kind === "feedback" ? (t.status === "active" ? "Sent" : "Seen") : t.status === "active" ? "Active" : "Completed"}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function NewTicket({ canCancel, busy, setBusy, onCancel, onSent }: { canCancel: boolean; busy: boolean; setBusy: (b: boolean) => void; onCancel: () => void; onSent: (data: CoachSupportData, id?: number) => void }) {
+  const [kind, setKind] = useState<TicketKind | null>(null);
+  const [where, setWhere] = useState<TicketWhere | null>(null);
+  const [title, setTitle] = useState("");
+  const [text, setText] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const shown = useRef<string | null>(null);
   const pick = (f: File | null) => {
     if (shown.current) URL.revokeObjectURL(shown.current);
@@ -206,49 +240,6 @@ export function CoachSupport({ initial, look = "settings", onSeen }: { initial: 
     },
     []
   );
-
-  // Read again every so often, unless something is on its way.
-  usePoll(() => {
-    if (busy) return;
-    loadSupportThreadAction().then(setLines, () => {});
-  });
-
-  // The company's lines are read once the card is on screen in a tab on screen: when it comes into view, or when the
-  // tab comes back with it in view (an observer says nothing then).
-  const unread = lines.some((l) => l.unread);
-  useEffect(() => {
-    const el = card.current;
-    if (!el || !unread) return;
-    let inView = false;
-    const seen = () => {
-      if (!inView || document.visibilityState !== "visible" || seeing.current) return;
-      seeing.current = true;
-      setLines((ls) => ls.map((l) => (l.unread ? { ...l, unread: false } : l)));
-      markSupportSeenAction()
-        // The rail's Support dot goes with them (the page drawn again; what is typed elsewhere stays).
-        .then(() => (onSeenRef.current ? onSeenRef.current() : router.refresh()))
-        .catch(() => {})
-        .finally(() => {
-          seeing.current = false;
-        });
-    };
-    // A share of it showing: a folded Settings section clips it to nothing, which can still count as intersecting.
-    const io = new IntersectionObserver(
-      (entries) => {
-        const e = entries[entries.length - 1];
-        inView = e.isIntersecting && e.intersectionRatio > 0;
-        seen();
-      },
-      { threshold: [0, 0.1] }
-    );
-    io.observe(el);
-    document.addEventListener("visibilitychange", seen);
-    return () => {
-      io.disconnect();
-      document.removeEventListener("visibilitychange", seen);
-    };
-  }, [unread, router]);
-
   const attach = (f: File | null | undefined) => {
     if (!f) return;
     if (!SCREENSHOT_TYPES.includes(f.type)) return setError("The screenshot has to be a picture.");
@@ -256,7 +247,6 @@ export function CoachSupport({ initial, look = "settings", onSeen }: { initial: 
     setError(null);
     pick(f);
   };
-  // A screenshot on the clipboard pastes straight in.
   const paste = (e: ClipboardEvent) => {
     const f = Array.from(e.clipboardData.files).find((x) => x.type.startsWith("image/"));
     if (f) {
@@ -265,198 +255,255 @@ export function CoachSupport({ initial, look = "settings", onSeen }: { initial: 
     }
   };
 
-  // Closing the problem form with focus in it (Cancel, Escape, sent) puts focus on Report a problem, not the page's top.
-  const reportBtn = useRef<HTMLButtonElement>(null);
-  const problemBox = useRef<HTMLDivElement>(null);
-  const refocus = useRef(false);
-  useEffect(() => {
-    if (mode !== "message" || !refocus.current) return;
-    refocus.current = false;
-    reportBtn.current?.focus({ preventScroll: true });
-  }, [mode]);
-
-  const reset = () => {
-    const at = document.activeElement;
-    refocus.current = !!problemBox.current && (problemBox.current.contains(at) || at === document.body);
-    setMode("message");
-    setText("");
-    setWhere("");
-    pick(null);
-    setError(null);
-  };
-
-  const failedSend = useRef<{ what: string; key: string } | null>(null);
+  const ready = !!kind && !!where && !!title.trim() && !!text.trim() && !busy;
+  const failed = useRef<{ what: string; key: string } | null>(null);
   const send = () => {
-    const words = text.trim();
-    if (!words || busy) return;
+    if (!ready || !kind || !where) return;
     const fd = new FormData();
-    fd.set("kind", mode);
-    fd.set("text", words);
-    if (mode === "problem") {
-      fd.set("where", where.trim());
-      if (file) fd.set("file", file);
-    }
-    // A one-time key a send (6 Nov); the same thing sent again after "Not sent" keeps the failed one's key, so one that
-    // in fact landed is not posted twice.
-    const what = JSON.stringify([mode, words, mode === "problem" ? where.trim() : "", mode === "problem" && file ? [file.name, file.size, file.lastModified] : null]);
-    const onceKey = failedSend.current?.what === what ? failedSend.current.key : newOnceKey();
-    failedSend.current = { what, key: onceKey };
-    fd.set("onceKey", onceKey);
+    fd.set("kind", kind);
+    fd.set("where", where);
+    fd.set("title", title.trim());
+    fd.set("text", text.trim());
+    if (file) fd.set("file", file);
+    // One key a ticket; sent again after "Not sent" it keeps the failed one's key, so one that landed isn't opened twice.
+    const what = JSON.stringify([kind, where, title.trim(), text.trim(), file ? [file.name, file.size] : null]);
+    const key = failed.current?.what === what ? failed.current.key : newOnceKey();
+    failed.current = { what, key };
+    fd.set("onceKey", key);
     setBusy(true);
     setError(null);
-    // A message shows at once, faded until it is in; a problem keeps its form until then.
-    const key = `p${Date.now()}`;
-    const asMessage = mode === "message";
-    if (asMessage) {
-      setPending((p) => [...p, { key, text: words }]);
-      setText("");
-    }
-    sendSupportAction(fd)
+    openTicketAction(fd)
       .then(
         (r) => {
           if (r.ok) {
-            failedSend.current = null;
-            setLines(r.thread);
-            if (!asMessage) reset();
+            failed.current = null;
+            onSent(r.data, r.ticketId);
+          } else setError(r.error);
+        },
+        () => setError("Not sent. Check your connection and try again.")
+      )
+      .finally(() => setBusy(false));
+  };
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      send();
+    } else if (e.key === "Escape" && canCancel) {
+      e.preventDefault();
+      onCancel();
+    }
+  };
+
+  return (
+    <div className={`sup-new${busy ? " busy" : ""}`} onPaste={paste} onKeyDown={keys}>
+      <span className="dlh-label">What kind</span>
+      <div className="sup-kinds" role="radiogroup" aria-label="What kind">
+        {TICKET_KINDS.map((k) => (
+          <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} className={`sup-kindtile${kind === k.key ? " on" : ""}`} onClick={() => setKind(k.key)}>
+            <KindIcon kind={k.key} />
+            {k.tile}
+          </button>
+        ))}
+      </div>
+      <span className="dlh-label">Where</span>
+      <div className="sup-chips" role="radiogroup" aria-label="Where">
+        {TICKET_WHERE.map((w) => (
+          <button key={w.key} type="button" role="radio" aria-checked={where === w.key} className={`sup-chip${where === w.key ? " on" : ""}`} onClick={() => setWhere(w.key)}>
+            {w.word}
+          </button>
+        ))}
+      </div>
+      <label className="sup-field">
+        <span className="dlh-label">Title</span>
+        <input className="dlh-line" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label className="sup-field">
+        <span className="dlh-label">Message</span>
+        <textarea className="dlh-line sup-line sup-msg" rows={2} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} />
+      </label>
+      <div className="sup-foot">
+        {file ? (
+          <span className="sup-file">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the coach's own file, before it is sent */}
+            {preview && <img src={preview} alt="" />}
+            <span className="sup-file-name">{file.name || "Screenshot"}</span>
+            <button type="button" className="sup-textact" onClick={() => pick(null)}>
+              Remove
+            </button>
+          </span>
+        ) : (
+          <button type="button" className="sup-textact sup-attach" onClick={() => picker.current?.click()}>
+            Attach screenshot
+          </button>
+        )}
+        <input
+          ref={picker}
+          type="file"
+          accept={SCREENSHOT_TYPES.join(",")}
+          hidden
+          onChange={(e) => {
+            attach(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        <span className="sup-foot-end">
+          {canCancel && (
+            <button type="button" className="sup-textact" onClick={onCancel}>
+              Cancel
+            </button>
+          )}
+          <button type="button" className="dlh-go sup-go" disabled={!ready} onClick={send}>
+            Send
+          </button>
+        </span>
+      </div>
+      {error && (
+        <p className="sup-err" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function TicketChat({
+  ticket,
+  lines,
+  busy,
+  setBusy,
+  onBack,
+  onNew,
+  onData,
+  onSeen,
+}: {
+  ticket: TicketRow;
+  lines: SupportLine[];
+  busy: boolean;
+  setBusy: (b: boolean) => void;
+  onBack: () => void;
+  onNew: () => void;
+  onData: (d: CoachSupportData) => void;
+  onSeen: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const seeing = useRef(false);
+
+  // Norcoach's lines are read once the ticket is on screen in a tab on screen.
+  const unread = lines.some((l) => l.unread);
+  useEffect(() => {
+    const el = card.current;
+    if (!el || !unread) return;
+    let inView = false;
+    const look = () => {
+      if (!inView || document.visibilityState !== "visible" || seeing.current) return;
+      seeing.current = true;
+      markTicketSeenAction(ticket.id)
+        .then(onSeen)
+        .catch(() => {})
+        .finally(() => {
+          seeing.current = false;
+        });
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        const e = entries[entries.length - 1];
+        inView = e.isIntersecting && e.intersectionRatio > 0;
+        look();
+      },
+      { threshold: [0, 0.1] }
+    );
+    io.observe(el);
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", look);
+    };
+  }, [unread, ticket.id, onSeen]);
+
+  const failed = useRef<{ words: string; key: string } | null>(null);
+  const send = () => {
+    const words = text.trim();
+    if (!words || busy) return;
+    const onceKey = failed.current?.words === words ? failed.current.key : newOnceKey();
+    failed.current = { words, key: onceKey };
+    const key = `p${Date.now()}`;
+    setBusy(true);
+    setError(null);
+    setPending((p) => [...p, { key, text: words }]);
+    setText("");
+    replyTicketAction(ticket.id, words, onceKey)
+      .then(
+        (r) => {
+          if (r.ok) {
+            failed.current = null;
+            onData(r.data);
           } else {
             setError(r.error);
-            if (asMessage) setText(words);
+            setText(words);
           }
         },
         () => {
           setError("Not sent. Check your connection and try again.");
-          if (asMessage) setText(words);
+          setText(words);
         }
       )
       .finally(() => {
         setBusy(false);
-        if (asMessage) setPending((p) => p.filter((x) => x.key !== key));
+        setPending((p) => p.filter((x) => x.key !== key));
       });
   };
+  const open = ticketOpen(ticket);
 
-  const problemKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      reset();
-    } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      send();
-    }
-  };
-
-  const body = (
-      <div ref={card} className={`sup-card${panel ? " sup-panel" : ""}`}>
-        <SupportThread lines={lines} pending={pending} />
-        {mode === "message" ? (
-          <SupportLineBox
-            value={text}
-            onChange={setText}
-            onSend={send}
-            label="Message to Norcoach"
-            busy={busy}
-            pills={!panel}
-            extra={
-              <button
-                ref={reportBtn}
-                type="button"
-                className={panel ? "sup-panelpill sup-report" : "rsr-pill sup-report"}
-                onClick={() => {
-                  setMode("problem");
-                  setError(null);
-                }}
-              >
-                <FlagIcon /> Report a problem
-              </button>
-            }
-          />
-        ) : (
-          <div ref={problemBox} className={`sup-problem${busy ? " busy" : ""}`} onPaste={paste} onKeyDown={problemKey}>
-            {panel ? (
-              <>
-                <label className="sup-field">
-                  <span className="dlh-label">What happened</span>
-                  <textarea className="dlh-line sup-line" rows={2} value={text} maxLength={4000} autoFocus onChange={(e) => setText(e.target.value)} />
-                </label>
-                <label className="sup-field">
-                  <span className="dlh-label">Where</span>
-                  <input className="dlh-line" value={where} maxLength={200} onChange={(e) => setWhere(e.target.value)} />
-                </label>
-              </>
-            ) : (
-              <Fields cols={1}>
-                <Line label="What happened" tall>
-                  <textarea className="dlh-line" rows={2} value={text} maxLength={4000} autoFocus onChange={(e) => setText(e.target.value)} />
-                </Line>
-                <Line label="Where">
-                  <input className="dlh-line" value={where} maxLength={200} onChange={(e) => setWhere(e.target.value)} />
-                </Line>
-              </Fields>
-            )}
-            <div className="sup-foot">
-              {file ? (
-                <span className="sup-file">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- the coach's own file, before it is sent */}
-                  {preview && <img src={preview} alt="" />}
-                  <span className="sup-file-name">{file.name || "Screenshot"}</span>
-                  {panel ? (
-                    <button type="button" className="sup-textact" onClick={() => pick(null)}>
-                      Remove
-                    </button>
-                  ) : (
-                    <Word tone="sec" onClick={() => pick(null)}>
-                      Remove
-                    </Word>
-                  )}
-                </span>
-              ) : panel ? (
-                <button type="button" className="sup-textact sup-attach" onClick={() => picker.current?.click()}>
-                  Attach screenshot
-                </button>
-              ) : (
-                <Word className="sup-attach" onClick={() => picker.current?.click()}>
-                  Attach screenshot
-                </Word>
-              )}
-              <input
-                ref={picker}
-                type="file"
-                accept={SCREENSHOT_TYPES.join(",")}
-                hidden
-                onChange={(e) => {
-                  attach(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-              <span className="sup-foot-end">
-                {panel ? (
-                  <>
-                    <button type="button" className="sup-textact" onClick={reset}>
-                      Cancel
-                    </button>
-                    <button type="button" className="dlh-go sup-panelgo" disabled={!text.trim() || busy} onClick={send}>
-                      Send
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Word tone="sec" onClick={reset}>
-                      Cancel
-                    </Word>
-                    <Pill go disabled={!text.trim() || busy} onClick={send}>
-                      Send
-                    </Pill>
-                  </>
-                )}
-              </span>
-            </div>
-          </div>
-        )}
-        {error && (
-          <p className="sup-err" role="alert">
-            {error}
-          </p>
-        )}
+  return (
+    <div ref={card} className="sup-chat">
+      <div className="sup-chathead">
+        <button type="button" className="sup-back" onClick={onBack}>
+          ‹ Your tickets
+        </button>
+        <b>{ticket.title}</b>
+        <small>
+          <TicketTags kind={ticket.kind} where={ticket.where} />
+          <span className="sup-tagsep" aria-hidden="true" />
+          <span>{ticket.date}</span>
+        </small>
       </div>
+      <SupportThread lines={lines} pending={pending} />
+      {open ? (
+        <div className="sup-compose">
+          <textarea
+            className="dlh-line sup-line"
+            rows={1}
+            value={text}
+            aria-label="Message to Norcoach"
+            maxLength={4000}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                send();
+              }
+            }}
+          />
+          <button type="button" className="dlh-go sup-send" disabled={!text.trim() || busy} onClick={send}>
+            Send
+          </button>
+        </div>
+      ) : (
+        <div className="sup-closed">
+          <span>{ticket.completedAt ? `Completed ${dayMonth(ticket.completedAt)}` : "Completed"}</span>
+          <button type="button" className="sup-textact" onClick={onNew}>
+            New ticket
+          </button>
+        </div>
+      )}
+      {error && (
+        <p className="sup-err" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
-  return panel ? body : <Part label="Your thread with Norcoach">{body}</Part>;
 }

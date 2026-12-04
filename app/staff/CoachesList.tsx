@@ -2,16 +2,19 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { StaffCoachFigures, StaffCoachRow } from "../lib/staffCoaches";
+import type { PlanFilter, StaffCoachFigures, StaffCoachRow } from "../lib/staffCoaches";
 import { typedNorcode } from "../lib/norcode";
 import { dayMonth } from "../lib/dayMonth";
 import { daysAgo, lastInWords, lengthSince } from "../lib/staffWords";
-import { SepJoin, StaffWho } from "./parts";
+import { SepJoin, StaffPick, StaffWho } from "./parts";
+import "../admin/redesign/measurements/measurements.css";
 
 // Coaches (26 Nov, Alex; docs/boards/staff-admin-mockup.html, "1 · Coaches"): the figures, then a row a coach. The
 // search finds a coach by name, business, email or Norcode (with or without its NC-, any case, spaces left out). A row
-// opens the coach. Pays, Paying and A month come only for someone who may see what coaches pay (`money`); without it
-// they are not in the props at all.
+// opens the coach. Paying and A month come only for someone who may see what coaches pay (`money`); without it they are
+// not in the props at all. Since 4 Dec (Alex: docs/boards/staff-support-coach-mockup.html): no Pays column (the plan says
+// it), each plan its own colour, the plans with their counts as the capsule to filter by, and the order a floating list:
+// Newest first, Oldest first, Most clients, Fewest clients.
 
 const squash = (s: string) => s.toLowerCase().replace(/\s+/g, "");
 
@@ -27,12 +30,36 @@ function matches(r: StaffCoachRow, q: string): boolean {
   return own.includes(code);
 }
 
+type Order = "newest" | "oldest" | "most" | "fewest";
+const ORDERS: readonly { key: Order; word: string }[] = [
+  { key: "newest", word: "Newest first" },
+  { key: "oldest", word: "Oldest first" },
+  { key: "most", word: "Most clients" },
+  { key: "fewest", word: "Fewest clients" },
+];
+const PLAN_FILTERS: readonly { key: PlanFilter | "all"; word: string }[] = [
+  { key: "all", word: "All" },
+  { key: "free", word: "Free" },
+  { key: "trial", word: "Trial" },
+  { key: "starter", word: "Starter" },
+  { key: "growth", word: "Growth" },
+  { key: "scale", word: "Scale" },
+];
+
 export function CoachesList({ figures, rows, money }: { figures: StaffCoachFigures; rows: StaffCoachRow[]; money: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const shown = useMemo(() => rows.filter((r) => matches(r, q)), [rows, q]);
+  const [plan, setPlan] = useState<PlanFilter | "all">("all");
+  const [order, setOrder] = useState<Order>("newest");
+  const shown = useMemo(() => {
+    const list = rows.filter((r) => matches(r, q) && (plan === "all" || r.filter === plan));
+    const by = (a: StaffCoachRow, b: StaffCoachRow) =>
+      order === "oldest" ? a.joinedAt.localeCompare(b.joinedAt) || a.id - b.id : order === "most" ? b.clients - a.clients || b.joinedAt.localeCompare(a.joinedAt) : order === "fewest" ? a.clients - b.clients || b.joinedAt.localeCompare(a.joinedAt) : b.joinedAt.localeCompare(a.joinedAt) || b.id - a.id;
+    return [...list].sort(by);
+  }, [rows, q, plan, order]);
   const perCoach = figures.coaches ? Math.round(figures.clients / figures.coaches) : 0;
-  const cols = money ? 7 : 6;
+  const cols = 6;
+  const countOf = (k: PlanFilter | "all") => (k === "all" ? rows.length : rows.filter((r) => r.filter === k).length);
 
   return (
     <div className="stf-screen">
@@ -78,6 +105,20 @@ export function CoachesList({ figures, rows, money }: { figures: StaffCoachFigur
         </div>
       </div>
 
+      <div className="stf-coach-tools">
+        <div className="rd-btn-group" role="tablist" aria-label="Plan">
+          {PLAN_FILTERS.map((p) => (
+            <button key={p.key} type="button" role="tab" aria-selected={plan === p.key} className={plan === p.key ? "on" : undefined} onClick={() => setPlan(p.key)}>
+              {p.word}
+              <span className="stf-plan-n">{countOf(p.key)}</span>
+            </button>
+          ))}
+        </div>
+        <span className="stf-coach-tools-end">
+          <StaffPick label="Order" value={order} options={ORDERS} onChange={setOrder} />
+        </span>
+      </div>
+
       <div className="stf-card">
         {rows.length === 0 ? (
           <div className="stf-empty">None yet</div>
@@ -87,7 +128,6 @@ export function CoachesList({ figures, rows, money }: { figures: StaffCoachFigur
               <tr>
                 <th>Coach</th>
                 <th>Plan</th>
-                {money && <th className="num">Pays</th>}
                 <th>With us</th>
                 <th className="num">Clients</th>
                 <th>Last in</th>
@@ -126,7 +166,6 @@ export function CoachesList({ figures, rows, money }: { figures: StaffCoachFigur
                       <td>
                         <span className={`stf-state${r.plan.tone ? ` ${r.plan.tone}` : ""}`}>{r.plan.word}</span>
                       </td>
-                      {money && <td className={`num${!r.pays || r.pays.trial ? " stf-dash" : ""}`}>{r.pays ? r.pays.words : "—"}</td>}
                       <td>
                         <SepJoin parts={[`Since ${dayMonth(r.joinedAt)}`, lengthSince(r.joinedAt)]} />
                       </td>

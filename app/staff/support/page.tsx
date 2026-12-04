@@ -1,13 +1,16 @@
 import { requireStaff } from "../../lib/staff";
-import { listSupportCoachIds, listSupportThreads } from "../../lib/support";
-import { SupportInbox } from "./SupportInbox";
+import { listTickets } from "../../lib/support";
+import { TicketsBoard } from "./TicketsBoard";
 
-// Support on the staff admin (26 Nov, Alex; the staff spec, screen 3): every coach's thread, newest word first, each
-// opening in place, and Message all coaches. Staff who may answer support only.
+// Support on the staff admin (26 Nov; tickets since 4 Dec, Alex: A of docs/boards/staff-support-coach-mockup.html): the
+// coaches' tickets that are broken or a question, the open one as a chat beside them. `?ticket=<id>` opens that one (a
+// coach's Support tab links here). Staff who may answer support only.
 //   admin.norcoachapp.com/support
 export const dynamic = "force-dynamic";
 
-export default async function StaffSupportPage() {
+export default async function StaffSupportPage({ searchParams }: { searchParams: Promise<{ ticket?: string }> }) {
   await requireStaff("support");
-  return <SupportInbox initial={listSupportThreads()} coaches={listSupportCoachIds().length} />;
+  const { ticket } = await searchParams;
+  const open = Number(ticket);
+  return <TicketsBoard mode="support" initial={listTickets("owner", { kind: "support" })} openId={Number.isInteger(open) && open > 0 ? open : null} />;
 }

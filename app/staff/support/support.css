@@ -1,29 +1,59 @@
-/* The staff admin's Support (26 Nov, Alex; app/staff/support): the inbox's rows and a thread's own touches. Everything
-   else is staff.css's (`.stf-thread`, `.stf-bub`, `.stf-compose`, `.stf-line`, the table, the pills). */
+/* The staff admin's Support and Feedback (26 Nov; tickets since 4 Dec, Alex: A of docs/boards/staff-support-coach-mockup.html;
+   TicketsBoard.tsx): the tickets on the left, the open one as a chat beside them. Everything else is staff.css's
+   (`.stf-thread`, `.stf-bub`, `.stf-compose`, `.stf-line`, the pills) and the coach side's tags and tiles (settings/support.css). */
 
-/* A thread: the compose row under the lines, the hairline over it only when lines are there. */
-.stf-sup-thread > .stf-compose:first-child { box-shadow: none; }
-.stf-sup-thread .stf-compose { align-items: flex-end; }
-.stf-sup-thread .stf-compose .stf-line { min-height: 34px; max-height: 140px; overflow-y: auto; }
-.stf-sup-thread .stf-compose .stf-pill { flex: none; }
-.stf-sup-thread .stf-bub img { margin-top: 8px; }
-/* A line on its way: faded until it is in. */
+.stf-tix .rd-btn-group button { display: inline-flex; align-items: center; gap: 6px; }
+.stf-tix-n { font-size: 11.5px; font-weight: 600; color: #b8471f; }
+.rd-btn-group button.on .stf-tix-n { color: #f2a888; }
+/* The two panes fill the window under the head: the list scrolls on its own, the chat too. */
+.stf-tix-split { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 16px; height: calc(100vh - 140px); height: calc(100dvh - 140px); min-height: 420px; margin-top: 20px; }
+.stf-tix-list { overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
+.stf-tk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; width: 100%; padding: 12px 14px 12px 16px; border: 0; border-top: 1px solid var(--stf-div); background: none; font: inherit; text-align: left; cursor: pointer; }
+.stf-tk:first-child { border-top: 0; }
+.stf-tk:hover { background: var(--stf-hover); }
+.stf-tk.on { background: #eef0f3; }
+.stf-tk:focus-visible { outline: none; background: var(--stf-hover); }
+.stf-tk .stf-face { margin-top: 1px; }
+.stf-tk-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.stf-tk-main b { overflow: hidden; font-size: 14.5px; font-weight: 600; color: var(--stf-ink); text-overflow: ellipsis; white-space: nowrap; }
+.stf-tk-main small, .stf-tix-title small { display: flex; align-items: center; min-width: 0; font-size: 12.5px; font-weight: 500; color: var(--stf-muted); white-space: nowrap; }
+.stf-tk-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.stf-tk-end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 12px; font-weight: 500; color: var(--stf-muted); font-variant-numeric: tabular-nums; }
+
+/* The open ticket: its head, the lines scrolling, the reply line (or who completed it) at its foot. */
+.stf-tix-chat { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.stf-tix-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.stf-tix-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+.stf-tix-head .stf-face { width: 36px; height: 36px; font-size: 14px; }
+.stf-tix-title { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.stf-tix-title b { overflow: hidden; font-size: 16px; font-weight: 600; color: var(--stf-ink); text-overflow: ellipsis; white-space: nowrap; }
+.stf-tix-complete { flex: none; }
+.stf-tix-complete svg { translate: 0 -0.5px; }
+.stf-tix-thread { flex: 1; min-height: 0; overflow-y: auto; align-content: start; scrollbar-width: thin; }
+.stf-tix-chat .stf-compose { align-items: flex-end; }
+.stf-tix-chat .stf-compose .stf-line { min-height: 34px; max-height: 140px; overflow-y: auto; scrollbar-width: none; resize: none; }
+.stf-tix-closed { display: flex; align-items: center; min-height: 52px; padding: 0 18px; box-shadow: inset 0 1px 0 var(--stf-div); font-size: 13px; font-weight: 500; color: var(--stf-muted); }
 .stf-sup-pending { opacity: 0.5; }
 .stf-sup-err { padding: 0 18px 12px; margin: 0; }
+.stf-bub img { margin-top: 8px; }
 
-/* The inbox: a coach a row. The name and their last line take the room left, cut to the line. */
-.stf-sup-inbox td.stf-sup-who { width: 100%; max-width: 0; }
-.stf-sup-inbox td.stf-sup-who small { white-space: nowrap; }
-.stf-sup-inbox tr.unread .stf-who small { color: var(--stf-body); }
-.stf-sup-inbox td.stf-sup-when { color: var(--stf-muted); text-align: right; }
-.stf-sup-inbox td.stf-sup-mark { padding-left: 0; padding-right: 0; text-align: right; }
-.stf-sup-inbox td.stf-sup-mark + td.stf-sup-mark { padding-left: 8px; }
-/* The open thread under its row, on the shared fold. */
-.stf-sup-inbox td.stf-foldcell .stf-sup-thread { box-shadow: inset 0 1px 0 var(--stf-div); }
+/* Complete's pop-up: the title on its clean line, the kind tiles and the where chips. */
+.stf-tix-form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.stf-tix-form > .dlh-label { margin-top: 8px; }
 
-/* A coach's page: their thread in its card. */
-.stf-sup-card { overflow: hidden; }
+/* The floating list a StaffPick opens: the word, the check on the picked one. */
+.pb-menu.stf-pick { min-width: 180px; }
+.stf-pick-word { flex: 1; }
 
-/* Message all coaches: the words on the pop-up's clean line, growing to six lines. */
-.stf-sup-all { margin-top: 4px; }
-.stf-sup-all textarea.dlh-line { min-height: 96px; max-height: 220px; overflow-y: auto; }
+/* A coach's page, Support tab: their tickets as a table, New ticket on its head. */
+.stf-ctix td.stf-ctix-title { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.stf-ctix td.stf-ctix-title b { font-weight: 600; color: var(--stf-ink); }
+
+@media (max-width: 860px) {
+  .stf-tix-split { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .stf-tix-list { max-height: 320px; }
+  .stf-tix-chat { min-height: 480px; }
+}
+
+/* New ticket and Complete: the fields one under another, as a .dlh card holds them. */
+.stf-tix-msg { resize: vertical; min-height: 72px; font: inherit; }

@@ -3,102 +3,87 @@
 import { revalidatePath } from "next/cache";
 import { staffForAction, staffFirst } from "../../lib/staff";
 import { once, onceKeyOf } from "../../lib/once";
-import {
-  addSupportMessage,
-  isSupportCoach,
-  listSupportCoachIds,
-  listSupportThreads,
-  markSupportProblemDone,
-  markSupportSeen,
-  supportThreadView,
-  type SupportInboxRow,
-  type SupportLine,
-} from "../../lib/support";
+import { addTicketLine, completeTicket, getTicket, isSupportCoach, listTickets, markTicketSeen, openTicket, ticketLines, type SupportLine, type TicketRow } from "../../lib/support";
 
-// The staff admin's Support (26 Nov, Alex; the staff spec, screens 2 and 3): the coaches' threads as the owner reads
-// them on the coach admin's Coaches (lib/support.ts, the one `seen_by_owner`), answered by anyone on staff who may
-// answer support. Every one checks who is asking itself (staffForAction("support")) and answers `{ error }` rather than
-// throwing. A line staff write carries who wrote it (`by`, their name), shown on the staff side only; the coach reads it
-// as Norcoach and gets the same unread dot as an owner's reply.
+// The staff admin's Support and Feedback (26 Nov; tickets since 4 Dec, Alex: docs/boards/staff-support-coach-mockup.html):
+// every coach's tickets, answered by anyone on staff who may answer support. Every one checks who is asking itself
+// (staffForAction("support")) and answers `{ error }` rather than throwing. A line staff write carries who wrote it
+// (`by`, their name), shown on the staff side only; the coach reads it as Norcoach.
 
 type Fail = { error: string };
-export type StaffThreadResult = { lines: SupportLine[]; error?: undefined } | Fail;
-
-const coachIdOf = (v: unknown) => {
-  const id = Number(v);
-  return Number.isInteger(id) && id > 0 ? id : null;
-};
+export type TicketLinesResult = { lines: SupportLine[]; ticket: TicketRow | null; error?: undefined } | Fail;
 
 /** What a staff line says who wrote it: the name staff go by, else the email before the @. */
 const writer = (m: { name: string | null; email: string }) => (m.name?.trim() || staffFirst(m)).slice(0, 80);
+const idOf = (v: unknown) => {
+  const id = Number(v);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+const rowOf = (id: number, coachId: number) => listTickets("owner", { coachId }).find((t) => t.id === id) ?? null;
 
-/** Every coach's thread, newest first. */
-export async function loadStaffInboxAction(): Promise<{ rows: SupportInboxRow[]; error?: undefined } | Fail> {
+/** Support's tickets (Broken and Question) or Feedback's, newest line first. */
+export async function loadStaffTicketsAction(kind: "support" | "feedback"): Promise<{ rows: TicketRow[]; error?: undefined } | Fail> {
   const who = await staffForAction("support");
   if (!who.staff) return { error: who.error };
-  return { rows: listSupportThreads() };
+  return { rows: listTickets("owner", { kind: kind === "feedback" ? "feedback" : "support" }) };
 }
 
-/** One coach's thread as Norcoach reads it. */
-export async function loadStaffThreadAction(coachId: number): Promise<StaffThreadResult> {
+/** One ticket's chat as Norcoach reads it. */
+export async function loadStaffTicketAction(ticketId: number): Promise<TicketLinesResult> {
   const who = await staffForAction("support");
   if (!who.staff) return { error: who.error };
-  const id = coachIdOf(coachId);
-  if (!id || !isSupportCoach(id)) return { error: "No such coach" };
-  return { lines: supportThreadView(id, "owner") };
+  const id = idOf(ticketId);
+  const t = id ? getTicket(id) : null;
+  if (!t || !isSupportCoach(t.coach_id)) return { error: "No such ticket" };
+  return { lines: ticketLines(t.id, "owner"), ticket: rowOf(t.id, t.coach_id) };
 }
 
-/** A thread opened on staff: the coach's lines are read (for every owner and staff member: one read mark). */
-export async function markStaffThreadSeenAction(coachId: number): Promise<{ error?: string }> {
+/** A ticket opened on staff: the coach's lines are read (one read mark for everyone on staff); a feedback is Seen. */
+export async function markStaffTicketSeenAction(ticketId: number): Promise<{ error?: string }> {
   const who = await staffForAction("support");
   if (!who.staff) return { error: who.error };
-  const id = coachIdOf(coachId);
-  if (!id) return { error: "No such coach" };
-  if (markSupportSeen(id, "owner")) revalidatePath("/staff", "layout");
+  const id = idOf(ticketId);
+  if (!id) return { error: "No such ticket" };
+  if (markTicketSeen(id, "owner", writer(who.staff))) revalidatePath("/staff", "layout");
   return {};
 }
 
-/** Staff write to a coach: an answer, or the first word in an empty thread. Back with the thread as it now stands. */
-export async function replyStaffSupportAction(coachId: number, text: string, onceKey?: string): Promise<StaffThreadResult> {
+/** Staff answer in a ticket. Back with its chat as it now stands. */
+export async function replyStaffTicketAction(ticketId: number, text: string, onceKey?: string): Promise<TicketLinesResult> {
   const who = await staffForAction("support");
   if (!who.staff) return { error: who.error };
-  const id = coachIdOf(coachId);
+  const id = idOf(ticketId);
   const words = String(text ?? "").trim();
-  if (!id || !isSupportCoach(id)) return { error: "No such coach" };
+  const t = id ? getTicket(id) : null;
+  if (!t || !isSupportCoach(t.coach_id)) return { error: "No such ticket" };
   if (!words) return { error: "Nothing to send" };
   // Taken once (lib/once.ts): sent again after a dropped signal, it posts no second line.
-  await once(`replyStaffSupportAction:${id}`, onceKeyOf(onceKey), () => {
-    // Answering is reading what came before.
-    markSupportSeen(id, "owner");
-    addSupportMessage({ coachId: id, from: "owner", kind: "message", text: words, by: writer(who.staff) });
-  });
+  const sent = await once(`replyStaffTicketAction:${t.id}`, onceKeyOf(onceKey), () => !!addTicketLine({ ticketId: t.id, from: "owner", text: words, by: writer(who.staff) }));
+  if (!sent) return { error: "This ticket is completed" };
   revalidatePath("/staff", "layout");
-  return { lines: supportThreadView(id, "owner") };
+  return { lines: ticketLines(t.id, "owner"), ticket: rowOf(t.id, t.coach_id) };
 }
 
-/** A problem closed. Back with its thread. */
-export async function markStaffProblemDoneAction(messageId: number): Promise<StaffThreadResult> {
+/** Staff complete a ticket with its title, kind and where as the pop-up has them. */
+export async function completeStaffTicketAction(ticketId: number, input: { title: string; kind: string; where: string }): Promise<TicketLinesResult> {
   const who = await staffForAction("support");
   if (!who.staff) return { error: who.error };
-  const m = markSupportProblemDone(Number(messageId));
-  if (!m) return { error: "No such problem" };
+  const id = idOf(ticketId);
+  const t = id ? completeTicket(id, { title: String(input?.title ?? ""), kind: String(input?.kind ?? ""), where: String(input?.where ?? ""), by: writer(who.staff) }) : null;
+  if (!t) return { error: "No such ticket" };
   revalidatePath("/staff", "layout");
-  return { lines: supportThreadView(m.coach_id, "owner") };
+  return { lines: ticketLines(t.id, "owner"), ticket: rowOf(t.id, t.coach_id) };
 }
 
-/** Message all coaches: the same words into every coach's thread (listSupportCoachIds). Back with how many it went to. */
-export async function messageAllCoachesAction(text: string, onceKey?: string): Promise<{ sent: number; error?: undefined } | Fail> {
+/** Staff write to a coach first: a ticket of their own on the coach's page. Back with its id. */
+export async function openStaffTicketAction(coachId: number, input: { kind: string; where: string; title: string; text: string }, onceKey?: string): Promise<{ id: number; error?: undefined } | Fail> {
   const who = await staffForAction("support");
   if (!who.staff) return { error: who.error };
-  const words = String(text ?? "").trim();
-  if (!words) return { error: "Nothing to send" };
-  const ids = listSupportCoachIds();
-  if (!ids.length) return { error: "No coaches yet" };
+  const coach = idOf(coachId);
+  if (!coach || !isSupportCoach(coach)) return { error: "No such coach" };
   const by = writer(who.staff);
-  const sent = await once(`messageAllCoachesAction`, onceKeyOf(onceKey), () => {
-    for (const id of ids) addSupportMessage({ coachId: id, from: "owner", kind: "message", text: words, by });
-    return ids.length;
-  });
+  const id = await once(`openStaffTicketAction:${coach}`, onceKeyOf(onceKey), () => openTicket({ coachId: coach, from: "owner", kind: String(input?.kind ?? ""), where: String(input?.where ?? ""), title: String(input?.title ?? ""), text: String(input?.text ?? ""), by })?.id ?? null);
+  if (id == null) return { error: "Add the kind, where, a title and the message" };
   revalidatePath("/staff", "layout");
-  return { sent };
+  return { id };
 }

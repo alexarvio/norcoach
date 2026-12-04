@@ -3,18 +3,20 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { staffRemoveCoachAction, staffSetCoachPaysAction } from "../../coachActions";
-import { StaffConfirm } from "../../parts";
+import { StaffConfirm, StaffSwitch } from "../../parts";
 
-// A coach's page's two actions (26 Nov, Alex; docs/boards/staff-admin-mockup.html "2 · A coach"), words on their rows,
-// each asking first in the confirm anatomy: Make them pay / Make it free on Billing's Plan row, Remove on Account's last.
+// A coach's page's two actions, each asking first in the confirm anatomy (26 Nov, Alex; 4 Dec, Alex:
+// docs/boards/staff-support-coach-mockup.html): Uses Norcoach free as a switch on Billing (the plan itself is theirs to
+// pick, "we cant decide what the coach pays"), Remove in red words on the head.
 
-/** Make them pay (a free coach) or Make it free (one who pays). */
-export function PlanAction({ coachId, name, first, pays }: { coachId: number; name: string; first: string; pays: boolean }) {
+/** Uses Norcoach free: on lets them in for nothing (a live subscription ends), off asks them to subscribe. */
+export function FreeSwitch({ coachId, name, first, free }: { coachId: number; name: string; first: string; free: boolean }) {
+  const pays = !free;
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, start] = useTransition();
-  const word = pays ? "Make it free" : "Make them pay";
+  const word = pays ? "Make it free" : "Stop";
   const go = () =>
     start(async () => {
       const res = await staffSetCoachPaysAction(coachId, !pays);
@@ -27,15 +29,15 @@ export function PlanAction({ coachId, name, first, pays }: { coachId: number; na
     });
   return (
     <>
-      <button type="button" className="stf-act" onClick={() => (setError(null), setAsking(true))}>
-        {word}
-      </button>
+      <span className="stf-kv-acts">
+        <StaffSwitch on={free} label="Uses Norcoach free" disabled={busy} onChange={() => (setError(null), setAsking(true))} />
+      </span>
       <StaffConfirm
         open={asking}
         onClose={() => setAsking(false)}
-        title={pays ? `Make Norcoach free for ${first}?` : `Make ${first} pay?`}
+        title={pays ? `Make Norcoach free for ${first}?` : `Stop Norcoach being free for ${first}?`}
         thing={{ name }}
-        description={pays ? "A subscription they have on Stripe ends now, so nothing more is charged." : "They subscribe the next time they sign in."}
+        description={pays ? "A subscription they have on Stripe ends now, so nothing more is charged." : "They pick a plan and subscribe the next time they sign in."}
         confirm={word}
         busy={busy}
         error={error}

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "../components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../components/ui/dropdown-menu";
 import { ConfirmText, ConfirmThing, type ConfirmThingProps } from "../admin/redesign/ConfirmParts";
 
 // The staff screens' shared parts (26 Nov, Alex; app/staff/staff.css). The drawn bar is the coach admin's own `Sep` /
@@ -108,5 +109,33 @@ export function StaffDialog({ open, onClose, title, children }: { open: boolean;
         {children}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** A choice that opens the floating list (the ⋯ menu's look, docs/DESIGN-RULES-ADMIN.md §6): the white pill with what is
+ *  picked and a chevron, a row an option, the picked one with its check (Feedback's where, Coaches' order). */
+export function StaffPick<K extends string>({ value, options, onChange, label }: { value: K; options: readonly { key: K; word: string }[]; onChange: (k: K) => void; label: string }) {
+  const picked = options.find((o) => o.key === value) ?? options[0];
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger className="stf-pill" aria-label={label}>
+        {picked?.word}
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="pb-menu stf-pick">
+        {options.map((o) => (
+          <DropdownMenuItem key={o.key} onSelect={() => onChange(o.key)}>
+            <span className="stf-pick-word">{o.word}</span>
+            {o.key === value && (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 12.5l4 4 8-9" />
+              </svg>
+            )}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

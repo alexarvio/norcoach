@@ -303,8 +303,9 @@ export function deleteCoachAccount(coachId: number): boolean {
   data.exercises = data.exercises.filter((e) => e.coach_id !== coachId);
   data.meeting_notes = data.meeting_notes.filter((n) => !blockIds.has(n.meeting_id));
   data.meetings = data.meetings.filter((m) => !blockIds.has(m.id));
-  // Their Support thread and its screenshots (lib/support.ts), which nothing could read or remove after this.
+  // Their Support tickets, their lines and screenshots (lib/support.ts), which nothing could read or remove after this.
   if (data.support_messages) data.support_messages = data.support_messages.filter((m) => m.coach_id !== coachId);
+  if (data.support_tickets) data.support_tickets = data.support_tickets.filter((t) => t.coach_id !== coachId);
   data.users = data.users.filter((u) => u.id !== coachId);
   persist();
   void deleteUploadFolder(`support/${coachId}/`).catch((error) => console.error(`[support] screenshots of coach ${coachId} not removed:`, error));

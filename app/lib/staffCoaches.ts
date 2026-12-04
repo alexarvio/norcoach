@@ -4,7 +4,11 @@ import { getData } from "./db";
 import { clerkOn } from "./clerk";
 import { isOwner } from "./auth";
 import { billingOn, billingView, getBilling, priceFor, TRIAL_DAYS, type BillingInterval } from "./billing";
-import { readPrice, stripeTestMode } from "./stripe";
+import { customerCard, customerInvoices, readPrice, stripeTestMode, type NorcoachInvoice } from "./stripe";
+import { norcoachPlan, type NorcoachPlanKey } from "./norcoachPlans";
+import { paymentsState } from "./payments";
+import { phoneLine } from "./phone";
+import { exampleClientOf } from "./exampleClient";
 import { getCoachProfile } from "./queries";
 import { countryOf } from "./countries";
 import { isNorcode, norcode, typedNorcode } from "./norcode";
@@ -85,7 +89,7 @@ export function money(amount: number, currency: string): string {
 // ---- What Clerk knows ------------------------------------------------------------------------------------------
 
 /** When the coach was last in, where from, and how they sign in, as Clerk records them. */
-type ClerkFacts = { lastInAt: string | null; city: string | null; country: string | null; signIn: string[] };
+type ClerkFacts = { lastInAt: string | null; city: string | null; country: string | null; signIn: string[]; /** Where they are signed in now: `Chrome on Macintosh`, `Safari on iPhone`. */ devices: string[] };
 const CLERK_TTL = 10 * 60 * 1000;
 const clerkCache = (g.__staffClerk ??= new Map());
 
@@ -118,9 +122,18 @@ async function clerkFacts(ids: string[]): Promise<Map<string, ClerkFacts>> {
         try {
           const list = await clerk.sessions.getSessionList({ userId: u.id, limit: 10 });
           const latest = [...list.data].filter((s) => s.latestActivity?.city || s.latestActivity?.country).sort((a, b) => b.lastActiveAt - a.lastActiveAt)[0];
-          return { city: latest?.latestActivity?.city ?? null, country: latest?.latestActivity?.country ?? null };
+          const devices = [
+            ...new Set(
+              list.data
+                .filter((s) => s.status === "active")
+                .sort((a, b) => b.lastActiveAt - a.lastActiveAt)
+                .map((s) => [s.latestActivity?.browserName, s.latestActivity?.deviceType].filter(Boolean).join(" on "))
+                .filter(Boolean),
+            ),
+          ].slice(0, 3);
+          return { city: latest?.latestActivity?.city ?? null, country: latest?.latestActivity?.country ?? null, devices };
         } catch {
-          return { city: null, country: null };
+          return { city: null, country: null, devices: [] as string[] };
         }
       }),
     );
@@ -156,27 +169,34 @@ const place = (f: ClerkFacts | undefined, long: boolean) => {
 
 // ---- The plan as a pill --------------------------------------------------------------------------------------
 
-export type PlanTone = "" | "ink" | "grey" | "rust" | "red";
+export type PlanTone = "" | "ink" | "grey" | "rust" | "red" | NorcoachPlanKey;
 export type PlanPill = { word: string; tone: PlanTone };
+/** What the Coaches list filters on (4 Dec, Alex: "we can also toggle the coaches by that"): their Norcoach plan by name,
+ *  a trial, free, or anything else (a payment that failed, cancelled, not started). */
+export type PlanFilter = "free" | "trial" | NorcoachPlanKey | "other";
 
 type CoachMoney = { status: string; interval: BillingInterval | null; monthly: number | null; currency: string | null };
 
-/** The plan's pill: Monthly or Yearly green, Trial ink, Free and Not started grey, Payment failed rust, Read-only red. */
-function planOf(u: CoachUser): { pill: PlanPill; money: Omit<CoachMoney, "monthly" | "currency">; view: ReturnType<typeof billingView> } {
+/** The plan's pill (4 Dec, Alex: "if it's starter, if it's growth, if it's scaled, different colors"): a paid plan by its
+ *  name in its own colour (Starter blue, Growth violet, Scale gold; Monthly or Yearly green when Stripe's price is none of
+ *  them), Trial ink, Free and Not started grey, Payment failed rust, Read-only red. */
+function planOf(u: CoachUser): { pill: PlanPill; filter: PlanFilter; money: Omit<CoachMoney, "monthly" | "currency">; view: ReturnType<typeof billingView> } {
   const owner = isOwner(u);
   const view = billingView(u.id, owner);
   const interval = view.interval;
-  if (!view.on) return { pill: view.status === "free" ? { word: "Free", tone: "grey" } : { word: "Not started", tone: "grey" }, money: { status: view.status === "free" ? "free" : "needed", interval: null }, view };
+  const named = norcoachPlan(getBilling(u.id).plan);
+  if (!view.on) return { pill: view.status === "free" ? { word: "Free", tone: "grey" } : { word: "Not started", tone: "grey" }, filter: view.status === "free" ? "free" : "other", money: { status: view.status === "free" ? "free" : "needed", interval: null }, view };
   let pill: PlanPill;
   if (view.access.state === "readonly") pill = { word: "Read-only", tone: "red" };
-  else if (view.status === "active") pill = { word: interval === "year" ? "Yearly" : "Monthly", tone: "" };
+  else if (view.status === "active") pill = named ? { word: named.name, tone: named.key } : { word: interval === "year" ? "Yearly" : "Monthly", tone: "" };
   else if (view.status === "trialing") pill = { word: "Trial", tone: "ink" };
   else if (view.status === "past_due" || view.status === "unpaid") pill = { word: "Payment failed", tone: "rust" };
   else if (view.status === "free") pill = { word: "Free", tone: "grey" };
   else if (view.status === "canceled") pill = { word: "Cancelled", tone: "grey" };
   else if (view.status === "paused") pill = { word: "Paused", tone: "grey" };
   else pill = { word: "Not started", tone: "grey" };
-  return { pill, money: { status: view.status ?? "needed", interval }, view };
+  const filter: PlanFilter = view.status === "free" ? "free" : view.status === "trialing" ? "trial" : view.status === "active" && named ? named.key : "other";
+  return { pill, filter, money: { status: view.status ?? "needed", interval }, view };
 }
 
 /** What a plan is billed a month, list price (a yearly one over twelve), while it is billed: active, or a payment that
@@ -211,8 +231,8 @@ export type StaffCoachRow = {
   email: string;
   photo: string | null;
   plan: PlanPill;
-  /** See what coaches pay only: `€59 a month`, or `Ends 2/12` on a trial; null for none (drawn as —). Absent without it. */
-  pays?: { words: string; trial: boolean } | null;
+  /** The plan as the list filters it (free, trial, starter, growth, scale, other). */
+  filter: PlanFilter;
   joinedAt: string;
   clients: number;
   lastInAt: string | null;
@@ -246,7 +266,7 @@ export async function loadStaffCoaches(viewer: StaffMember): Promise<StaffCoache
   let trial = 0;
   let free = 0;
   const rows: StaffCoachRow[] = users.map((u) => {
-    const { pill, money: m, view } = planOf(u);
+    const { pill, filter, money: m } = planOf(u);
     const f = u.clerk_user_id ? facts.get(u.clerk_user_id) : undefined;
     const row: StaffCoachRow = {
       id: u.id,
@@ -257,6 +277,7 @@ export async function loadStaffCoaches(viewer: StaffMember): Promise<StaffCoache
       email: u.email,
       photo: getCoachProfile(u.id)?.avatar_path ?? null,
       plan: pill,
+      filter,
       joinedAt: u.created_at,
       clients: counts.get(u.id)?.now ?? 0,
       lastInAt: f?.lastInAt ?? null,
@@ -271,12 +292,6 @@ export async function loadStaffCoaches(viewer: StaffMember): Promise<StaffCoache
         total += monthly.amount;
         currency ??= monthly.currency;
       }
-      row.pays =
-        m.status === "trialing" && view.trialEnd
-          ? { words: `Ends ${dayMonth(view.trialEnd)}`, trial: true }
-          : monthly
-            ? { words: `${money(Math.round(monthly.amount), monthly.currency)} a month`, trial: false }
-            : null;
     }
     return row;
   });
@@ -317,31 +332,57 @@ export type StaffCoachPage = {
   inApp: number;
   /** The owner's own coach account: always free, never removed here. */
   ownerAccount: boolean;
-  account: { email: string; signIn: string[]; lastInAt: string | null; region: string | null };
+  /** Account (4 Dec, Alex: "toggles here… account information"): who they are, and how they use Norcoach. Nothing of
+   *  what their clients pay them (Alex: "it is not our business"). */
+  account: { email: string; phone: string | null; signIn: string[]; country: string | null; timezone: string | null; devices: string[]; lastInAt: string | null; region: string | null };
+  using: {
+    /** Their own Stripe, for their clients' invoices: Connected, Not finished, Not connected; null while payments are off. */
+    stripe: "Connected" | "Not finished" | "Not connected" | null;
+    /** What of their brand they set: Logo, Banner, Colour. */
+    branding: string[];
+    /** When they first saw the tour's welcome. */
+    tourSeen: string | null;
+    /** Their example client: Kept, Deleted, or null for a coach from before it. */
+    example: "Kept" | "Deleted" | null;
+  };
   /** Remove a coach only: no client of their own. */
   removable: boolean;
   /** See what coaches pay only; absent without it. */
   billing?: {
-    pays: { amount: string; trialEnds: string | null } | null;
-    planLine: string;
-    /** Whether they pay Norcoach now (Make it free), else free (Make them pay). */
-    required: boolean;
+    /** Norcoach lets them use it for nothing (the switch). */
+    free: boolean;
+    /** Their plan as it is (they choose it themselves; 4 Dec, Alex: "we cant decide what the coach pays"). */
+    planLine: string | null;
+    /** What the plan costs them, `€79 a month`; null when free. */
+    price: string | null;
+    interval: "Monthly" | "Yearly" | null;
+    /** The client limit on their plan, null for none. */
+    limit: number | null;
+    state: { word: string; tone: PlanTone };
+    nextCharge: string | null;
+    card: string | null;
     trial: { used: boolean; from: string | null; to: string | null };
-    stripe: { status: string | null; link: string | null };
+    stripe: { link: string | null };
+    /** What they paid Norcoach, newest first (Stripe's invoices). */
+    transactions: NorcoachInvoice[];
   };
 };
 
-const STRIPE_WORDS: Record<string, string> = {
-  needed: "Not started",
-  trialing: "Trialing",
-  active: "Active",
-  past_due: "Past due",
-  unpaid: "Unpaid",
-  canceled: "Cancelled",
-  incomplete: "Incomplete",
-  incomplete_expired: "Expired",
-  paused: "Paused",
+const STATE_WORDS: Record<string, { word: string; tone: PlanTone }> = {
+  free: { word: "Free", tone: "grey" },
+  needed: { word: "Not started", tone: "grey" },
+  trialing: { word: "Trial", tone: "ink" },
+  active: { word: "Active", tone: "" },
+  past_due: { word: "Payment failed", tone: "rust" },
+  unpaid: { word: "Unpaid", tone: "rust" },
+  canceled: { word: "Cancelled", tone: "grey" },
+  incomplete: { word: "Incomplete", tone: "grey" },
+  incomplete_expired: { word: "Expired", tone: "grey" },
+  paused: { word: "Paused", tone: "grey" },
 };
+
+/** A Stripe call with a ceiling: what it gives in four seconds, else the fallback (a slow Stripe never holds the page). */
+const within = <T,>(p: Promise<T>, fallback: T, ms = 4000) => Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
 
 /** One coach's page, by its address key; null when there is no such coach. */
 export async function loadStaffCoach(viewer: StaffMember, key: string): Promise<StaffCoachPage | null> {
@@ -349,12 +390,19 @@ export async function loadStaffCoach(viewer: StaffMember, key: string): Promise<
   if (!u) return null;
   const seesMoney = staffCan(viewer, "billing_view");
   const { pill, money: m, view } = planOf(u);
-  const [prices, facts] = await Promise.all([seesMoney ? listPrices() : Promise.resolve({ month: null, year: null }), clerkFacts(u.clerk_user_id ? [u.clerk_user_id] : [])]);
+  const b = getBilling(u.id);
+  const [prices, facts, card, transactions] = await Promise.all([
+    seesMoney ? listPrices() : Promise.resolve({ month: null, year: null }),
+    clerkFacts(u.clerk_user_id ? [u.clerk_user_id] : []),
+    seesMoney && b.customer ? within(customerCard(b.customer), null) : Promise.resolve(null),
+    seesMoney && b.customer ? within(customerInvoices(b.customer), [] as NorcoachInvoice[]) : Promise.resolve([] as NorcoachInvoice[]),
+  ]);
   const f = u.clerk_user_id ? facts.get(u.clerk_user_id) : undefined;
   const counts = clientCounts().get(u.id) ?? { now: 0, inApp: 0 };
   const name = nameOf(u);
-  const code = u.coach_settings?.business?.country_code || u.coach_settings?.contact?.country_code || null;
-  const country = code ? countryOf(code).name : u.coach_settings?.business?.country?.trim() || null;
+  const cs = u.coach_settings ?? {};
+  const code = cs.business?.country_code || cs.contact?.country_code || null;
+  const country = code ? countryOf(code).name : cs.business?.country?.trim() || null;
   const owner = isOwner(u);
   const planWhen = !view.on
     ? null
@@ -365,6 +413,9 @@ export async function loadStaffCoach(viewer: StaffMember, key: string): Promise<
         : m.status === "active" && view.periodEnd
           ? `Renews ${dayMonth(view.periodEnd)}`
           : null;
+  const pay = paymentsState(u.id);
+  const brand = cs.brand ?? {};
+  const exampleId = exampleClientOf(u.id);
   const page: StaffCoachPage = {
     id: u.id,
     name,
@@ -379,23 +430,43 @@ export async function loadStaffCoach(viewer: StaffMember, key: string): Promise<
     clients: counts.now,
     inApp: counts.inApp,
     ownerAccount: owner,
-    account: { email: u.email, signIn: f?.signIn ?? [], lastInAt: f?.lastInAt ?? null, region: place(f, true) },
+    account: {
+      email: u.email,
+      phone: cs.contact?.phone ? phoneLine(cs.contact.phone_code, cs.contact.phone) || null : null,
+      signIn: f?.signIn ?? [],
+      country: country && country !== "Other" ? country : null,
+      timezone: cs.timezone ?? null,
+      devices: f?.devices ?? [],
+      lastInAt: f?.lastInAt ?? null,
+      region: place(f, true),
+    },
+    using: {
+      stripe: pay.status === "off" ? null : pay.status === "active" ? "Connected" : pay.status === "pending" ? "Not finished" : "Not connected",
+      branding: [brand.logo ? "Logo" : null, brand.banner ? "Banner" : null, brand.color ? "Colour" : null].filter((x): x is string => !!x),
+      tourSeen: cs.tour_seen_at ?? null,
+      example: exampleId != null ? "Kept" : cs.example_made_at ? "Deleted" : null,
+    },
     removable: !owner && counts.now === 0,
   };
   if (seesMoney) {
-    const b = getBilling(u.id);
     const monthly = monthlyOf(m.status, m.interval, prices);
+    const named = norcoachPlan(b.plan);
     const trialTo = b.trial_end ?? null;
     const trialFrom = trialTo ? new Date(Date.parse(trialTo) - TRIAL_DAYS * 86_400_000).toISOString() : null;
+    const free = owner || !b.required;
+    const price = monthly ? `${money(Math.round(m.interval === "year" ? monthly.amount * 12 : monthly.amount), monthly.currency)} a ${m.interval === "year" ? "year" : "month"}` : null;
     page.billing = {
-      pays: monthly ? { amount: money(Math.round(monthly.amount), monthly.currency), trialEnds: null } : m.status === "trialing" && view.trialEnd ? { amount: "", trialEnds: dayMonth(view.trialEnd) } : null,
-      planLine: monthly ? `${pill.word}, ${money(Math.round(monthly.amount), monthly.currency)}` : pill.word,
-      required: !owner && !!b.required,
+      free,
+      planLine: free ? null : [named?.name ?? null, price].filter(Boolean).join(", ") || null,
+      price: free ? null : price,
+      interval: free || !m.interval ? null : m.interval === "year" ? "Yearly" : "Monthly",
+      limit: named?.clients ?? null,
+      state: view.access.state === "readonly" ? { word: "Read-only", tone: "red" } : (STATE_WORDS[free ? "free" : (b.status ?? "needed")] ?? { word: "Not started", tone: "grey" }),
+      nextCharge: !free && m.status === "active" && view.periodEnd && !view.cancelAtPeriodEnd ? [dayMonth(view.periodEnd), price?.replace(/ a (month|year)$/, "")].filter(Boolean).join(", ") : null,
+      card: card ? `${card.brand.charAt(0).toUpperCase()}${card.brand.slice(1)} •••• ${card.last4}` : null,
       trial: { used: !!b.trial_used || !!trialTo, from: trialFrom ? dayMonth(trialFrom) : null, to: trialTo ? dayMonth(trialTo) : null },
-      stripe: {
-        status: b.status ? (STRIPE_WORDS[b.status] ?? b.status) : null,
-        link: b.customer ? `https://dashboard.stripe.com/${stripeTestMode() ? "test/" : ""}customers/${encodeURIComponent(b.customer)}` : null,
-      },
+      stripe: { link: b.customer ? `https://dashboard.stripe.com/${stripeTestMode() ? "test/" : ""}customers/${encodeURIComponent(b.customer)}` : null },
+      transactions,
     };
   }
   return page;
