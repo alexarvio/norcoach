@@ -6,7 +6,7 @@ import type React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { PhaseDialog, phaseForm as planPhaseForm, type DraftPlan } from "../plan/PlanDraft";
-import { addExerciseToLibraryAction, backToTargetAction, markProgramNoteSeenAction, markSeenAction, markVideoSeenAction, setRowDemoHiddenAction, addGymAction, addProgramWeekAction, addSessionAction, applyDayChangesAction, applyDayToLaterWeeksAction, addClientPhaseAction, cancelProgramScheduleAction, clearExerciseDemoAction, copyProgramDayAction, copyProgramWeekAction, deployProgramAction, removeGymAction, removeProgramWeekAction, deletePhaseAction, removeSessionAction, removeVideoRequestAction, renameProgramAction, reorderSessionsAction, requestExerciseVideoAction, scheduleProgramDeployAction, sendChatMessageAction, sendVideoReplyAction, setExerciseAlternativesAction, setCardioAlternativesAction, setExerciseDemoLinkAction, setHomeGymAction, updateClientPhaseAction, uploadExerciseVideoAction, type DayChangesPayload, saveProgramColumnsAction } from "../../../lib/actions";
+import { addExerciseToLibraryAction, backToTargetAction, makeSwapMainAction, markProgramNoteSeenAction, markSeenAction, markVideoSeenAction, setRowDemoHiddenAction, addGymAction, addProgramWeekAction, addSessionAction, applyDayChangesAction, applyDayToLaterWeeksAction, addClientPhaseAction, cancelProgramScheduleAction, clearExerciseDemoAction, copyProgramDayAction, copyProgramWeekAction, deployProgramAction, removeGymAction, removeProgramWeekAction, deletePhaseAction, removeSessionAction, removeVideoRequestAction, renameProgramAction, reorderSessionsAction, requestExerciseVideoAction, scheduleProgramDeployAction, sendChatMessageAction, sendVideoReplyAction, setExerciseAlternativesAction, setCardioAlternativesAction, setExerciseDemoLinkAction, setHomeGymAction, updateClientPhaseAction, uploadExerciseVideoAction, type DayChangesPayload, saveProgramColumnsAction } from "../../../lib/actions";
 import type { MessageLink } from "../../../lib/messageLinks";
 import { uploadFirst } from "../../../lib/uploadFirst";
 import { newOnceKey } from "../../../lib/onceKey";
@@ -105,6 +105,8 @@ export type DraftRow = {
   assisted?: boolean;
   /** What the client did instead, when they swapped the exercise. */
   swap: string | null;
+  /** The swap was made the main exercise already (5 Dec, makeSwapMain). */
+  swapMain?: boolean;
   /** The swap in full: what, when, and the sets logged on it (kept out of this row's numbers). */
   /** The chat about this exercise, both sides, oldest first. */
   exerciseChat: { id: number; mine: boolean; text: string; when: string; at?: number; media?: { path: string; type: string } | null }[];
@@ -316,6 +318,7 @@ type Dlg =
   | { kind: "copyForward" }
   | { kind: "deleteSession"; sessionId: number }
   | { kind: "removeRow"; sessionId: number; rowId: number }
+  | { kind: "swapMain"; sessionId: number; rowId: number }
   | { kind: "removeCardio"; sessionId: number; cardioId: number }
   | { kind: "deploy" }
   | { kind: "liveNow" }
@@ -1769,6 +1772,16 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                                     <DropdownMenuSeparator />
                                   </>
                                 )}
+                                {/* What the client did instead, made the main exercise (5 Dec, Alex: "changing the swapped exercise as
+                                    the main one… the data from it transferred too"; docs/boards/swap-to-main-mockup.html). */}
+                                {r.swap && r.id > 0 && !r.swapMain && (
+                                  <>
+                                    <DropdownMenuItem onSelect={() => setDlg({ kind: "swapMain", sessionId: s.id, rowId: r.id })}>
+                                      <SwapIcon /> Make {r.swap} the main exercise
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                  </>
+                                )}
                                 <DropdownMenuItem onSelect={() => setDlg({ kind: "demo", rowId: r.id })}>
                                   <PlayIcon />{" "}
                                   {/* One word for what it does (25 Oct, Alex: "Demo video | change" → Change demo). */}
@@ -2879,6 +2892,34 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
           />
         )}
 
+        {/* The swap made the main exercise asks first (5 Dec, Alex), in the confirm anatomy. */}
+        {dlg?.kind === "swapMain" && rowById(dlg.rowId)?.swap && (() => {
+          const r = rowById(dlg.rowId)!;
+          const swapName = r.swap!;
+          const kgs = (r.swapInfo?.sets ?? []).map((x) => x.kg).filter((x): x is number => typeof x === "number" && x > 0);
+          const top = kgs.length ? Math.max(...kgs) : null;
+          const reach = weeks.filter((w) => w.state !== "past").map((w) => w.index);
+          const reachWords = reach.length ? (() => { const w = weeksWords(reach); return w.charAt(0).toUpperCase() + w.slice(1); })() : null;
+          return (
+              <ConfirmDialog
+                title={`Make ${swapName} the main exercise?`}
+                thing={{ name: `${r.name} → ${swapName}`, facts: [sessionById(dlg.sessionId)?.name, reachWords, top != null ? `${kgOf(top, lbs)} ${unit} from ${firstName}'s last ${swapName}` : null] }}
+                description={`${firstName}'s ${swapName} sets count as its history. The weeks already done keep showing ${r.name} with what ${firstName} did instead.`}
+                confirm="Switch"
+                onConfirm={() => {
+                  close();
+                  noteSaving(dlg.sessionId);
+                  void settle([dlg.sessionId])
+                    .then(() => makeSwapMainAction(dlg.rowId))
+                    .then((res) => {
+                      if (res.ok === false) toast.error("Not switched", { description: res.error });
+                      refresh();
+                    })
+                    .catch(() => toast.error("Not switched", { description: "Check the connection, then try again." }));
+                }}
+              />
+          );
+        })()}
         {/* Taking an exercise or a cardio off a session asks first (20 Oct, Alex), in the delete pop-up's style. */}
         {dlg?.kind === "removeRow" && rowById(dlg.rowId) && <RemoveDialog {...removeRowCopy(rowById(dlg.rowId)!)} onRemove={() => takeOff(dlg.sessionId, { row: dlg.rowId })} onClose={close} />}
         {dlg?.kind === "removeCardio" && sessionById(dlg.sessionId)?.cardio.find((c) => c.id === dlg.cardioId) && (

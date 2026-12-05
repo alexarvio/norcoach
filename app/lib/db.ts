@@ -682,6 +682,10 @@ type WorkoutAssignment = {
   // clock, the swap the server's. Gone with the sets when the session is
   // discarded; never copied. Lives in the Postgres row's `extra`.
   swap_set_ids?: number[];
+  // The coach made this row's swap the main exercise later on (5 Dec, Alex: "changing the swapped exercise as the main
+  // one… the data from it transferred too"; makeSwapMain): its swapped sets count as the swap's own history, its last
+  // time on the rows that now ask it. Never copied.
+  swap_made_main?: boolean;
   /** In a free session, an exercise the client named that is not in the library (exercise_id 0). */
   custom_name?: string | null;
   // What the coach offers instead when the machine is taken: exercises from

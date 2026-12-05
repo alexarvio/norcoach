@@ -145,6 +145,8 @@ export type WorkoutAssignment = {
   gym_targets?: Record<string, { kg: number | null; set_at?: string | null; coach_kg?: number | null }>;
   warmup_sets?: { weight_kg: number | null; reps: number | null }[];
   swap?: { library_exercise_id: number | null; custom_name: string | null; at: string };
+  /** The coach made this swap the main exercise later on (makeSwapMain). */
+  swap_made_main?: boolean;
   /** The sets logged while a swap was on the row (see db.ts): the substitute's, after the swap is taken back too. */
   swap_set_ids?: number[];
   /** In a free session, an exercise the client named that is not in the library (exercise_id 0). */
@@ -3154,6 +3156,82 @@ export function setTargetToNow(sr: SetRows, assignmentId: number, fromKg: number
   }
   if (changed) persist();
   return { changed };
+}
+
+/**
+ * The swap made the main exercise (5 Dec, Alex: "the option of changing the swapped exercise as the main one. if the client
+ * does it many times in a program… we can have that switched easily and the data from it transferred too"; the row's ⋯,
+ * docs/boards/swap-to-main-mockup.html). From the row's swap, in the client's programme holding it:
+ *  - a name the client typed, not in the library, is added to the coach's library first, in the lift's group;
+ *  - every row of the lift swapped to it, in any week, is marked (swap_made_main), so its swapped sets are the new
+ *    exercise's history: last time reads them (exerciseHistoryFor); the trends already read a swap's sets as its own;
+ *  - every row of the lift in the same session, this calendar week on, that nothing is logged on yet, asks the new
+ *    exercise, its variation gone, its sets, reps, rest, tempo and note kept, its weight the heaviest set of the client's
+ *    latest session of it, as the coach's typed weight (typeWeight: stamped now, so older sets never raise it again), each
+ *    gym's own weight and the demo for the old lift gone.
+ * Weeks already over, and rows already logged, stay as they were. Null when the row has no swap.
+ */
+export function makeSwapMain(sr: SetRows, assignmentId: number): { name: string; changed: number } | null {
+  const data = getData();
+  const wa = data.workout_assignments.find((x) => x.id === assignmentId);
+  const day = wa && data.program_days.find((pd) => pd.id === wa.program_day_id);
+  if (!wa?.swap || !day || wa.exercise_id <= 0) return null;
+  const client = getClient(day.client_id);
+  const program = data.training_programs.find((p) => p.client_id === day.client_id && day.week_number >= p.start_week && day.week_number < p.start_week + p.total_weeks);
+  if (!client || !program) return null;
+  const inProgram = (pd: { client_id: number; week_number: number }) => pd.client_id === day.client_id && pd.week_number >= program.start_week && pd.week_number < program.start_week + program.total_weeks;
+  const days = new Map(data.program_days.filter(inProgram).map((pd) => [pd.id, pd] as const));
+  const fromId = wa.exercise_id;
+  const fromVar = wa.variation_id ?? null;
+  const sameLift = (r: StoredAssignment) => r.exercise_id === fromId && (r.variation_id ?? null) === fromVar && days.has(r.program_day_id);
+  // What it was swapped to: a library exercise, else the typed name, added to the library now.
+  let toId = wa.swap.library_exercise_id;
+  const typed = wa.swap.custom_name?.trim() || null;
+  if (toId == null) {
+    if (!typed || client.coach_id == null) return null;
+    const lift = data.exercises.find((e) => e.id === fromId);
+    const known = data.exercises.find((e) => e.coach_id === client.coach_id && !e.archived && e.name.trim().toLowerCase() === typed.toLowerCase());
+    toId = known ? known.id : addExercise(client.coach_id, typed, lift?.muscle_tags ?? "Other", null).id;
+  }
+  const to = data.exercises.find((e) => e.id === toId);
+  if (!to) return null;
+  const sameSwap = (r: StoredAssignment) =>
+    !!r.swap && (r.swap.library_exercise_id === toId || (r.swap.library_exercise_id == null && !!typed && r.swap.custom_name?.trim().toLowerCase() === typed.toLowerCase()));
+  // Every row of the lift swapped to it: its sets count as the new exercise's from now on.
+  const swapped = data.workout_assignments.filter((r) => sameLift(r) && sameSwap(r));
+  for (const r of swapped) {
+    if (r.swap && r.swap.library_exercise_id == null) r.swap = { ...r.swap, library_exercise_id: toId };
+    r.swap_made_main = true;
+  }
+  // The heaviest set of the latest session of it, as kg.
+  let latest: { ms: number; kg: number } | null = null;
+  for (const r of swapped) {
+    const sets = sr.logs.filter((sl) => sl.workout_assignment_id === r.id && underSwap(r, sl.id) && typeof sl.weight_kg === "number" && sl.weight_kg > 0);
+    if (!sets.length) continue;
+    const ms = Math.max(...sets.map((s) => stampMs(s.logged_at)));
+    const kg = Math.max(...sets.map((s) => s.weight_kg as number));
+    if (!latest || ms > latest.ms) latest = { ms, kg };
+  }
+  // The rows that ask the new exercise: this session, this calendar week on, nothing logged.
+  const thisWeek = getCurrentWeekNumber(day.client_id);
+  const logged = new Set(sr.logs.map((sl) => sl.workout_assignment_id));
+  let changed = 0;
+  for (const r of data.workout_assignments) {
+    if (!sameLift(r) || logged.has(r.id)) continue;
+    const pd = days.get(r.program_day_id)!;
+    if (pd.free || pd.copy_of != null || pd.day_of_week !== day.day_of_week || pd.week_number < thisWeek) continue;
+    r.exercise_id = toId;
+    r.variation_id = null;
+    delete r.swap;
+    delete r.swap_set_ids;
+    delete r.gym_targets;
+    r.demo_url = null;
+    if (r.alternatives?.length) r.alternatives = r.alternatives.filter((a) => a.exercise_id !== toId);
+    if (latest) typeWeight(sr, r, null, latest.kg, true);
+    changed++;
+  }
+  persist();
+  return { name: to.name, changed };
 }
 
 /** The lists the rule reads, and their lengths: a row, day, gym or exercise added or removed, or sets removed (every
@@ -12326,7 +12404,16 @@ function exerciseHistoryFor(sr: SetRows, assignmentId: number): { day: ProgramDa
   const inPhase = (pd: { week_number: number }) => !program || (pd.week_number >= program.start_week && pd.week_number < program.start_week + program.total_weeks);
   const out: { day: ProgramDay; logs: SetLog[] }[] = [];
   for (const other of data.workout_assignments) {
-    if (other.id === wa.id || other.swap) continue;
+    if (other.id === wa.id) continue;
+    // A swap the coach made this exercise (5 Dec, makeSwapMain): that row's swapped sets are this exercise's history.
+    if (other.swap && other.swap_made_main && other.swap.library_exercise_id === exerciseId && (wa.variation_id ?? null) === null) {
+      const pd = days.get(other.program_day_id);
+      if (!pd || !inPhase(pd) || at(pd) >= at(day)) continue;
+      const logs = sr.logs.filter((sl) => sl.workout_assignment_id === other.id && underSwap(other, sl.id)).sort((a, b) => a.set_number - b.set_number);
+      if (logs.length) out.push({ day: pd, logs });
+      continue;
+    }
+    if (other.swap) continue;
     if (other.exercise_id !== exerciseId) continue;
     // The same lift (29 Oct, Alex: last time's weights on every set): another variation's weights are not its last time.
     if ((other.variation_id ?? null) !== (wa.variation_id ?? null)) continue;
