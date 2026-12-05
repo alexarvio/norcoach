@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swap to main</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#141a24; --body:#3a4250; --sec:#5b6474; --muted:#8b93a1; --faint:#98a2b3; --line:#e1e5eb; --div:#eef0f3; --page:#f4f7fc; --swap:#9a5b0c; --swapring:#d98a1c; --purple:#3a3390; --green:#2f7a3f; --rust:#b8471f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font-family: Archivo, system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 36px 24px 80px; }
+  h1 { margin: 0 0 6px; font-size: 26px; font-weight: 600; }
+  .lede { margin: 0 0 28px; font-size: 14px; font-weight: 500; color: var(--sec); max-width: 760px; line-height: 1.5; }
+  .step { margin: 34px 0 12px; font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); }
+  .note { margin: 10px 0 0; font-size: 13px; font-weight: 500; color: var(--sec); line-height: 1.5; max-width: 760px; }
+  .card { background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); overflow: visible; position: relative; }
+  .row { display: grid; grid-template-columns: 24px 220px 50px 70px 70px 60px 1fr 150px 30px; align-items: center; gap: 10px; height: 52px; padding: 0 16px; font-size: 14px; font-weight: 500; color: var(--body); }
+  .row + .row { box-shadow: inset 0 1px 0 var(--div); }
+  .row .nm { font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grip { color: #c3c9d2; font-size: 12px; letter-spacing: -2px; }
+  .sets { display: flex; gap: 6px; }
+  .set { padding: 3px 8px; border-radius: 7px; font-size: 13px; font-weight: 600; background: #f4ecdd; color: var(--swap); }
+  .set.g { background: #eef0f3; color: var(--sec); }
+  .marks { display: flex; justify-content: flex-end; gap: 6px; }
+  .ring { width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--swapring) 50%, transparent); color: var(--swap); }
+  .ring svg { width: 12px; height: 12px; }
+  .more { width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; background: #f5f6f8; color: var(--ink); }
+  .swaprow { height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 16px 0 50px; font-size: 14px; font-weight: 600; color: var(--ink); background: rgba(217,138,28,.06); }
+  .menu { position: absolute; right: 18px; top: 46px; width: 290px; padding: 5px; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgba(20,30,50,.16); z-index: 2; }
+  .mi { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 7px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .mi svg { width: 16px; height: 16px; color: var(--sec); }
+  .mi.new { background: #fafbfd; box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .mi.red { color: #b42318; } .mi.red svg { color: #b42318; }
+  .sep { height: 1px; margin: 4px 6px; background: var(--div); }
+  .stage { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .pop { width: 460px; border-radius: 20px; background: #fff; box-shadow: 0 30px 60px -24px rgba(16,24,40,.35); overflow: hidden; }
+  .pop-head { position: relative; padding: 20px 20px 34px; background: #1c1c1e; color: #fff; overflow: hidden; }
+  .pop-head .who { display: flex; align-items: center; gap: 10px; font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  .face { width: 40px; height: 40px; border-radius: 999px; background: #fff; color: var(--ink); display: grid; place-items: center; font-size: 17px; font-weight: 600; letter-spacing: 0; }
+  .pop-head h2 { margin: 14px 0 0; font-size: 18px; font-weight: 600; }
+  .pop-head .star { position: absolute; right: -50px; top: -10px; width: 160px; height: 160px; opacity: .07; }
+  .paper { margin-top: -20px; position: relative; background: #fff; border-radius: 20px 20px 0 0; padding: 20px; }
+  .thing { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; }
+  .thing b { font-size: 16px; font-weight: 600; }
+  .from { color: var(--faint); text-decoration: line-through; font-weight: 500; }
+  .arrow { color: var(--faint); }
+  .to { color: var(--purple); font-weight: 600; }
+  .facts { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .bar { display: inline-block; width: 1px; height: 11px; margin: 0 8px; background: #c9cfd8; vertical-align: -1px; }
+  .txt { margin: 0 0 14px; font-size: 14px; font-weight: 500; color: var(--body); line-height: 1.5; }
+  .foot { display: flex; justify-content: flex-end; align-items: center; gap: 16px; padding-top: 4px; }
+  .cancel { font-size: 13.5px; font-weight: 600; color: var(--sec); }
+  .go { height: 36px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: #fff; display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 600; }
+  .q { width: 100%; max-width: 640px; font-size: 13.5px; font-weight: 500; color: var(--body); line-height: 1.55; }
+  .q ol { margin: 0; padding-left: 18px; } .q li { margin-bottom: 8px; }
+  .q b { color: var(--ink); font-weight: 600; }
+  .tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(58,51,144,.1); color: var(--purple); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Make the swap the main exercise</h1>
+  <p class="lede">A client keeps doing Pec Deck instead of Cable Fly. From the row's ⋯ the coach makes Pec Deck the exercise from this week on, and everything Alex logged on Pec Deck counts as its history: last time, the weight rule, PBs and the trends.</p>
+
+  <div class="step">1 · The row's ⋯ (only on a row that has been swapped, here or in an earlier week)</div>
+  <div class="card">
+    <div class="row"><span class="grip">⋮⋮</span><span class="nm">Cable Fly</span><span>2</span><span>40</span><span>8–10</span><span>10</span><span class="sets"><span class="set">100×8</span><span class="set">100×7</span></span><span class="marks"><span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span></span><span class="more">⋯</span></div>
+    <div class="swaprow"><span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>Alex did Pec Deck instead</div>
+    <div class="menu">
+      <div class="mi new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Make Pec Deck the main exercise</div>
+      <div class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Change demo</div>
+      <div class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>Play the demo</div>
+      <div class="sep"></div>
+      <div class="mi red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Remove from session</div>
+    </div>
+  </div>
+  <p class="note">With more than one swap on the lift over the programme (Pec Deck twice, Machine Fly once), the item names the one done most, or one item each.</p>
+
+  <div class="step">2 · It asks first, in the confirm anatomy</div>
+  <div class="stage">
+    <div class="pop">
+      <div class="pop-head">
+        <svg class="star" viewBox="0 0 24 24" fill="#fff"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg>
+        <div class="who"><span class="face">A</span>Alex <span class="bar" style="background:rgba(255,255,255,.4)"></span> Training</div>
+        <h2>Make Pec Deck the main exercise?</h2>
+      </div>
+      <div class="paper">
+        <div class="thing">
+          <div>
+            <b><span class="from">Cable Fly</span> <span class="arrow">→</span> <span class="to">Pec Deck</span></b>
+            <div class="facts">Push <span class="bar"></span> Weeks 6–13 <span class="bar"></span> 100 kg from Alex's last Pec Deck</div>
+          </div>
+        </div>
+        <p class="txt">Alex's 4 sessions of Pec Deck count as its history. The weeks already done keep showing Cable Fly with what Alex did instead.</p>
+        <div class="foot"><span class="cancel">Cancel</span><span class="go">Switch</span></div>
+      </div>
+    </div>
+    <div class="q">
+      <ol>
+        <li><b>Which weeks:</b> this week, if Cable Fly isn't logged yet, and every later week of the programme, in this session alone. Weeks already done stay as they were.</li>
+        <li><b>Its figures:</b> the row keeps its sets, reps, rest, note and tempo. The weight becomes Alex's latest Pec Deck working weight (100 kg), since Cable Fly's 40 kg means nothing on another machine.</li>
+        <li><b>The history:</b> every set Alex logged on Pec Deck as a swap, in any programme, now counts as Pec Deck's: last time opens on it, the weight rule raises from it, PBs and the 30-day trend read it.</li>
+        <li><b>A name Alex typed</b> (not in your library) is added to your library first, in Cable Fly's group.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="step">3 · After: the week now</div>
+  <div class="card">
+    <div class="row"><span class="grip">⋮⋮</span><span class="nm">Pec Deck</span><span>2</span><span>100</span><span>8–10</span><span>10</span><span class="sets"><span class="set g">Last 100×8 · 100×7</span></span><span class="marks"></span><span class="more">⋯</span></div>
+  </div>
+  <p class="note">Last session's −7.9% and 30 days' −41.7% read Pec Deck against Pec Deck from here, not Pec Deck against Cable Fly.</p>
+</div>
+</body>
+</html>

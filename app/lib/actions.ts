@@ -98,6 +98,7 @@ import {
   setAssignmentVariation,
   setAssignmentDemoHidden,
   setTargetFromNow,
+  makeSwapMain,
   setTargetToNow,
   setExerciseVariationVideo,
   addExerciseVariation,
@@ -4359,6 +4360,24 @@ export async function setRowDemoHiddenAction(assignmentId: number, hidden: boole
   setAssignmentDemoHidden(id, !!hidden);
   revalidatePath("/admin");
   revalidatePath("/client");
+}
+
+// The swap made the main exercise (5 Dec, Alex): the row's ⋯ "Make Pec Deck the main exercise" (makeSwapMain).
+export async function makeSwapMainAction(assignmentId: number): Promise<{ ok: true; name: string; changed: number } | { ok: false; error: string }> {
+  const id = Number(assignmentId);
+  const owner = Number.isInteger(id) ? getClientIdForAssignment(id) : null;
+  if (owner == null || !(await coachForClient(owner))) return { ok: false, error: "Unknown exercise" };
+  try {
+    return withClientSetsLocked("action.training", owner, (sr): { ok: true; name: string; changed: number } | { ok: false; error: string } => {
+      const r = makeSwapMain(sr, id);
+      if (!r) return { ok: false, error: "Nothing to switch" };
+      revalidatePath("/admin");
+      revalidatePath("/client");
+      return { ok: true, ...r };
+    });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong" };
+  }
 }
 
 // A target not reached in 3 sessions (24 Nov, Alex: B of docs/boards/target-rule-mockup.html): the row's ⋯ Back to
