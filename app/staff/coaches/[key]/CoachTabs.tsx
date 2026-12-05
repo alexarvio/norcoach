@@ -155,12 +155,13 @@ function NewTicketDialog({ open, coachId, first, onClose, onOpened }: { open: bo
           <span className="dlh-label">Title</span>
           <input className="dlh-line" value={title} maxLength={TICKET_TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
         </label>
+        {/* The category before the message, as the coach's own form (5 Dec, Alex). */}
+        <span className="dlh-label">Category</span>
+        <CategoryPick value={category} onChange={setCategory} />
         <label className="dlh-field">
           <span className="dlh-label">Message</span>
           <textarea className="dlh-line stf-tix-msg" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
         </label>
-        <span className="dlh-label">Category</span>
-        <CategoryPick value={category} onChange={setCategory} />
       </div>
       {error && <p className="stf-error">{error}</p>}
       <div className="dlh-foot">
