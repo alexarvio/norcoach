@@ -401,7 +401,7 @@ export default function PlanDraft({ clientId, firstName, plan }: { clientId: num
             </div>
             <div className="rd-btn-group" role="group" aria-label="Time shown">
               {WINDOWS.map((w) => (
-                <button key={w.weeks} type="button" className={win === w.weeks ? "on" : ""} aria-pressed={win === w.weeks} onClick={() => setWin(w.weeks)}>
+                <button key={w.weeks} type="button" className={win === w.weeks ? "on" : ""} aria-pressed={win === w.weeks} onClick={() => (win === w.weeks ? (setBack(0), setHome((h) => h + 1)) : setWin(w.weeks))}>
                   {w.months} months
                 </button>
               ))}

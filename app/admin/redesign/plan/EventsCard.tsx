@@ -284,7 +284,7 @@ export default function EventsCard({ clientId, events: serverEvents, categories:
           </div>
           <div className="rd-btn-group" role="group" aria-label="Time shown">
             {windows.map((w) => (
-              <button key={w.weeks} type="button" className={win === w.weeks ? "on" : ""} aria-pressed={win === w.weeks} onClick={() => onWin(w.weeks)}>
+              <button key={w.weeks} type="button" className={win === w.weeks ? "on" : ""} aria-pressed={win === w.weeks} onClick={() => (win === w.weeks ? (setBack(0), setHome((h) => h + 1)) : onWin(w.weeks))}>
                 {w.months} months
               </button>
             ))}

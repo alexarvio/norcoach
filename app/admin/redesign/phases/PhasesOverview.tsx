@@ -259,7 +259,7 @@ export default function PhasesOverview({ data, needs = [], now }: { data: Phases
             </div>
             <div className="rd-btn-group" role="group" aria-label="Time shown">
               {WINDOWS.map((w) => (
-                <button key={w.weeks} type="button" className={prefs.win === w.weeks ? "on" : ""} aria-pressed={prefs.win === w.weeks} onClick={() => setPrefs((p) => ({ ...p, win: w.weeks }))}>
+                <button key={w.weeks} type="button" className={prefs.win === w.weeks ? "on" : ""} aria-pressed={prefs.win === w.weeks} onClick={() => (prefs.win === w.weeks ? goToday() : setPrefs((p) => ({ ...p, win: w.weeks })))}>
                   {w.months} months
                 </button>
               ))}
