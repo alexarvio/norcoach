@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { requireCoachAccount } from "./auth";
-import { applySubscription, billingOn, canSubscribe, getBilling, keepCheckout, markTrialUsed, membershipOn, priceFor, TRIAL_DAYS, type BillingInterval } from "./billing";
-import { billingPortal, customerSubscriptions, expireCheckout, subscriptionCheckout, switchSubscriptionPrice } from "./stripe";
-import { membershipPreview, norcoachPlan, norcoachPrice, type NorcoachInterval } from "./norcoachPlans";
+import { applySubscription, billingOn, canSubscribe, getBilling, keepCheckout, keepNextSwitch, markTrialUsed, membershipOn, priceFor, TRIAL_DAYS, type BillingInterval } from "./billing";
+import { billingPortal, customerSubscriptions, expireCheckout, previewSwitch, releaseSwitch, scheduleSwitch, subscriptionCheckout, switchSubscriptionPrice } from "./stripe";
+import { membershipPreview, norcoachPlan, norcoachPrice, switchCanBeNow, type NorcoachInterval } from "./norcoachPlans";
 import { appUrl } from "./passwordReset";
 
 // What coaches pay Norcoach (28 Oct, Alex; lib/billing.ts). These open when nothing else does (requireCoachAccount):
@@ -28,7 +28,7 @@ export async function startSubscriptionAction(interval: BillingInterval, planKey
  * (the trial with it when not had); with one, the subscription moved to that plan's price, Stripe charging or crediting
  * the difference. Refused in the preview, for a coach who uses Norcoach free, and on the plan they are on.
  */
-export async function switchNorcoachPlanAction(key: string, interval: NorcoachInterval, attempt: string): Promise<{ ok?: boolean; url?: string; error?: string }> {
+export async function switchNorcoachPlanAction(key: string, interval: NorcoachInterval, attempt: string, when: "now" | "next" = "now", prorationDate?: number): Promise<{ ok?: boolean; url?: string; error?: string }> {
   const coach = await requireCoachAccount();
   // Nothing is bought in the test copy's preview, whatever else is set there.
   if (membershipPreview()) return { error: "Not in this preview." };
@@ -41,13 +41,66 @@ export async function switchNorcoachPlanAction(key: string, interval: NorcoachIn
   if (!b.required) return { error: "Your account is free." };
   if (canSubscribe(b)) return checkoutWith(coach, price);
   if (!b.subscription) return { error: "No subscription yet." };
-  if (b.plan === plan.key && b.interval === every) return { ok: true };
+  if (b.plan === plan.key && b.interval === every) {
+    // Back to the plan they are on: a switch waiting for the next payment date is called off.
+    if (b.next) return cancelNextSwitchAction();
+    return { ok: true };
+  }
+  // One key per press (a double tap answers the first), never per plan: Growth, Starter, Growth again in a day each switch.
+  const tag = String(attempt ?? "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 40) || String(Date.now());
+  const from = b.plan ? { key: b.plan, interval: (b.interval === "year" ? "year" : "month") as NorcoachInterval } : null;
+  // In a trial nothing is charged, so the switch is now; a smaller plan, or yearly to monthly, waits for the next payment date.
+  const now = b.status === "trialing" || (when === "now" && switchCanBeNow(from, { key: plan.key, interval: every }));
   try {
-    // One key per press (a double tap answers the first), never per plan: Growth, Starter, Growth again in a day each switch.
-    const tag = String(attempt ?? "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 40) || String(Date.now());
-    const sub = await switchSubscriptionPrice(b.subscription, price, `switch-${coach.id}-${b.subscription}-${tag}`.slice(0, 200));
+    if (!now) {
+      const { from: day } = await scheduleSwitch(b.subscription, price, `next-${coach.id}-${b.subscription}-${tag}`.slice(0, 200));
+      keepNextSwitch(coach.id, { plan: plan.key, interval: every, from: day });
+      revalidatePath("/admin/redesign/settings");
+      return { ok: true };
+    }
+    // The figure the pop-up showed was worked out at prorationDate; within the hour Stripe charges that, else now.
+    const at = prorationDate && Math.abs(Date.now() / 1000 - prorationDate) < 3600 ? Math.floor(prorationDate) : undefined;
+    const sub = await switchSubscriptionPrice(b.subscription, price, `switch-${coach.id}-${b.subscription}-${tag}`.slice(0, 200), at);
+    keepNextSwitch(coach.id, null);
     applySubscription(coach.id, sub);
     if (sub.pending_update) return { error: "The payment didn't go through, so your plan didn't change. Check your card in Manage billing." };
+    revalidatePath("/admin/redesign/settings");
+    return { ok: true };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Stripe did not answer. Try again." };
+  }
+}
+
+/** The switch pop-up's figures (5 Dec, Alex: A of docs/boards/plan-upgrade-mockup.html): whether it can be now, what
+ *  now costs today (Stripe's preview, worked out at `at`, which the switch then charges), and the next payment date. */
+export async function previewNorcoachSwitchAction(key: string, interval: NorcoachInterval): Promise<{ canNow: boolean; today: number | null; at: number; nextDate: string | null; error?: string }> {
+  const coach = await requireCoachAccount();
+  const at = Math.floor(Date.now() / 1000);
+  const b = getBilling(coach.id);
+  const plan = norcoachPlan(key);
+  const every = interval === "year" ? "year" : "month";
+  const price = plan ? norcoachPrice(plan.key, every) : null;
+  const nextDate = b.period_end ?? null;
+  if (!plan || !price) return { canNow: false, today: null, at, nextDate, error: "That plan isn't set up." };
+  const from = b.plan ? { key: b.plan, interval: (b.interval === "year" ? "year" : "month") as NorcoachInterval } : null;
+  const canNow = switchCanBeNow(from, { key: plan.key, interval: every });
+  if (!canNow || membershipPreview() || !b.customer || !b.subscription || b.status === "trialing") return { canNow, today: null, at, nextDate };
+  try {
+    const p = await previewSwitch(b.customer, b.subscription, price, at);
+    return { canNow, today: p ? p.amount : null, at, nextDate };
+  } catch {
+    return { canNow, today: null, at, nextDate };
+  }
+}
+
+/** Your plan's Cancel on a switch waiting for the next payment date: they stay on the plan they have. */
+export async function cancelNextSwitchAction(): Promise<{ ok?: boolean; error?: string }> {
+  const coach = await requireCoachAccount();
+  if (membershipPreview()) return { error: "Not in this preview." };
+  const b = getBilling(coach.id);
+  try {
+    if (b.subscription) await releaseSwitch(b.subscription);
+    keepNextSwitch(coach.id, null);
     revalidatePath("/admin/redesign/settings");
     return { ok: true };
   } catch (e) {

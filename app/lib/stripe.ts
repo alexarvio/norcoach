@@ -315,9 +315,11 @@ export type StripeSubscription = {
   current_period_end?: number;
   cancel_at_period_end?: boolean;
   metadata?: Record<string, string>;
-  items?: { data?: { id?: string; current_period_end?: number; price?: { id?: string; recurring?: { interval?: string } } }[] };
+  items?: { data?: { id?: string; current_period_start?: number; current_period_end?: number; price?: { id?: string; unit_amount?: number | null; recurring?: { interval?: string } } }[] };
   /** A change waiting on a payment (payment_behavior pending_if_incomplete): the plan stays as it was until it is paid. */
   pending_update?: unknown;
+  /** The schedule holding a switch for the next payment date (5 Dec), while there is one. */
+  schedule?: string | { id: string } | null;
 };
 
 /** A coach's checkout for Norcoach: the price, a trial when they have not had one, the card asked for upfront. */
@@ -365,16 +367,86 @@ export async function expireCheckout(id: string): Promise<void> {
   await call("POST", `/checkout/sessions/${encodeURIComponent(id)}/expire`);
 }
 
-/** A coach's subscription moved to another of Norcoach's plans (29 Nov, Settings › Membership): its one item's price
- *  swapped, Stripe charging or crediting the difference for the rest of the period; a plan set to end goes on again. */
-export async function switchSubscriptionPrice(subscription: string, price: string, idempotencyKey: string): Promise<StripeSubscription> {
-  const sub = await readSubscription(subscription);
+/** A coach's subscription moved to another of Norcoach's plans now (29 Nov, Settings › Membership): its one item's price
+ *  swapped and the difference for the days left charged at once (5 Dec, Alex: "pay the difference"; always_invoice, so a
+ *  yearly plan pays it today, not at its renewal); a plan set to end goes on again, and a switch waiting for the next
+ *  payment date is let go. `prorationDate` is the moment the pop-up's figure was worked out, so Stripe charges that. */
+export async function switchSubscriptionPrice(subscription: string, price: string, idempotencyKey: string, prorationDate?: number): Promise<StripeSubscription> {
+  let sub = await readSubscription(subscription);
+  if (scheduleOf(sub)) {
+    await releaseSwitch(subscription);
+    sub = await readSubscription(subscription);
+  }
   const item = sub.items?.data?.[0]?.id;
   if (!item) throw new Error("This subscription has no plan to change.");
   // A plan set to end goes on again first (pending_if_incomplete takes no cancel_at_period_end beside it).
   if (sub.cancel_at_period_end) await call("POST", `/subscriptions/${encodeURIComponent(subscription)}`, { cancel_at_period_end: false }, undefined, `${idempotencyKey}-on`);
   // A payment the change needs that fails leaves the plan as it was (pending_update), never a new plan unpaid.
-  return call<StripeSubscription>("POST", `/subscriptions/${encodeURIComponent(subscription)}`, { items: [{ id: item, price }], proration_behavior: "create_prorations", payment_behavior: "pending_if_incomplete" }, undefined, idempotencyKey);
+  return call<StripeSubscription>(
+    "POST",
+    `/subscriptions/${encodeURIComponent(subscription)}`,
+    { items: [{ id: item, price }], proration_behavior: "always_invoice", payment_behavior: "pending_if_incomplete", ...(prorationDate ? { proration_date: prorationDate } : {}) },
+    undefined,
+    idempotencyKey,
+  );
+}
+
+const scheduleOf = (sub: StripeSubscription): string | null => (typeof sub.schedule === "string" ? sub.schedule : (sub.schedule?.id ?? null));
+
+/** What switching now costs today (5 Dec, Alex: the pop-up says it before Switch): Stripe's own preview of the invoice
+ *  the switch makes at once, worked out at `prorationDate`. Null when Stripe gives no answer. */
+export async function previewSwitch(customer: string, subscription: string, price: string, prorationDate: number): Promise<{ amount: number; currency: string } | null> {
+  const sub = await readSubscription(subscription);
+  const item = sub.items?.data?.[0]?.id;
+  if (!item) return null;
+  const inv = await call<{ amount_due?: number; currency?: string }>("POST", "/invoices/create_preview", {
+    customer,
+    subscription,
+    subscription_details: { items: [{ id: item, price }], proration_behavior: "always_invoice", proration_date: prorationDate },
+  });
+  return typeof inv.amount_due === "number" ? { amount: inv.amount_due / 100, currency: (inv.currency ?? "usd").toUpperCase() } : null;
+}
+
+/** A switch on the next payment date (5 Dec, Alex: "wait until the next month"): a schedule that keeps the plan as it
+ *  is until the period ends, then the new price from that day, nothing paid today; let go once it has started, so the
+ *  subscription simply runs on at the new price. Any earlier switch waiting is replaced. Returns the day it happens. */
+export async function scheduleSwitch(subscription: string, price: string, idempotencyKey: string): Promise<{ from: string }> {
+  let sub = await readSubscription(subscription);
+  if (scheduleOf(sub)) await releaseSwitch(subscription);
+  if (sub.cancel_at_period_end) await call("POST", `/subscriptions/${encodeURIComponent(subscription)}`, { cancel_at_period_end: false }, undefined, `${idempotencyKey}-on`);
+  sub = await readSubscription(subscription);
+  const now = sub.items?.data?.[0];
+  if (!now?.price?.id) throw new Error("This subscription has no plan to change.");
+  const s = await call<{ id: string; phases?: { start_date: number; end_date: number }[] }>("POST", "/subscription_schedules", { from_subscription: subscription }, undefined, `${idempotencyKey}-sched`);
+  const phase = s.phases?.[0];
+  if (!phase) throw new Error("Stripe gave no schedule to change.");
+  // The new phase is given an end a whole period on; the schedule is let go then, the subscription keeping its price.
+  const to = new Date(phase.end_date * 1000);
+  const yearly = (await call<{ recurring?: { interval?: string } }>("GET", `/prices/${encodeURIComponent(price)}`)).recurring?.interval === "year";
+  if (yearly) to.setUTCFullYear(to.getUTCFullYear() + 1);
+  else to.setUTCMonth(to.getUTCMonth() + 1);
+  await call(
+    "POST",
+    `/subscription_schedules/${encodeURIComponent(s.id)}`,
+    {
+      end_behavior: "release",
+      proration_behavior: "none",
+      phases: [
+        { items: [{ price: now.price.id, quantity: 1 }], start_date: phase.start_date, end_date: phase.end_date },
+        { items: [{ price, quantity: 1 }], start_date: phase.end_date, end_date: Math.floor(to.getTime() / 1000) },
+      ],
+    },
+    undefined,
+    `${idempotencyKey}-phases`,
+  );
+  return { from: new Date(phase.end_date * 1000).toISOString() };
+}
+
+/** A switch waiting for the next payment date called off (its Cancel on Your plan): the schedule let go, the
+ *  subscription running on as it is. */
+export async function releaseSwitch(subscription: string): Promise<void> {
+  const id = scheduleOf(await readSubscription(subscription));
+  if (id) await call("POST", `/subscription_schedules/${encodeURIComponent(id)}/release`);
 }
 
 /** What Norcoach has billed a coach, newest first (Settings › Membership's From Norcoach). */

@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { openBillingPortalAction, switchNorcoachPlanAction } from "../../../lib/billingActions";
+import { cancelNextSwitchAction, openBillingPortalAction, previewNorcoachSwitchAction, switchNorcoachPlanAction } from "../../../lib/billingActions";
 import type { BillingView } from "../../../lib/billing";
-import type { NorcoachInterval, NorcoachPlan, NorcoachPlanKey } from "../../../lib/norcoachPlans";
+import { switchCanBeNow, type NorcoachInterval, type NorcoachPlan, type NorcoachPlanKey } from "../../../lib/norcoachPlans";
 import type { NorcoachInvoice } from "../../../lib/stripe";
 import { dayMonth, logDate } from "../../../lib/dayMonth";
 import { planMoney } from "../../../lib/planText";
@@ -30,6 +30,8 @@ export type MembershipData = {
   view: BillingView;
   /** The plan they are on and how often, from Stripe's word (null: none yet, or the single price from before). */
   current: { key: NorcoachPlanKey; interval: NorcoachInterval } | null;
+  /** A switch waiting for the next payment date (5 Dec): the plan, how often and the day. */
+  next: { key: NorcoachPlanKey; interval: NorcoachInterval; from: string } | null;
   plans: NorcoachPlan[];
   currency: string;
   /** Their clients now (the example client left out). */
@@ -50,20 +52,38 @@ const INVOICE_STATE: Record<string, { word: string; tone?: "good" | "ink" | "rus
 export default function MembershipSettings({ data }: { data: MembershipData }) {
   const router = useRouter();
   const [busy, start] = useTransition();
-  const { view, current, plans, currency, clients, card, invoices, preview } = data;
+  const { view, current, next, plans, currency, clients, card, invoices, preview } = data;
   const [interval, setInterval] = useState<NorcoachInterval>(current?.interval ?? "month");
   const [asking, setAsking] = useState<NorcoachPlan | null>(null);
+  // The pop-up's When (5 Dec, Alex: A of docs/boards/plan-upgrade-mockup.html): now, paying the difference today, or on
+  // the next payment date, nothing today. Stripe's figure for now is read as the pop-up opens.
+  const [when, setWhen] = useState<"now" | "next">("now");
+  const [quote, setQuote] = useState<{ today: number | null; at: number; nextDate: string | null } | null>(null);
   const plan = plans.find((p) => p.key === current?.key) ?? null;
   const free = view.status === "free";
   // Choose with no live plan; Switch while one runs; nothing for a free account.
   const live = !free && !view.canSubscribe;
+  const trialing = view.status === "trialing";
   const money = (n: number) => planMoney(n, currency);
+  const nextPlan = next ? (plans.find((p) => p.key === next.key) ?? null) : null;
 
-  const go = (p: NorcoachPlan) =>
+  const go = (p: NorcoachPlan, w: "now" | "next" = "now", at?: number) =>
     start(async () => {
-      const r = await switchNorcoachPlanAction(p.key, interval, typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
+      const r = await switchNorcoachPlanAction(p.key, interval, typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()), w, at);
       if (r.url) window.location.href = r.url;
       else if (r.error) toast.error(r.error);
+      else router.refresh();
+    });
+  const ask = (p: NorcoachPlan) => {
+    setAsking(p);
+    setWhen(switchCanBeNow(current, { key: p.key, interval }) ? "now" : "next");
+    setQuote(null);
+    void previewNorcoachSwitchAction(p.key, interval).then((q) => setQuote({ today: q.today, at: q.at, nextDate: q.nextDate }));
+  };
+  const cancelNext = () =>
+    start(async () => {
+      const r = await cancelNextSwitchAction();
+      if (r.error) toast.error(r.error);
       else router.refresh();
     });
   const manage = () =>
@@ -81,7 +101,7 @@ export default function MembershipSettings({ data }: { data: MembershipData }) {
     });
 
   // The date that matters now, as Account's row said it.
-  const when =
+  const dateLine =
     view.access.state === "grace" && view.access.until
       ? `Read-only from ${dayMonth(view.access.until)}`
       : view.status === "trialing" && view.trialEnd
@@ -104,10 +124,23 @@ export default function MembershipSettings({ data }: { data: MembershipData }) {
               {plan && current && <span>{current.interval === "year" ? `${money(plan.year)} a year` : `${money(plan.month)} a month`}</span>}
             </div>
             <div className="rmb-facts">
-              <SepJoin parts={[when, card ? cardWords(card) : null]} />
+              <SepJoin parts={[dateLine, card ? cardWords(card) : null]} />
             </div>
           </div>
           <div className="rmb-paper">
+            {/* A switch waiting for the next payment date, with Cancel to stay on the plan they have (5 Dec, Alex). */}
+            {next && nextPlan && (
+              <div className="rmb-next">
+                <span>
+                  Switching to <b>{nextPlan.name}{next.interval !== current?.interval ? (next.interval === "year" ? " yearly" : " monthly") : ""}</b> on {dayMonth(next.from)}
+                </span>
+                {!preview && (
+                  <button type="button" className="rmb-word" onClick={cancelNext} disabled={busy}>
+                    Cancel
+                  </button>
+                )}
+              </div>
+            )}
             <div className="rmb-meter">
               <span>
                 <b>{clients}</b> {limit != null ? `of ${limit} clients` : clients === 1 ? "client" : "clients"}
@@ -175,7 +208,7 @@ export default function MembershipSettings({ data }: { data: MembershipData }) {
                   ))}
                 </ul>
                 {!free && !here && (
-                  <Pill go className="rmb-go" disabled={busy || preview} onClick={() => (live ? setAsking(p) : go(p))}>
+                  <Pill go className="rmb-go" disabled={busy || preview} onClick={() => (live ? ask(p) : go(p))}>
                     {live ? "Switch" : "Choose"}
                   </Pill>
                 )}
@@ -220,18 +253,51 @@ export default function MembershipSettings({ data }: { data: MembershipData }) {
                 ✕
               </DialogClose>
             </div>
-            <ConfirmThing name={asking.name} facts={[asking.clients != null ? `Up to ${asking.clients} clients` : "No client limit", interval === "year" ? "Yearly" : "Monthly"]} aside={money(interval === "year" ? asking.year : asking.month)} />
-            <ConfirmText>{view.status === "trialing" ? "From today. Nothing is charged until your trial ends." : `From today. Stripe charges or credits the difference for the rest of this ${interval === "year" ? "year" : "month"}.`}</ConfirmText>
+            <ConfirmThing name={asking.name} facts={[asking.clients != null ? `Up to ${asking.clients} clients` : "No client limit", interval === "year" ? "Yearly" : "Monthly"]} aside={`${money(interval === "year" ? asking.year : asking.month)} ${interval === "year" ? "a year" : "a month"}`} />
+            {(() => {
+              const price = `${money(interval === "year" ? asking.year : asking.month)} ${interval === "year" ? "a year" : "a month"}`;
+              const day = quote?.nextDate ?? view.periodEnd;
+              const dayWord = day ? dayMonth(day) : "your next payment date";
+              if (trialing) return <ConfirmText>From today. Nothing is charged until your trial ends.</ConfirmText>;
+              // A smaller plan, or yearly to monthly: on the next payment date only, nothing to choose.
+              if (!switchCanBeNow(current, { key: asking.key, interval })) return <ConfirmText>{`You keep ${plan?.name ?? "your plan"} until ${dayWord}. ${asking.name} is ${price} from then.`}</ConfirmText>;
+              const today = quote == null ? "…" : quote.today == null ? "—" : money(quote.today);
+              return (
+                <>
+                  <div className="rmb-when-lab">When</div>
+                  <div className="rmb-when" role="radiogroup" aria-label="When">
+                    <button type="button" role="radio" aria-checked={when === "now"} className={`rmb-ch${when === "now" ? " on" : ""}`} onClick={() => setWhen("now")}>
+                      <span className="rmb-ch-dot" aria-hidden="true" />
+                      <span className="rmb-ch-name">Now</span>
+                      <span className="rmb-ch-fact">{asking.clients != null ? `Up to ${asking.clients} clients from today` : "From today"}</span>
+                      <span className="rmb-ch-pay">
+                        {today}
+                        <small>today</small>
+                      </span>
+                    </button>
+                    <button type="button" role="radio" aria-checked={when === "next"} className={`rmb-ch${when === "next" ? " on" : ""}`} onClick={() => setWhen("next")}>
+                      <span className="rmb-ch-dot" aria-hidden="true" />
+                      <span className="rmb-ch-name">{day ? `On ${dayMonth(day)}` : "Next payment"}</span>
+                      <span className="rmb-ch-fact">{`${plan?.name ?? "Your plan"} until then`}</span>
+                      <span className="rmb-ch-pay">
+                        {money(0)}
+                        <small>today</small>
+                      </span>
+                    </button>
+                  </div>
+                </>
+              );
+            })()}
             <div className="dlh-foot">
               <DialogClose className="dlh-cancel">Cancel</DialogClose>
               <button
                 type="button"
                 className="dlh-go"
-                disabled={busy}
+                disabled={busy || (when === "now" && !trialing && switchCanBeNow(current, { key: asking.key, interval }) && quote == null)}
                 onClick={() => {
                   const p = asking;
                   setAsking(null);
-                  go(p);
+                  go(p, trialing ? "now" : when, quote?.at);
                 }}
               >
                 Switch

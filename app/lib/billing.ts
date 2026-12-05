@@ -101,6 +101,9 @@ export function applySubscription(coachId: number, sub: StripeSubscription) {
   // An older subscription's word arriving after a newer one's is left out.
   if (was.subscription && was.subscription !== sub.id && paying(was.status) && !paying(status)) return;
   const lapsed = paying(status) ? null : paying(was.status) || !was.lapsed_at ? new Date().toISOString() : was.lapsed_at;
+  const plan = planOfPrice(item?.price?.id)?.key ?? null;
+  // A switch waiting for the next payment date stays while its schedule does and it hasn't happened yet.
+  const next = was.next && sub.schedule && !(was.next.plan === plan && was.next.interval === interval) ? was.next : null;
   setBilling(coachId, {
     required: was.required ?? true,
     status,
@@ -113,8 +116,14 @@ export function applySubscription(coachId: number, sub: StripeSubscription) {
     lapsed_at: lapsed,
     trial_used: was.trial_used || status === "trialing" || !!sub.trial_end,
     // Which of Norcoach's plans its price is (none for the single price from before the plans).
-    plan: planOfPrice(item?.price?.id)?.key ?? null,
+    plan,
+    next,
   });
+}
+
+/** A switch set for the next payment date (5 Dec), or called off (null). */
+export function keepNextSwitch(coachId: number, next: CoachBilling["next"]) {
+  setBilling(coachId, { next: next ?? null });
 }
 
 /** The checkout a coach was last sent to, so a new one closes it (no two subscriptions from two tabs). */

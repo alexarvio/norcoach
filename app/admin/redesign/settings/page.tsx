@@ -170,6 +170,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     membershipData = {
       view: trial ? { ...billing, status: "trialing", trialEnd, pill: { word: "Trial", tone: "live" }, hasCustomer: false, canSubscribe: false } : billing,
       current: trial ? { key: "growth" as NorcoachPlanKey, interval: "month" } : known ? { key: known.key, interval: b.interval === "year" ? "year" : "month" } : null,
+      next: !trial && b.next && norcoachPlan(b.next.plan) ? { key: b.next.plan as NorcoachPlanKey, interval: b.next.interval, from: b.next.from } : null,
       plans: plansShown,
       currency: NORCOACH_CURRENCY,
       clients: clientsNow,

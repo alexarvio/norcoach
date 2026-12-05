@@ -1602,6 +1602,9 @@ export type CoachBilling = {
   checkout?: string | null;
   /** Which of Norcoach's plans the subscription is on (norcoachPlans.ts), read from its price (29 Nov). */
   plan?: string | null;
+  /** A switch waiting for the next payment date (5 Dec): the plan, how often, and the day it happens. Gone once it has
+   *  happened or is called off. */
+  next?: { plan: string; interval: "month" | "year"; from: string } | null;
 };
 /** The coach's phone notifications (27 Oct): messages and videos, each on unless false; quiet hours (HH:MM, the coach's time zone) hold them. */
 export type CoachNotify = { chat?: boolean; video?: boolean; quiet?: boolean; quietFrom?: string; quietTo?: string };

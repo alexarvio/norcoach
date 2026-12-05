@@ -30,6 +30,18 @@ export const NORCOACH_PLANS: NorcoachPlan[] = [
 
 export const norcoachPlan = (key: string | null | undefined): NorcoachPlan | null => NORCOACH_PLANS.find((p) => p.key === key) ?? null;
 
+/** Whether a switch may happen now, paying the difference for the days left (5 Dec, Alex: "upgrade immediately… or
+ *  wait until the next month"): to a bigger plan, or the same plan paid yearly instead of monthly. A smaller plan, or
+ *  yearly to monthly, waits for the next payment date: no refund to work out. */
+export function switchCanBeNow(from: { key: string; interval: NorcoachInterval } | null, to: { key: string; interval: NorcoachInterval }): boolean {
+  if (!from) return true;
+  if (from.interval === "year" && to.interval === "month") return false;
+  const rank = (k: string) => NORCOACH_PLANS.findIndex((p) => p.key === k);
+  const a = rank(from.key);
+  const b = rank(to.key);
+  return b > a || (b === a && from.interval === "month" && to.interval === "year");
+}
+
 const envName = (key: NorcoachPlanKey, interval: NorcoachInterval) => `STRIPE_PRICE_${key.toUpperCase()}_${interval === "year" ? "YEARLY" : "MONTHLY"}`;
 
 /** A plan's Stripe price for the interval, from the environment; null while it isn't set. */

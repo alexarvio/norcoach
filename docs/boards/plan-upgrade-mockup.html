@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan upgrade</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#141a24; --body:#3a4250; --sec:#5b6474; --muted:#8b93a1; --line:#E1E5EB; --div:#EEF0F3; --page:#f4f7fc; --green:#2f7a3f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); font-family: Archivo, system-ui, sans-serif; color: var(--ink); padding: 28px 16px 64px; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .lead { color: var(--sec); font-size: 14px; font-weight: 500; margin: 0 0 8px; max-width: 760px; line-height: 1.5; }
+  h2.part { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; margin: 38px 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 28px; align-items: start; }
+  .opt h3 { display: flex; gap: 10px; align-items: baseline; margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+  .opt h3 b { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); }
+  .opt p { margin: 0 0 12px; color: var(--sec); font-size: 13.5px; font-weight: 500; line-height: 1.45; }
+  /* The pop-up in C */
+  .pop { width: 100%; max-width: 440px; border-radius: 20px; background: #fff; box-shadow: 0 30px 60px -24px rgba(16,24,40,.35); overflow: hidden; }
+  .head { position: relative; background: #1c1c1e; padding: 20px 20px 34px; overflow: hidden; }
+  .head::after { content: ""; position: absolute; width: 160px; height: 160px; right: -53px; top: -30px; background: url("../../public/brand/mark.svg") center/contain no-repeat; filter: invert(1); opacity: .07; }
+  .head h4 { position: relative; margin: 0; font-size: 18px; font-weight: 600; color: #fff; }
+  .head .x { position: absolute; right: 16px; top: 16px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,.6); font-size: 13px; z-index: 1; }
+  .paper { background: #fff; border-radius: 20px 20px 0 0; margin-top: -20px; position: relative; padding: 20px 20px 16px; }
+  .thing { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .thing .nm { flex: 1; min-width: 0; }
+  .thing .nm b { display: block; font-size: 16px; font-weight: 600; }
+  .thing .nm span { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .thing .amt { font-size: 18px; font-weight: 600; text-align: right; white-space: nowrap; }
+  .thing .amt small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .sep { display: inline-block; width: 1px; height: 10px; background: #C9CFD8; margin: 0 8px; vertical-align: -1px; }
+  .lab { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--sec); font-weight: 600; margin: 0 0 8px; }
+  .when { display: grid; gap: 8px; margin-bottom: 18px; }
+  .ch { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 12px; align-items: center; padding: 12px 14px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
+  .ch.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .ch .dot { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #C9CFD8; grid-row: 1 / span 2; }
+  .ch.on .dot { box-shadow: inset 0 0 0 5px var(--ink); }
+  .ch b { font-size: 15px; font-weight: 600; }
+  .ch i { grid-column: 2; font-style: normal; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .ch .pay { grid-row: 1 / span 2; grid-column: 3; text-align: right; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .ch .pay small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .cap { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 36px; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px #DCE1E8; margin-bottom: 12px; }
+  .cap span { display: grid; place-items: center; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--sec); }
+  .cap span.on { background: var(--ink); color: #fff; }
+  .well { background: #f5f6f8; border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; font-size: 13.5px; font-weight: 500; color: var(--body); display: grid; gap: 6px; }
+  .well div { display: flex; justify-content: space-between; gap: 12px; }
+  .well b { font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .txt { font-size: 14px; color: var(--body); font-weight: 500; line-height: 1.45; margin: 0 0 18px; }
+  .foot { display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
+  .cancel { font-size: 13px; font-weight: 600; color: var(--sec); }
+  .go { height: 36px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: #fff; display: inline-grid; place-items: center; font-weight: 600; font-size: 13.5px; }
+  /* Your plan card */
+  .yp { max-width: 520px; border-radius: 18px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); background: #fff; }
+  .yp .band { position: relative; background: #1c1c1e; color: #fff; padding: 18px 20px 38px; overflow: hidden; }
+  .yp .band::after { content: ""; position: absolute; width: 200px; height: 200px; right: -66px; top: -40px; background: url("../../public/brand/mark.svg") center/contain no-repeat; filter: invert(1); opacity: .07; }
+  .yp .eb { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 600; }
+  .yp .pillw { position: absolute; right: 18px; top: 16px; height: 24px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,.14); font-size: 11.5px; font-weight: 600; display: inline-grid; place-items: center; z-index: 1; }
+  .yp .bg { margin-top: 8px; display: flex; align-items: baseline; gap: 10px; }
+  .yp .bg b { font-size: 28px; font-weight: 600; }
+  .yp .bg span { font-size: 14px; color: rgba(255,255,255,.7); font-weight: 500; }
+  .yp .facts { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,.7); font-weight: 500; }
+  .yp .facts .sep { background: rgba(255,255,255,.35); }
+  .yp .pp { background: #fff; border-radius: 18px 18px 0 0; margin-top: -20px; position: relative; padding: 16px 20px 18px; }
+  .yp .next { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 500; color: var(--body); padding: 10px 12px; border-radius: 12px; background: #f5f6f8; margin-bottom: 12px; }
+  .yp .next b { color: var(--ink); font-weight: 600; }
+  .yp .next .act { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .yp .meter { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 500; color: var(--body); }
+  .yp .meter b { color: var(--ink); }
+  .yp .track { height: 4px; border-radius: 4px; background: var(--div); margin-top: 8px; }
+  .yp .track i { display: block; height: 100%; width: 72%; border-radius: 4px; background: var(--ink); }
+  .q { margin-top: 40px; background: #fff; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); padding: 18px 20px; max-width: 760px; }
+  .q h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
+  .q ol { margin: 0; padding-left: 18px; color: var(--body); font-size: 14px; font-weight: 500; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Switching to a bigger plan</h1>
+  <p class="lead">A coach on Starter clicks Switch on Growth in Settings › Membership. They pick when the switch happens: now, paying only the difference for the days left, or on their next payment date, paying nothing today. The amounts come from Stripe's own calculation for that coach. Example: today is 5 Dec.</p>
+
+  <h2 class="part">The pop-up: two ways to show the choice</h2>
+  <div class="grid">
+    <div class="opt">
+      <h3><b>A</b> Two rows to pick from</h3>
+      <p>Each row says what it costs today. Now is picked to start.</p>
+      <div class="pop">
+        <div class="head"><h4>Switch to Growth?</h4><span class="x">✕</span></div>
+        <div class="paper">
+          <div class="thing">
+            <div class="nm"><b>Growth</b><span>Up to 35 clients<span class="sep"></span>Monthly</span></div>
+            <div class="amt">$169.99<small>a month</small></div>
+          </div>
+          <div class="lab">When</div>
+          <div class="when">
+            <div class="ch on"><span class="dot"></span><b>Now</b><i>Up to 35 clients from today</i><span class="pay">$56.00<small>today</small></span></div>
+            <div class="ch"><span class="dot"></span><b>On 26 Dec</b><i>Starter until then</i><span class="pay">$0<small>today</small></span></div>
+          </div>
+          <div class="foot"><span class="cancel">Cancel</span><span class="go">Switch</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <h3><b>B</b> A toggle and a summary</h3>
+      <p>Now | On 26 Dec as the toggle. Under it, what is paid today and what is paid after.</p>
+      <div class="pop">
+        <div class="head"><h4>Switch to Growth?</h4><span class="x">✕</span></div>
+        <div class="paper">
+          <div class="thing">
+            <div class="nm"><b>Growth</b><span>Up to 35 clients<span class="sep"></span>Monthly</span></div>
+            <div class="amt">$169.99<small>a month</small></div>
+          </div>
+          <div class="cap"><span class="on">Now</span><span>On 26 Dec</span></div>
+          <div class="well">
+            <div><span>Today, for 21 days left this month</span><b>$56.00</b></div>
+            <div><span>From 26 Dec</span><b>$169.99 a month</b></div>
+          </div>
+          <div class="foot"><span class="cancel">Cancel</span><span class="go">Switch</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">The same pop-up (A) for a coach who pays yearly</h2>
+  <div class="grid">
+    <div class="opt">
+      <h3>Starter yearly to Growth yearly</h3>
+      <p>They paid $890 on 1 Aug. Switching now costs the difference for the 8 months left. Waiting costs nothing until their renewal on 1 Aug.</p>
+      <div class="pop">
+        <div class="head"><h4>Switch to Growth?</h4><span class="x">✕</span></div>
+        <div class="paper">
+          <div class="thing">
+            <div class="nm"><b>Growth</b><span>Up to 35 clients<span class="sep"></span>Yearly</span></div>
+            <div class="amt">$1,690<small>a year</small></div>
+          </div>
+          <div class="lab">When</div>
+          <div class="when">
+            <div class="ch on"><span class="dot"></span><b>Now</b><i>Up to 35 clients from today</i><span class="pay">$523.84<small>today</small></span></div>
+            <div class="ch"><span class="dot"></span><b>On 1 Aug 2027</b><i>Starter until then</i><span class="pay">$0<small>today</small></span></div>
+          </div>
+          <div class="foot"><span class="cancel">Cancel</span><span class="go">Switch</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <h3>Starter monthly to Growth yearly</h3>
+      <p>Now: a full year of Growth, less what is left of this month's Starter. On 26 Dec: the year starts on their next payment date.</p>
+      <div class="pop">
+        <div class="head"><h4>Switch to Growth?</h4><span class="x">✕</span></div>
+        <div class="paper">
+          <div class="thing">
+            <div class="nm"><b>Growth</b><span>Up to 35 clients<span class="sep"></span>Yearly</span></div>
+            <div class="amt">$1,690<small>a year</small></div>
+          </div>
+          <div class="lab">When</div>
+          <div class="when">
+            <div class="ch on"><span class="dot"></span><b>Now</b><i>Renews 5 Dec 2027</i><span class="pay">$1,627.01<small>today</small></span></div>
+            <div class="ch"><span class="dot"></span><b>On 26 Dec</b><i>Starter until then</i><span class="pay">$0<small>today</small></span></div>
+          </div>
+          <div class="foot"><span class="cancel">Cancel</span><span class="go">Switch</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="part">Moving to a smaller plan: on the next payment date only</h2>
+  <div class="grid">
+    <div class="opt">
+      <h3>Growth to Starter</h3>
+      <p>No refund to work out: they keep Growth until their next payment date, then pay Starter.</p>
+      <div class="pop">
+        <div class="head"><h4>Switch to Starter?</h4><span class="x">✕</span></div>
+        <div class="paper">
+          <div class="thing">
+            <div class="nm"><b>Starter</b><span>Up to 15 clients<span class="sep"></span>Monthly</span></div>
+            <div class="amt">$89.99<small>a month</small></div>
+          </div>
+          <p class="txt">You keep Growth until 26 Dec. Starter is $89.99 a month from then.</p>
+          <div class="foot"><span class="cancel">Cancel</span><span class="go">Switch</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <h3>A switch waiting for the next payment date</h3>
+      <p>On the Your plan card, under the plan, with Cancel to stay on the plan they have.</p>
+      <div class="yp">
+        <div class="band">
+          <span class="pillw">Active</span>
+          <div class="eb">Norcoach</div>
+          <div class="bg"><b>Starter</b><span>$89.99 a month</span></div>
+          <div class="facts">Next payment 26 Dec<span class="sep"></span>Visa •••• 4242</div>
+        </div>
+        <div class="pp">
+          <div class="next">Switching to <b>Growth</b> on 26 Dec<span class="act">Cancel</span></div>
+          <div class="meter"><span><b>11</b> of 15 clients</span><b>Manage billing</b></div>
+          <div class="track"><i></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="q">
+    <h3>Questions</h3>
+    <ol>
+      <li>A or B for the pop-up?</li>
+      <li>Moving to a smaller plan only on the next payment date: OK?</li>
+      <li>Should a coach be blocked from moving to a smaller plan when they have more clients than it allows (say 20 clients, Starter allows 15)?</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>
