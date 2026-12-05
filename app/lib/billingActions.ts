@@ -6,6 +6,7 @@ import { applySubscription, billingOn, canSubscribe, getBilling, keepCheckout, k
 import { billingPortal, customerSubscriptions, expireCheckout, previewSwitch, releaseSwitch, scheduleSwitch, subscriptionCheckout, switchSubscriptionPrice } from "./stripe";
 import { membershipPreview, norcoachPlan, norcoachPrice, switchCanBeNow, type NorcoachInterval } from "./norcoachPlans";
 import { appUrl } from "./passwordReset";
+import { getData } from "./db";
 
 // What coaches pay Norcoach (28 Oct, Alex; lib/billing.ts). These open when nothing else does (requireCoachAccount):
 // a coach who has to subscribe, or whose plan lapsed, can always reach Stripe.
@@ -39,6 +40,9 @@ export async function switchNorcoachPlanAction(key: string, interval: NorcoachIn
   if (!plan || !price) return { error: "That plan isn't set up." };
   const b = getBilling(coach.id);
   if (!b.required) return { error: "Your account is free." };
+  // A plan too small for their clients waits until they fit (5 Dec, Alex), the example client never counted.
+  const clients = getData().clients.filter((c) => c.coach_id === coach.id && !c.example).length;
+  if (plan.clients != null && clients > plan.clients) return { error: `You have ${clients} clients. Delete ${clients - plan.clients} to switch to ${plan.name}.` };
   if (canSubscribe(b)) return checkoutWith(coach, price);
   if (!b.subscription) return { error: "No subscription yet." };
   if (b.plan === plan.key && b.interval === every) {

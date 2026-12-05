@@ -207,8 +207,13 @@ export default function MembershipSettings({ data }: { data: MembershipData }) {
                     <li key={f}>{f}</li>
                   ))}
                 </ul>
+                {/* A plan too small for their clients (5 Dec, Alex: "we just tell them to delete x amount of clients
+                    before downgrading"): the count to delete over the pill, which stays greyed until they fit. */}
+                {!free && !here && p.clients != null && clients > p.clients && (
+                  <small className="rmb-fit">{`You have ${clients} clients. Delete ${clients - p.clients} to switch to ${p.name}.`}</small>
+                )}
                 {!free && !here && (
-                  <Pill go className="rmb-go" disabled={busy || preview} onClick={() => (live ? ask(p) : go(p))}>
+                  <Pill go className="rmb-go" disabled={busy || preview || (p.clients != null && clients > p.clients)} onClick={() => (live ? ask(p) : go(p))}>
                     {live ? "Switch" : "Choose"}
                   </Pill>
                 )}
