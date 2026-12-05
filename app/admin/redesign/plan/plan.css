@@ -12,7 +12,9 @@
    quiet: a 4px rounded line in the hairline grey, a step darker under the pointer, no arrow buttons (Chrome's "thin"
    still drew a wide bar with arrows on Windows). The standard properties only where the webkit ones aren't read
    (Firefox), since Chrome gives up the webkit styling the moment they are set. */
-.rq-tl-scroll { overflow-x: auto; padding: 0 14px 6px; }
+/* Its scrollbar's room always kept (5 Dec, Alex: picking a window "makes the screen jump since there is a scroll bar
+   appearing"): scrolled or not, the track is there, unseen while nothing overflows, so the card is one height. */
+.rq-tl-scroll { overflow-x: scroll; padding: 0 14px 6px; }
 .rq-tl-scroll::-webkit-scrollbar { height: 4px; }
 .rq-tl-scroll::-webkit-scrollbar-track { background: transparent; }
 .rq-tl-scroll::-webkit-scrollbar-thumb { border-radius: 999px; background: #e6e9ee; }
@@ -24,7 +26,9 @@
 .rq-tl-clip { position: relative; overflow: hidden; }
 .rq-tl-grid { display: grid; align-items: stretch; }
 /* The axis in the admin's language (20 Oct): small caps months, 600 numerals, the current week and the now line in ink, a green pulse on the line's head (DESIGN-RULES-ADMIN §8: NOW is ink with a green pulse). */
-.rq-month { padding: 4px 8px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #5b6474; border-left: 1px solid #eef0f3; }
+.rq-month { padding: 4px 8px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #5b6474; border-left: 1px solid #eef0f3; white-space: nowrap; overflow: hidden; }
+/* Its year beside it, quieter (5 Dec, Alex): which year it is, however far the window is scrolled. */
+.rq-month-year { margin-left: 4px; font-weight: 500; color: #98a2b3; }
 .rq-week { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 0 8px; border-left: 1px solid #f1f3f6; }
 .rq-week b { font-size: 12px; font-weight: 600; color: #5b6474; font-variant-numeric: tabular-nums; }
 .rq-week small { font-size: 10.5px; font-weight: 500; color: #98a2b3; white-space: nowrap; }

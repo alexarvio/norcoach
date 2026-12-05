@@ -64,12 +64,14 @@ export function gridFor(win: number, thisWeek: string, intoWeek: number, /** Wee
   const count = win + back;
   const weeks = Array.from({ length: count }, (_, i) => addWeeks(first, i));
   const nowIdx = weeksBetween(first, thisWeek);
-  const months: { label: string; start: number; span: number }[] = [];
+  // Each month with its year (5 Dec, Alex: scrolled far, "we probably do not know for sure" which year it is).
+  const months: { label: string; year: number; start: number; span: number }[] = [];
   weeks.forEach((w, i) => {
     const label = monthName(w);
+    const year = parse(w).getFullYear();
     const prev = months[months.length - 1];
-    if (prev && prev.label === label) prev.span += 1;
-    else months.push({ label, start: i, span: 1 });
+    if (prev && prev.label === label && prev.year === year) prev.span += 1;
+    else months.push({ label, year, start: i, span: 1 });
   });
   // Stepped back into the past: whole weeks, no slide under the now line (which shows only while it is still on screen).
   const shift = pastBy ? 0 : (nowIdx + intoWeek) * (1 - win / count);
@@ -132,7 +134,7 @@ export function MonthsRow({ grid }: { grid: Grid }) {
         <div className="rq-tl-grid" style={grid.cols}>
           {grid.months.map((m) => (
             <span key={m.start} className="rq-month" style={{ gridColumn: `${m.start + 1} / span ${m.span}` }}>
-              {m.label}
+              {m.label} <span className="rq-month-year">{m.year}</span>
             </span>
           ))}
         </div>
