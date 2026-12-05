@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useState, useRef } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import { useChatStream } from "../../components/useChatStream";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChatIcon } from "../../components/icons";
@@ -423,6 +423,13 @@ export default function RedesignShell({ clientId, clientName, firstName, units, 
   useEffect(() => {
     tabRef.current = tab;
   }, [tab]);
+  // The scroll a tab just picked goes back to, set before the browser paints it (show below).
+  const restoreTo = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (restoreTo.current == null) return;
+    window.scrollTo(0, restoreTo.current);
+    restoreTo.current = null;
+  }, [tab]);
   const show = useCallback(
     (asked: RedesignTab) => {
       // "Messages" (Home's events) is the chat, over the tab that is open.
@@ -433,6 +440,10 @@ export default function RedesignShell({ clientId, clientName, firstName, units, 
       const t = asked;
       scrolls.current[tabRef.current] = window.scrollY;
       tabRef.current = t;
+      // Its own scroll goes back before the tab is first drawn (the layout effect below), never a frame after it: drawn
+      // first at the last tab's scroll, the tabs jumped as the scroll caught up (5 Dec, Alex: switching from Home "the nav
+      // bar… ticks a bit… not in the same position always"). Once more a frame on, for a tab whose height came in late.
+      restoreTo.current = scrolls.current[t] ?? 0;
       setTab(t);
       requestAnimationFrame(() => window.scrollTo(0, scrolls.current[t] ?? 0));
       // The address follows as /clients/<id>/<tab> (24 Nov, Alex: the addresses; was ?tab= on the route mounted, 9 Oct).
