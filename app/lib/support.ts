@@ -5,6 +5,7 @@ import { allocId, DATA_DIR, getData, persist, type SupportMessage, type SupportT
 import { type SessionUser } from "./auth";
 import { getCoachProfileView } from "./queries";
 import { dayMonth, logDate } from "./dayMonth";
+import { isNorcode, norcode } from "./norcode";
 import { isTicketKind, isTicketWhere, TICKET_TITLE_MAX, type CoachSupportData, type SupportLine, type TicketKind, type TicketRow } from "./supportTickets";
 
 // Support (23 Oct, Alex: "where the coaches can go in and talk to someone from the company or report an issue"), in
@@ -125,6 +126,11 @@ export function getTicket(id: number): SupportTicket | null {
   return tickets().find((t) => t.id === id) ?? null;
 }
 
+/** A coach's Norcode, only one made for them (as staffCoaches.readNorcode); never makes one. */
+const coachNorcode = (coachId: number) => {
+  const s = getData().users.find((u) => u.id === coachId)?.coach_settings;
+  return s?.join_code && s.join_code_made && isNorcode(s.join_code) ? norcode(s.join_code) : null;
+};
 const coachName = (coachId: number) => getCoachProfileView(coachId)?.displayName?.trim() || getData().users.find((u) => u.id === coachId)?.email || "Coach";
 
 function rowOf(t: SupportTicket, ls: SupportMessage[], viewer: "coach" | "owner", now: Date): TicketRow {
@@ -136,6 +142,7 @@ function rowOf(t: SupportTicket, ls: SupportMessage[], viewer: "coach" | "owner"
     coachId: t.coach_id,
     coachName: coachName(t.coach_id),
     coachPhoto: profile?.avatarPath ?? null,
+    coachNorcode: coachNorcode(t.coach_id),
     kind: isTicketKind(t.kind) ? t.kind : "question",
     where: t.where,
     title: t.title,

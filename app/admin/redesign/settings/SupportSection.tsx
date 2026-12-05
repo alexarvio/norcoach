@@ -10,6 +10,7 @@ import { ArrowRightIcon, ChevronLeftIcon, PlusIcon } from "../../../components/i
 import { Bars } from "../../../client/Bars";
 import { OPEN_SUPPORT_EVENT } from "../supportOpen";
 import { CategoryPick } from "./CategoryPick";
+import { SepJoin } from "../Sep";
 import "./support.css";
 import "./support-dock.css";
 
@@ -72,7 +73,10 @@ export function SupportThread({ lines, pending = [] }: { lines: SupportLine[]; p
                 <div className="sup-bubble">
                   <div className="sup-text">
                     {l.text}
-                    <span className="sup-time">{l.time}</span>
+                    {/* Another staff member's line names them (the staff admin alone; 5 Dec, Alex): never your own. */}
+                    <span className="sup-time">
+                      <SepJoin parts={[l.by ? l.by.split(/\s+/)[0] : null, l.time]} />
+                    </span>
                   </div>
                   {l.image && (
                     <button type="button" className="sup-shot" onClick={() => setBig(l.image)} aria-label="Open the screenshot">

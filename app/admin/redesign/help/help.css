@@ -150,7 +150,7 @@ body .rd-frame[data-help="open"] .rd-chattab.rd-chattab.rd-chattab:is(:hover, :f
 .hlp-mini-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
 .hlp-mini-btn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 
-/* ---- The foot: Message us, the screen's one ink pill, in its middle (the board's). No line over it. */
+/* ---- The foot: Message us, the screen's one ink pill, across it (5 Dec). No line over it. */
 .hlp-foot { flex: none; display: flex; justify-content: center; padding: 14px 20px 18px; }
 .hlp-go { height: 36px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--brand, #141a24); font: inherit; font-size: 13.5px; font-weight: 600; color: var(--brand-ink, #fff); cursor: pointer; }
 .hlp-go:hover { background: color-mix(in srgb, var(--brand, #141a24) 88%, #fff); }
@@ -158,6 +158,8 @@ body .rd-frame[data-help="open"] .rd-chattab.rd-chattab.rd-chattab:is(:hover, :f
 /* The team's lines not read: the dot trail's next step after the ?'s, the shared 6px .rd-due after the words, ringed. */
 .hlp-go { display: inline-flex; align-items: center; gap: 7px; }
 .hlp-go .rd-due { box-shadow: 0 0 0 1.5px #fff; }
+/* Across the whole foot, its words in the middle (5 Dec, Alex: "make the message us pill occupy that whole row"). */
+.hlp-foot .hlp-go { flex: 1; justify-content: center; }
 
 /* ---- Message us: Settings' Support thread (SupportSection's CoachSupport, look "panel") filling the panel, Report a
    problem beside the box at its foot, then Send (the board's: one row). */

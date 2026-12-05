@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import ClientCardEditor from "../../ClientCardEditor";
 import { toast } from "sonner";
 import { Dialog, DialogClose, DialogContent, DialogDescription } from "../../../components/ui/dialog";
-import { AccountIcon, MoreIcon, TrashIcon, UnlockIcon, WeightGoalIcon } from "../../../components/icons";
+import { AccountIcon, EyeIcon, MoreIcon, TrashIcon, UnlockIcon, WeightGoalIcon } from "../../../components/icons";
 import { openClientAppAction } from "../../../lib/appLockActions";
 import type { OverviewInfoRow, OverviewPanel } from "../../../lib/queries";
 // Types only: homeBoard.ts re-exports the server's reader, which must never reach the browser.
@@ -304,6 +304,13 @@ export default function HomeDraft({
                   }}
                 >
                   <UnlockIcon /> Open {firstName}&apos;s app
+                </DropdownMenuItem>
+              )}
+              {/* The example client's app as his client sees it (5 Dec, Alex: "a way for the coaches to not be completely
+                  blind on how the app looks like on the side of the client"): the client app on him, in a new tab. */}
+              {example && (
+                <DropdownMenuItem onSelect={() => window.open(`/client?client=${clientId}`, "_blank", "noopener")}>
+                  <EyeIcon /> View {firstName}&apos;s app
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}>
