@@ -84,6 +84,8 @@ export type TicketRow = {
   coachId: number;
   coachName: string;
   coachPhoto: string | null;
+  /** The coach's Norcode as people read it (`NC-K7M2XQ9T`), for the staff admin's ticket head (5 Dec, Alex); null with none. */
+  coachNorcode: string | null;
   kind: TicketKind;
   where: string;
   title: string;

@@ -15,6 +15,9 @@ export type TicketLinesResult = { lines: SupportLine[]; ticket: TicketRow | null
 
 /** What a staff line says who wrote it: the name staff go by, else the email before the @. */
 const writer = (m: { name: string | null; email: string }) => (m.name?.trim() || staffFirst(m)).slice(0, 80);
+/** A ticket's lines as this staff member reads them (5 Dec, Alex: "why is there alex under my message, isnt that obvious
+ *  that i am sending it"): their own lines with no name, a colleague's with theirs. */
+const linesFor = (ticketId: number, me: string) => ticketLines(ticketId, "owner").map((l) => (l.by === me ? { ...l, by: null } : l));
 const idOf = (v: unknown) => {
   const id = Number(v);
   return Number.isInteger(id) && id > 0 ? id : null;
@@ -35,7 +38,7 @@ export async function loadStaffTicketAction(ticketId: number): Promise<TicketLin
   const id = idOf(ticketId);
   const t = id ? getTicket(id) : null;
   if (!t || !isSupportCoach(t.coach_id)) return { error: "No such ticket" };
-  return { lines: ticketLines(t.id, "owner"), ticket: rowOf(t.id, t.coach_id) };
+  return { lines: linesFor(t.id, writer(who.staff)), ticket: rowOf(t.id, t.coach_id) };
 }
 
 /** Many tickets' chats at once, as Norcoach reads them (4 Dec, Alex: switching tickets "takes the chat like 0.3 seconds
@@ -47,7 +50,7 @@ export async function loadStaffTicketLinesAction(ticketIds: number[]): Promise<{
   for (const raw of (Array.isArray(ticketIds) ? ticketIds : []).slice(0, 80)) {
     const id = idOf(raw);
     const t = id ? getTicket(id) : null;
-    if (t && isSupportCoach(t.coach_id)) out[t.id] = ticketLines(t.id, "owner");
+    if (t && isSupportCoach(t.coach_id)) out[t.id] = linesFor(t.id, writer(who.staff));
   }
   return { lines: out };
 }
@@ -75,7 +78,7 @@ export async function replyStaffTicketAction(ticketId: number, text: string, onc
   const sent = await once(`replyStaffTicketAction:${t.id}`, onceKeyOf(onceKey), () => !!addTicketLine({ ticketId: t.id, from: "owner", text: words, by: writer(who.staff) }));
   if (!sent) return { error: "This ticket is completed" };
   revalidatePath("/staff", "layout");
-  return { lines: ticketLines(t.id, "owner"), ticket: rowOf(t.id, t.coach_id) };
+  return { lines: linesFor(t.id, writer(who.staff)), ticket: rowOf(t.id, t.coach_id) };
 }
 
 /** Staff complete a ticket with its title, kind and where as the pop-up has them. */
@@ -86,7 +89,7 @@ export async function completeStaffTicketAction(ticketId: number, input: { title
   const t = id ? completeTicket(id, { title: String(input?.title ?? ""), kind: String(input?.kind ?? ""), where: String(input?.where ?? ""), by: writer(who.staff) }) : null;
   if (!t) return { error: "No such ticket" };
   revalidatePath("/staff", "layout");
-  return { lines: ticketLines(t.id, "owner"), ticket: rowOf(t.id, t.coach_id) };
+  return { lines: linesFor(t.id, writer(who.staff)), ticket: rowOf(t.id, t.coach_id) };
 }
 
 /** Staff write to a coach first: a ticket of their own on the coach's page. Back with its id. */

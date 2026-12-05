@@ -32,7 +32,9 @@
 .stf-tix-title b { overflow: hidden; font-size: 16px; font-weight: 600; color: var(--stf-ink); text-overflow: ellipsis; white-space: nowrap; }
 .stf-tix-complete { flex: none; }
 .stf-tix-complete svg { translate: 0 -0.5px; }
-.stf-tix-thread { flex: 1; min-height: 0; overflow-y: auto; align-content: start; scrollbar-width: thin; }
+.stf-tix-thread { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.stf-tix-thread .sup-thread { flex: 1; min-height: 0; max-height: none; padding: 16px 18px 8px; }
+.stf-tix-compose { padding: 6px 18px 14px; }
 .stf-tix-chat .stf-compose { align-items: flex-end; }
 .stf-tix-chat .stf-compose .stf-line { min-height: 34px; max-height: 140px; overflow-y: auto; scrollbar-width: none; resize: none; }
 .stf-tix-closed { display: flex; align-items: center; min-height: 52px; padding: 0 18px; box-shadow: inset 0 1px 0 var(--stf-div); font-size: 13px; font-weight: 500; color: var(--stf-muted); }
@@ -78,3 +80,7 @@
 .stf-chat-empty .stf-tix-emptyring { margin-bottom: 6px; background: #fff; }
 .stf-chat-empty b { font-size: 15px; font-weight: 600; color: var(--stf-ink); }
 .stf-chat-empty span:last-child { font-size: 13px; font-weight: 500; color: var(--stf-muted); }
+/* The ticket head's coach: their face and name open their page, the Norcode copies (5 Dec, Alex). */
+.stf-tix-face { flex: none; display: inline-flex; border-radius: 999px; }
+.stf-tix-coach { color: inherit; text-decoration: none; }
+.stf-tix-coach:hover { color: var(--stf-ink); }

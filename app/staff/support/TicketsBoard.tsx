@@ -1,15 +1,19 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { newOnceKey } from "../../lib/onceKey";
 import DoneCheck from "../../components/DoneCheck";
-import { ChatIcon } from "../../components/icons";
+import Link from "next/link";
+import { ArrowRightIcon, ChatIcon } from "../../components/icons";
 import { dayMonth } from "../../lib/dayMonth";
 import { categoryOf, categoryParts, TICKET_WHERE, ticketOpen, whereWord, type SupportLine, type TicketCategory, type TicketRow } from "../../lib/supportTickets";
-import { TicketTags } from "../../admin/redesign/settings/SupportSection";
+import { SupportThread, TicketTags } from "../../admin/redesign/settings/SupportSection";
+import "../../admin/redesign/settings/support-dock.css";
 import { CategoryPick } from "../../admin/redesign/settings/CategoryPick";
 import { SepJoin, StaffDialog, StaffFace, StaffPick } from "../parts";
+import { CopyCode } from "../CopyCode";
+import { coachHref } from "../views";
 import { completeStaffTicketAction, loadStaffTicketAction, loadStaffTicketLinesAction, loadStaffTicketsAction, markStaffTicketSeenAction, replyStaffTicketAction } from "./actions";
 import "../../admin/redesign/measurements/measurements.css";
 import "../../admin/redesign/settings/support.css";
@@ -224,7 +228,6 @@ function TicketChat({ row, kept, onLines, onRow }: { row: TicketRow; /** Its cha
   const [error, setError] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
-  const thread = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
   const report = useRef(onRow);
   useEffect(() => {
@@ -269,11 +272,6 @@ function TicketChat({ row, kept, onLines, onRow }: { row: TicketRow; /** Its cha
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [row.id, needsSeen]);
 
-  const newest = `${lines?.length ?? 0}:${pending.length}`;
-  useEffect(() => {
-    const el = thread.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [newest]);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -320,13 +318,25 @@ function TicketChat({ row, kept, onLines, onRow }: { row: TicketRow; /** Its cha
   return (
     <div className="stf-tix-pane">
       <div className="stf-tix-head">
-        <StaffFace name={row.coachName} photo={row.coachPhoto} />
+        {/* The coach's face and name open their page, their Norcode copies with a click (5 Dec, Alex: "see and copy their
+            norcode from here and also to be able to open up their profile in the admin"). */}
+        <Link href={coachHref({ norcode: row.coachNorcode, id: row.coachId })} className="stf-tix-face" aria-label={`Open ${row.coachName}`}>
+          <StaffFace name={row.coachName} photo={row.coachPhoto} />
+        </Link>
         <div className="stf-tix-title">
           <b>{row.title}</b>
           <small>
             <TicketTags kind={row.kind} where={row.where} />
             <span className="sup-tagsep" aria-hidden="true" />
-            <span>{row.coachName}</span>
+            <Link href={coachHref({ norcode: row.coachNorcode, id: row.coachId })} className="stf-tix-coach">
+              {row.coachName}
+            </Link>
+            {row.coachNorcode && (
+              <>
+                <span className="sup-tagsep" aria-hidden="true" />
+                <CopyCode code={row.coachNorcode} />
+              </>
+            )}
             <span className="sup-tagsep" aria-hidden="true" />
             <span>{row.openedBy === "staff" ? `Started by Norcoach ${dayMonth(row.createdAt)}` : `Opened ${row.date}`}</span>
           </small>
@@ -340,39 +350,16 @@ function TicketChat({ row, kept, onLines, onRow }: { row: TicketRow; /** Its cha
           </button>
         )}
       </div>
-      <div ref={thread} className="stf-thread stf-tix-thread">
-        {shown.map((l, i) => {
-          const newDay = i === 0 || shown[i - 1].day !== l.day;
-          const by = l.mine && l.by ? l.by.split(/\s+/)[0] : null;
-          return (
-            <Fragment key={l.id}>
-              {newDay && <p className="stf-day">{l.day}</p>}
-              <div className={`stf-bub ${l.mine ? "us" : "them"}`}>
-                {l.text}
-                {l.image && (
-                  <a href={l.image} target="_blank" rel="noreferrer" aria-label="Open the screenshot">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- the coach's screenshot, served by /api/support */}
-                    <img src={`${l.image}?w=480`} alt="" loading="lazy" decoding="async" />
-                  </a>
-                )}
-                <small>
-                  <SepJoin parts={[by, l.time]} />
-                </small>
-              </div>
-            </Fragment>
-          );
-        })}
-        {pending.map((p) => (
-          <div key={p.key} className="stf-bub us stf-sup-pending">
-            {p.text}
-          </div>
-        ))}
+      {/* Drawn as every chat (5 Dec, Alex: "the chat in support to work exactly the same way as the other chats"): the
+          coach's own Support thread, the time in the bubble's corner, no name on your own lines; the chats' composer. */}
+      <div className="stf-tix-thread">
+        <SupportThread lines={shown} pending={pending} />
       </div>
       {open ? (
-        <div className="stf-compose">
+        <div className="sdk-compose stf-tix-compose">
           <textarea
             ref={box}
-            className="stf-line"
+            className="sdk-box"
             rows={1}
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -382,12 +369,12 @@ function TicketChat({ row, kept, onLines, onRow }: { row: TicketRow; /** Its cha
                 send();
               }
             }}
-            placeholder="Reply"
+            placeholder="Message"
             aria-label={`Reply to ${row.coachName}`}
             maxLength={4000}
           />
-          <button type="button" className="stf-pill ink small" onClick={send} disabled={!text.trim() || busy}>
-            Send
+          <button type="button" className="sdk-go" onClick={send} disabled={!text.trim() || busy} aria-label="Send">
+            <ArrowRightIcon />
           </button>
         </div>
       ) : (
