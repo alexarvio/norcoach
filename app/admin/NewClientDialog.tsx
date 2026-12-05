@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { checkLoginEmailAction, createClientWithLoginAction } from "../lib/actions";
+import { checkLoginEmailAction, clientCapAction, createClientWithLoginAction } from "../lib/actions";
+import { adminView } from "./redesign/paths";
 import { newOnceKey } from "../lib/onceKey";
 import { ageFrom, DEFAULT_DIAL, GenderPills, InfoRow, PhoneInput, Suffixed } from "./InfoRow";
 import DatePick from "./redesign/DatePick";
@@ -107,6 +108,19 @@ export default function NewClientDialog({
   // Made, but the invite did not go.
   const [made, setMade] = useState<number | null>(null);
   const [saving, start] = useTransition();
+  // At the plan's cap (5 Dec, Alex: "there should be a cap of course depending on plan"): the fact in the foot and
+  // Upgrade in Create's place, opening Settings, Membership. The server refuses a client past it whatever this says.
+  const [cap, setCap] = useState<string | null>(null);
+  useEffect(() => {
+    if (preview) return;
+    let live = true;
+    void clientCapAction()
+      .then((c) => live && setCap(c?.words ?? null))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [preview]);
 
   useEffect(() => {
     // An open list (the dial code, the country) takes its Escape first and marks it handled: only the list closes.
@@ -140,6 +154,7 @@ export default function NewClientDialog({
   };
 
   const status = (() => {
+    if (cap) return { text: cap, bad: true };
     if (made != null) return { text: "Created, but the invite email didn't go out.", bad: true };
     if (error) return { text: error, bad: true };
     if (step === 1) {
@@ -154,7 +169,7 @@ export default function NewClientDialog({
   })();
   // The hairline look says only a real problem (design rules 1: no footer hints): a failure, an email already taken, or
   // one that doesn't look right once it is left. What is still missing just holds the button back.
-  const hlProblem = made != null || !!error || form.emailTaken || (form.emailBad && emailLeft);
+  const hlProblem = !!cap || made != null || !!error || form.emailTaken || (form.emailBad && emailLeft);
   const statusShown = !hl || hlProblem;
   // The invite goes only with an email typed (25 Nov): Send invite then, Create without one.
   const inviting = clerk && !!draft.email.trim();
@@ -312,7 +327,23 @@ export default function NewClientDialog({
 
         <footer className="nc-foot">
           {statusShown && <span className={`nc-status${status.bad ? " bad" : ""}`}>{status.text}</span>}
-          {made != null ? (
+          {cap ? (
+            <>
+              <button type="button" className="pl-text-btn nc-btn nc-secondary" onClick={onClose}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="pl-primary nc-btn"
+                onClick={() => {
+                  onClose();
+                  router.push(adminView("settings", "#membership"));
+                }}
+              >
+                Upgrade
+              </button>
+            </>
+          ) : made != null ? (
             <button type="button" className="pl-primary nc-btn" onClick={() => open(made)}>
               Open client
             </button>

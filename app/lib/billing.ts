@@ -1,6 +1,6 @@
 import { getData, persist, type CoachBilling } from "./db";
 import { stripeConfigured, type StripeSubscription } from "./stripe";
-import { membershipPreview, norcoachPricesSet, planOfPrice } from "./norcoachPlans";
+import { membershipPreview, norcoachPlan, norcoachPricesSet, planOfPrice } from "./norcoachPlans";
 
 // What coaches pay Norcoach (28 Oct, Alex): a subscription on the platform's own Stripe account, monthly or yearly,
 // money into Norcoach's account (the coaches' own clients pay the coaches through Connect; lib/payments.ts). Settled:
@@ -186,3 +186,19 @@ export function billingView(coachId: number, owner: boolean): BillingView {
     access,
   };
 }
+
+/** A coach's client cap (5 Dec, Alex: "there should be a cap of course depending on plan"): their Norcoach plan's limit,
+ *  once the plans are on and they pay for it; null with no cap (free, the owner, billing off, a plan with no limit). The
+ *  example client is never counted. `full` once they are at the limit: New client and Accept make no one more. */
+export function clientCap(coachId: number): { plan: string; limit: number; clients: number; full: boolean } | null {
+  if (!membershipOn()) return null;
+  const b = getBilling(coachId);
+  if (!b.required) return null;
+  const plan = norcoachPlan(b.plan);
+  if (!plan || plan.clients == null) return null;
+  const clients = getData().clients.filter((c) => c.coach_id === coachId && !c.example).length;
+  return { plan: plan.name, limit: plan.clients, clients, full: clients >= plan.clients };
+}
+
+/** What New client and Accept say at the cap. */
+export const capWords = (cap: { plan: string; limit: number }) => `Your ${cap.plan} plan allows ${cap.limit} clients.`;

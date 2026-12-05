@@ -2,6 +2,7 @@
 
 import { chatChanged, chatCurrent, chatTyping, timedChatRead } from "./chatBus";
 import { once, onceKeyOf, takenKeyOf } from "./once";
+import { capWords, clientCap } from "./billing";
 import { fetchClientFood, fetchCoachFoodOfClient, foodLinkSpan, noFoodRows, writeFood } from "./food/rows";
 import { FOOD_PG } from "./food/mode";
 import { CHECKINS_PG } from "./checkins/mode";
@@ -891,6 +892,14 @@ export async function checkLoginEmailAction(email: string): Promise<{ taken: boo
   return { taken: !!findUserByEmail(e) };
 }
 
+/** New client opening at the plan's cap (5 Dec, Alex): its words, so the pop-up says it and offers Upgrade in place of
+ *  Create; null below the cap or with none. */
+export async function clientCapAction(): Promise<{ words: string } | null> {
+  const coach = await requireCoach();
+  const cap = clientCap(coach.id);
+  return cap?.full ? { words: capWords(cap) } : null;
+}
+
 export async function createClientWithLoginAction(
   p: NewClientPayload,
   onceKey?: string
@@ -917,6 +926,9 @@ export async function createClientWithLoginAction(
   // second client (without an email nothing else would stop one) or "That email already has an account".
   return once(`createClientWithLoginAction:${coach.id}`, onceKeyOf(onceKey), async (): Promise<{ ok: true; clientId: number; invited: boolean; inviteFailed: boolean } | { ok: false; error: string }> => {
     if (email && findUserByEmail(email)) return { ok: false, error: "That email already has an account." };
+    // The plan's cap (5 Dec, Alex: "there should be a cap of course depending on plan").
+    const cap = clientCap(coach.id);
+    if (cap?.full) return { ok: false, error: capWords(cap) };
 
     // The record, then the login. If the login cannot be made, the record goes
     // too: a client with no way in, that the coach did not ask for, is worse

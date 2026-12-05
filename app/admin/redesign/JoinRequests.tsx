@@ -4,6 +4,7 @@ import { useRef, useState, useSyncExternalStore, useTransition, type KeyboardEve
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { adminView } from "./paths";
 import { acceptJoinRequestAction, declineJoinRequestAction } from "../../lib/joinActions";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "../../components/ui/dialog";
 import { CheckIcon, PlusIcon } from "../../components/icons";
@@ -83,10 +84,10 @@ export default function JoinRequests({ joins, linkable }: { joins: JoinRow[]; li
   // Nobody left asking: the panel goes with the pill.
   if (open && asking.length === 0) setOpen(false);
 
-  const settle = (j: JoinRow, act: () => Promise<{ ok: boolean; error?: string; gone?: boolean }>) => {
+  const settle = (j: JoinRow, act: () => Promise<{ ok: boolean; error?: string; gone?: boolean; capped?: boolean }>) => {
     setGone((s) => new Set(s).add(j.id));
     start(async () => {
-      const r = await act().catch(() => ({ ok: false, error: "Not saved. Try again.", gone: false }));
+      const r: { ok: boolean; error?: string; gone?: boolean; capped?: boolean } = await act().catch(() => ({ ok: false, error: "Not saved. Try again.", gone: false }));
       // Done, or no longer there to answer (withdrawn, answered on another screen): it stays gone.
       if (r.ok || r.gone) return router.refresh();
       setGone((s) => {
@@ -94,7 +95,9 @@ export default function JoinRequests({ joins, linkable }: { joins: JoinRow[]; li
         next.delete(j.id);
         return next;
       });
-      toast.error(r.error ?? "Not saved. Try again.");
+      // At the plan's cap (5 Dec, Alex): the fact, with Upgrade to Settings, Membership; the request stays to accept later.
+      if (r.capped) toast.error(r.error ?? "Your plan is full.", { action: { label: "Upgrade", onClick: () => router.push(adminView("settings", "#membership")) } });
+      else toast.error(r.error ?? "Not saved. Try again.");
     });
   };
   const accept = (j: JoinRow, linkTo: number | null = null) => settle(j, () => acceptJoinRequestAction(j.id, `${j.id}-${Date.now()}`, linkTo));

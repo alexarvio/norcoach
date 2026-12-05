@@ -11,6 +11,7 @@ import { once } from "./once";
 import { splitTypedPhone } from "./phone";
 import { pushCoachJoin } from "./coachPush";
 import { sendClientWelcome } from "./welcomeEmails";
+import { capWords, clientCap } from "./billing";
 import { coachCard, coachCardByCode, createJoinRequest, linkableClients, declinedBy, forgetRequestsOf, joinRequestById, latestRequestFor, pushedToday, requestsToday, settleJoinRequest, tooManyTries, withdrawJoinRequest, type CoachCard } from "./joinRequests";
 
 // The client's side of joining a coach by their code (18 Nov, Alex; lib/joinRequests.ts) and the coach's Accept and
@@ -122,7 +123,7 @@ export async function joinStatusAction(): Promise<JoinStatus> {
 
 /** Accept: the person becomes the coach's client, their name, birthdate and email filled in, signed in with the account
  *  they made (its Clerk id set now, so every route knows them at once). */
-export async function acceptJoinRequestAction(id: number, onceKey?: string | null, linkTo?: number | null): Promise<{ ok: true; clientId: number } | { ok: false; error: string; gone?: boolean }> {
+export async function acceptJoinRequestAction(id: number, onceKey?: string | null, linkTo?: number | null): Promise<{ ok: true; clientId: number } | { ok: false; error: string; gone?: boolean; capped?: boolean }> {
   const coach = await requireCoach();
   return once(`acceptJoinRequest:${coach.id}`, onceKey, async () => {
     const r = joinRequestById(Number(id));
@@ -165,6 +166,9 @@ export async function acceptJoinRequestAction(id: number, onceKey?: string | nul
       void sendClientWelcome(linked, r.email, r.clerk_user_id).catch(() => {});
       return { ok: true as const, clientId: linked };
     }
+    // A new client past the plan's cap waits (5 Dec, Alex); onto a client already made (above) is never counted.
+    const cap = clientCap(coach.id);
+    if (cap?.full) return { ok: false as const, error: capWords(cap), capped: true };
     const client = createClient(`${r.first_name} ${r.last_name}`, coach.id);
     try {
       const made = createPasswordlessUser(r.email, "client", client.id);
