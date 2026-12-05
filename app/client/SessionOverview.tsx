@@ -5,7 +5,8 @@ import { landOnSoon } from "../lib/landOn";
 import { useDismiss } from "./useDismiss";
 import { enqueueWorkout } from "../components/workoutOutbox";
 import { pic } from "../lib/pic";
-import { ChevronLeftIcon } from "../components/icons";
+import { ChevronLeftIcon, NoteIcon } from "../components/icons";
+import "./session-note.css";
 import DoneCheck from "../components/DoneCheck";
 import GymPickerDialog from "./GymPickerDialog";
 import { Bars } from "./Bars";
@@ -272,6 +273,17 @@ export default function SessionOverview({
       </header>
 
       <div className="so-body">
+        {/* The note written at its end, at the top (5 Dec, Alex: a session stopped early, "I was thinking of also being
+            able to see the note there, at the top of it"): the pen and Your note over the words, flat on the page. */}
+        {day.sessionNote.trim() && (
+          <div className="so-mynote">
+            <span className="so-mynote-head">
+              <NoteIcon size={16} />
+              Your note
+            </span>
+            <p className="so-mynote-text">{day.sessionNote.trim()}</p>
+          </div>
+        )}
         <div className="so-list-head">
           <h2>{done ? "What you did" : "Exercises"}</h2>
         </div>

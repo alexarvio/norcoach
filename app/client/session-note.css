@@ -1,0 +1,7 @@
+/* The session overview's Your note (5 Dec, Alex; docs/DESIGN-RULES.md §9, a finished session): the note written at the
+   workout's end, flat on the page at the top of the body, as the workout draws Your note: the pen and the small caps label
+   in grey, the words under them in ink, set in line with the label's words. */
+.so-mynote { margin: 0 4px 22px; }
+.so-mynote-head { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #5b6474; }
+.so-mynote-head svg { width: 15px; height: 15px; flex: none; translate: 0 -0.5px; }
+.so-mynote-text { margin: 6px 0 0 21px; font-size: 15px; font-weight: 500; line-height: 1.45; color: #141a24; white-space: pre-wrap; overflow-wrap: anywhere; }
