@@ -75,7 +75,7 @@ export default function TermsPage() {
           <ul>
             <li>The first coaches use {LEGAL.app} free while we&rsquo;re in early access. We&rsquo;ll tell you the price before you pay anything.</li>
             <li>A paid plan is a subscription, monthly or yearly, paid through Stripe. It renews by itself until you cancel.</li>
-            <li>A new plan can start with a free 14-day trial, one trial for each coach. We ask for your payment details when the trial starts, and the first payment is taken when it ends unless you cancel before then.</li>
+            <li>A new plan can start with a free 30-day trial, one trial for each coach. We ask for your payment details when the trial starts, and the first payment is taken when it ends unless you cancel before then.</li>
             <li>You can cancel any time from Settings, Billing. Your plan keeps working until the end of the period you&rsquo;ve paid for, and we don&rsquo;t refund part of a period.</li>
             <li>
               If a payment fails or your plan ends, everything keeps working for a week. After that your account is read-only: you can see everything, chat with your clients and sort out billing, but you can&rsquo;t make changes until you subscribe again. We never delete anything because a

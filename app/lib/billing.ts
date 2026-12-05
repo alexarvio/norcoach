@@ -4,7 +4,8 @@ import { membershipPreview, norcoachPricesSet, planOfPrice } from "./norcoachPla
 
 // What coaches pay Norcoach (28 Oct, Alex): a subscription on the platform's own Stripe account, monthly or yearly,
 // money into Norcoach's account (the coaches' own clients pay the coaches through Connect; lib/payments.ts). Settled:
-//   - a 14-day trial, the card asked for upfront, one trial a coach;
+//   - a 30-day trial (14 until 5 Dec, Alex: a month shows a coach four weekly check-ins), the card asked for
+//     upfront, one trial a coach;
 //   - asked after the owner lets a coach in: the admin waits on /auth/subscribe until they have subscribed;
 //   - a payment that fails, or a cancelled plan, leaves a week as it was (a warning in the rail), then read-only: every
 //     screen still reads, nothing is changed (actions refuse; chat with clients and billing stay open); nothing is
@@ -13,7 +14,7 @@ import { membershipPreview, norcoachPricesSet, planOfPrice } from "./norcoachPla
 // owner never; the coaches from before only once asked. Off altogether until the server has the keys and both prices
 // (STRIPE_SECRET_KEY, STRIPE_PRICE_MONTHLY, STRIPE_PRICE_YEARLY): then everyone has everything.
 
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 30;
 export const GRACE_DAYS = 7;
 const DAY = 86_400_000;
 
