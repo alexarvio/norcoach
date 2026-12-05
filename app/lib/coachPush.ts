@@ -1,6 +1,7 @@
 import { getData } from "./db";
 import { sendPushInBackground } from "./push";
 import { coachIdOfClient } from "./tenancy";
+import { clientCap } from "./billing";
 // The kind's name, as the chat lists say it (one source, app/components/ChatLastLine.tsx).
 import { MEDIA_NAME, type ChatMediaKind } from "../components/ChatLastLine";
 
@@ -82,7 +83,10 @@ export function pushCoachNews(clientId: number, news: { title: string; body: str
  *  in quiet hours, as news is. */
 export function pushCoachJoin(coachId: number, requestId: number, name: string) {
   if (!coachWants(coachId, "news")) return;
-  sendPushInBackground(coachId, { title: name, body: "Wants to join you", url: "/feed", tag: `join:${requestId}` });
+  // At the plan's cap (5 Dec, Alex): the push says it, so they know an upgrade comes before Accept.
+  const cap = clientCap(coachId);
+  const body = cap?.full ? `Wants to join you. Your ${cap.plan} plan is full.` : "Wants to join you";
+  sendPushInBackground(coachId, { title: name, body, url: "/feed", tag: `join:${requestId}` });
 }
 
 /** A client's photo or video of an exercise came in: "Video of Squat", and a tap opens it to review. */

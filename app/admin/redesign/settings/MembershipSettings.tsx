@@ -153,7 +153,7 @@ export default function MembershipSettings({ data }: { data: MembershipData }) {
             </div>
             {limit != null && (
               <div className="rmb-track" aria-hidden="true">
-                <i style={{ width: `${Math.min(100, (clients / limit) * 100)}%` }} className={clients > limit ? "over" : ""} />
+                <i style={{ width: `${Math.min(100, (clients / limit) * 100)}%` }} className={clients >= limit - 2 ? "over" : ""} />
               </div>
             )}
           </div>

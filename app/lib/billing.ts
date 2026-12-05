@@ -190,14 +190,15 @@ export function billingView(coachId: number, owner: boolean): BillingView {
 /** A coach's client cap (5 Dec, Alex: "there should be a cap of course depending on plan"): their Norcoach plan's limit,
  *  once the plans are on and they pay for it; null with no cap (free, the owner, billing off, a plan with no limit). The
  *  example client is never counted. `full` once they are at the limit: New client and Accept make no one more. */
-export function clientCap(coachId: number): { plan: string; limit: number; clients: number; full: boolean } | null {
+export function clientCap(coachId: number): { plan: string; limit: number; clients: number; full: boolean; near: boolean } | null {
   if (!membershipOn()) return null;
   const b = getBilling(coachId);
   if (!b.required) return null;
   const plan = norcoachPlan(b.plan);
   if (!plan || plan.clients == null) return null;
   const clients = getData().clients.filter((c) => c.coach_id === coachId && !c.example).length;
-  return { plan: plan.name, limit: plan.clients, clients, full: clients >= plan.clients };
+  // Near: two places left or fewer (5 Dec, Alex: a warning before they hit it), so a coach is never surprised mid-onboarding.
+  return { plan: plan.name, limit: plan.clients, clients, full: clients >= plan.clients, near: clients < plan.clients && clients >= plan.clients - 2 };
 }
 
 /** What New client and Accept say at the cap. */

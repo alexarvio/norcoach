@@ -54,7 +54,7 @@ function waited(since: string, now: number): { text: string; late: boolean } {
   return { text: days === 1 ? "1 day ago" : `${days} days ago`, late: days > 1 };
 }
 
-export default function JoinRequests({ joins, linkable }: { joins: JoinRow[]; linkable: Linkable }) {
+export default function JoinRequests({ joins, linkable, full = null }: { joins: JoinRow[]; linkable: Linkable; full?: string | null }) {
   const router = useRouter();
   const [, start] = useTransition();
   const [open, setOpen] = useState(false);
@@ -161,6 +161,15 @@ export default function JoinRequests({ joins, linkable }: { joins: JoinRow[]; li
               <div className="tdp-head">
                 <h2>Join requests</h2>
               </div>
+              {/* Their plan at its cap (5 Dec, Alex): the fact in rust and Upgrade in words, Settings, Membership. */}
+              {full && (
+                <div className="jr-full">
+                  <span>{full}</span>
+                  <button type="button" className="rst-act" onClick={() => { close(); router.push(adminView("settings", "#membership")); }}>
+                    Upgrade
+                  </button>
+                </div>
+              )}
               {/* A row each: the face, then the name and how long ago over how to reach them and Accept and Decline. */}
               <div className="jr-list">
                 {asking.map((j) => {

@@ -110,12 +110,13 @@ export default function NewClientDialog({
   const [saving, start] = useTransition();
   // At the plan's cap (5 Dec, Alex: "there should be a cap of course depending on plan"): the fact in the foot and
   // Upgrade in Create's place, opening Settings, Membership. The server refuses a client past it whatever this says.
-  const [cap, setCap] = useState<string | null>(null);
+  const [capInfo, setCapInfo] = useState<{ words: string; full: boolean } | null>(null);
+  const cap = capInfo?.full ? capInfo.words : null;
   useEffect(() => {
     if (preview) return;
     let live = true;
     void clientCapAction()
-      .then((c) => live && setCap(c?.words ?? null))
+      .then((c) => live && setCapInfo(c))
       .catch(() => {});
     return () => {
       live = false;
@@ -157,6 +158,8 @@ export default function NewClientDialog({
     if (cap) return { text: cap, bad: true };
     if (made != null) return { text: "Created, but the invite email didn't go out.", bad: true };
     if (error) return { text: error, bad: true };
+    // Close to the cap (5 Dec, Alex): how many of how many, grey, before anything else is said.
+    if (capInfo && !capInfo.full && !form.emailTaken && !(form.emailBad && emailLeft)) return { text: capInfo.words, bad: false };
     if (step === 1) {
       if (form.missing.length && !hl) return { text: `Still needed: ${form.missing.join(", ")}`, bad: true };
       if (form.emailBad) return { text: "That email doesn't look right", bad: true };
@@ -169,7 +172,7 @@ export default function NewClientDialog({
   })();
   // The hairline look says only a real problem (design rules 1: no footer hints): a failure, an email already taken, or
   // one that doesn't look right once it is left. What is still missing just holds the button back.
-  const hlProblem = !!cap || made != null || !!error || form.emailTaken || (form.emailBad && emailLeft);
+  const hlProblem = !!capInfo || made != null || !!error || form.emailTaken || (form.emailBad && emailLeft);
   const statusShown = !hl || hlProblem;
   // The invite goes only with an email typed (25 Nov): Send invite then, Create without one.
   const inviting = clerk && !!draft.email.trim();

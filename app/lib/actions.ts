@@ -894,10 +894,13 @@ export async function checkLoginEmailAction(email: string): Promise<{ taken: boo
 
 /** New client opening at the plan's cap (5 Dec, Alex): its words, so the pop-up says it and offers Upgrade in place of
  *  Create; null below the cap or with none. */
-export async function clientCapAction(): Promise<{ words: string } | null> {
+export async function clientCapAction(): Promise<{ words: string; full: boolean } | null> {
   const coach = await requireCoach();
   const cap = clientCap(coach.id);
-  return cap?.full ? { words: capWords(cap) } : null;
+  if (cap?.full) return { words: capWords(cap), full: true };
+  // Close to it (5 Dec, Alex): how many of how many, grey, Create as it was.
+  if (cap?.near) return { words: `${cap.clients} of ${cap.limit} clients on your ${cap.plan} plan`, full: false };
+  return null;
 }
 
 export async function createClientWithLoginAction(

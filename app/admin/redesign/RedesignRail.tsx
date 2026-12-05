@@ -563,7 +563,7 @@ export default function RedesignRail({ rail, clientId, settings = false, onArriv
         <span className="rr-label">Clients</span>
         <span className="rr-count">{q || filter === "needs" ? `${shown.length} of ${rail.clients.length}` : rail.clients.length}</span>
         {/* Join requests behind a pill on this line (25 Nov, Alex: "add it there where the client's thing is"). */}
-        <JoinRequests joins={rail.joinList ?? []} linkable={rail.linkable ?? []} />
+        <JoinRequests joins={rail.joinList ?? []} linkable={rail.linkable ?? []} full={rail.joinFull ?? null} />
       </div>
       <div className="rr-clients">
         <label className="rr-search">

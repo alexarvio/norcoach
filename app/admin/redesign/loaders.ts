@@ -4,7 +4,7 @@ import type { FeedBoard, JoinRow } from "../../lib/feedBoard";
 import { appLocked } from "../../lib/appLock";
 import { setsDue } from "../../lib/setsDue";
 import { laneOfGym, raisedBy, repWindow, ruleProgram, underSwap, type Occurrence, type Source } from "../../lib/targetRule";
-import { billingAccess, billingOn, type BillingAccess } from "../../lib/billing";
+import { billingAccess, billingOn, capWords, clientCap, type BillingAccess } from "../../lib/billing";
 import { clientLastActive } from "../../lib/presence";
 import { redirect } from "next/navigation";
 import { fillChatLooks, warmClientPhotos } from "../../lib/storage";
@@ -860,13 +860,15 @@ export function loadPhaseNeeds(coachId: number, chat: ChatCoachView, food: FoodR
 }
 /** The coach's join requests for the rail's pill (25 Nov, Alex): each as the Feed drew it, and the clients Accept can put
  *  one onto (only read while someone is asking). */
-function joinsOf(coachId: number): { joinRequests: number; joinList: JoinRow[]; linkable: FeedBoard["linkable"] } {
+function joinsOf(coachId: number): { joinRequests: number; joinList: JoinRow[]; linkable: FeedBoard["linkable"]; joinFull: string | null } {
   const open = openJoinRequestsFor(coachId);
   const joinList = open.map((r) => ({ id: r.id, name: `${r.first_name} ${r.last_name}`.trim(), age: ageOf(r.birthdate), email: r.email, since: r.created_at, photo: r.image_url ?? null, phone: r.phone ?? null }));
-  return { joinRequests: open.length, joinList, linkable: open.length ? linkableClients(coachId) : [] };
+  // A plan at its cap (5 Dec, Alex): said at the panel's head with Upgrade, so a request waiting is never a surprise.
+  const cap = open.length ? clientCap(coachId) : null;
+  return { joinRequests: open.length, joinList, linkable: open.length ? linkableClients(coachId) : [], joinFull: cap?.full ? capWords(cap) : null };
 }
 
-export type RailData = { clients: RailClient[]; coach: { name: string; photoPath: string | null; /** Weights shown in by default (Settings, Preferences, 27 Oct). */ units: "kg" | "lbs"; /** Settings, Business details: the one line under the logo, empty when none is set (16 Nov, the audit). */ business: string; /** Their banner in NORCOACH's place (19 Nov, Alex; lib/brandMark.ts), its width over its height. */ banner?: string; bannerRatio?: number }; isOwner: boolean; inviteReady: boolean; /** Sign-in through Clerk: New client sends an invite link, no password. */ clerk: boolean; /** Support lines not read: the company's to a coach (the Support row), every coach's to the owner (Coaches). */ supportUnread: number; /** What the coach pays Norcoach (28 Oct; lib/billing.ts): a failed payment or read-only says so in the rail. */ billing: BillingAccess; /** Subscriptions set up on the server: the Billing row shows. */ billingOn: boolean; /** Asking to join with the coach's code (18 Nov): how many, and since 25 Nov the requests themselves, behind the pill next to Clients (JoinRequests.tsx), with the coach's clients never in the app that Accept can assign them to. */ joinRequests: number; joinList: JoinRow[]; linkable: FeedBoard["linkable"] };
+export type RailData = { clients: RailClient[]; coach: { name: string; photoPath: string | null; /** Weights shown in by default (Settings, Preferences, 27 Oct). */ units: "kg" | "lbs"; /** Settings, Business details: the one line under the logo, empty when none is set (16 Nov, the audit). */ business: string; /** Their banner in NORCOACH's place (19 Nov, Alex; lib/brandMark.ts), its width over its height. */ banner?: string; bannerRatio?: number }; isOwner: boolean; inviteReady: boolean; /** Sign-in through Clerk: New client sends an invite link, no password. */ clerk: boolean; /** Support lines not read: the company's to a coach (the Support row), every coach's to the owner (Coaches). */ supportUnread: number; /** What the coach pays Norcoach (28 Oct; lib/billing.ts): a failed payment or read-only says so in the rail. */ billing: BillingAccess; /** Subscriptions set up on the server: the Billing row shows. */ billingOn: boolean; /** Asking to join with the coach's code (18 Nov): how many, and since 25 Nov the requests themselves, behind the pill next to Clients (JoinRequests.tsx), with the coach's clients never in the app that Accept can assign them to. */ joinRequests: number; joinList: JoinRow[]; linkable: FeedBoard["linkable"]; /** Their plan at its client cap while someone asks (5 Dec): its words, else null. */ joinFull?: string | null };
 
 /** The dot trail on one client's screens (dots.ts): what the rail counts for them, each placed where it is. */
 export function loadDots(clientId: number, chat: ChatCoachView, food: FoodRows, ck: CheckInRows, sr: SetRows, /** The coach's Needs you read already in hand (the rail's, so its count reads every client's To do without rebuilding it). */ read?: ReturnType<typeof coachNeeds>): DotTrail {

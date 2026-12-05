@@ -25,3 +25,8 @@
 .tdp-act.jr-decline { color: #b42318; }
 /* An email or a phone never broken across two lines: the line wraps between facts. */
 .jr-whole { white-space: nowrap; }
+
+/* Their plan at its client cap (5 Dec, Alex): one line under the head, the fact in rust and Upgrade in words on its right. */
+.jr-full { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 4px 6px 12px; font-size: 13px; font-weight: 600; color: #b8471f; }
+.jr-full .rst-act { height: 32px; padding: 0 10px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 13px; font-weight: 600; color: #141a24; cursor: pointer; }
+.jr-full .rst-act:hover, .jr-full .rst-act:focus-visible { outline: none; background: #f5f6f8; }
