@@ -249,9 +249,12 @@ const cardioOut = <T extends Partial<Record<keyof typeof CARDIO_UNITS, string>>>
 };
 type Edits = { name?: string; note?: string; sets?: string; reps?: string; kg?: number | null; gymKg?: Record<string, number | null>; rpe?: string; tempo?: string; rest?: string };
 type CardioEdit = Partial<Pick<DraftCardio, "name" | "time" | "pace" | "incline" | "distance" | "notes">>;
-type Pending = { added: Added[]; removed: number[]; cardioRemoved: number[]; edits: Record<number, Edits>; cardioEdits: Record<number, CardioEdit>; order: number[] | null; renamed: string | null; alsoRemaining: boolean };
-const emptyPending = (): Pending => ({ added: [], removed: [], cardioRemoved: [], edits: {}, cardioEdits: {}, order: null, renamed: null, alsoRemaining: false });
-const pendingCount = (p: Pending) => p.added.length + p.removed.length + p.cardioRemoved.length + Object.keys(p.edits).length + Object.keys(p.cardioEdits).length + (p.order ? 1 : 0) + (p.renamed != null ? 1 : 0);
+type Pending = { added: Added[]; removed: number[]; cardioRemoved: number[]; edits: Record<number, Edits>; cardioEdits: Record<number, CardioEdit>; order: number[] | null; cardioOrder: number[] | null; renamed: string | null; alsoRemaining: boolean };
+const emptyPending = (): Pending => ({ added: [], removed: [], cardioRemoved: [], edits: {}, cardioEdits: {}, order: null, cardioOrder: null, renamed: null, alsoRemaining: false });
+/** A session's cardio in the order the coach dragged them into, else as saved; any not in that order follow. */
+const cardioInOrder = <C extends { id: number }>(s: { cardio: C[] }, p: Pending): C[] =>
+  p.cardioOrder ? [...p.cardioOrder.map((id) => s.cardio.find((c) => c.id === id)).filter((c): c is C => !!c), ...s.cardio.filter((c) => !p.cardioOrder!.includes(c.id))] : s.cardio;
+const pendingCount = (p: Pending) => p.added.length + p.removed.length + p.cardioRemoved.length + Object.keys(p.edits).length + Object.keys(p.cardioEdits).length + (p.order ? 1 : 0) + (p.cardioOrder ? 1 : 0) + (p.renamed != null ? 1 : 0);
 
 type Dlg =
   | { kind: "progress"; rowId: number; /** The cell clicked: the pop-up opens on its window. */ window?: "7" | "30" }
@@ -473,7 +476,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
         removed: p.cardioRemoved,
         // Typed without a name (the activity), it goes out as plain "Cardio".
         added: p.added.filter((a): a is Added & AddedCardio => a.kind === "cardio").map((a) => cardioOut({ name: a.name.trim() || "Cardio", time: a.time, pace: a.pace, incline: a.incline, distance: a.distance, notes: a.note.trim() })),
-        order: null,
+        order: p.cardioOrder,
       },
       removed: p.removed,
       added: p.added
@@ -520,7 +523,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
           ...s,
           name: p.renamed ?? s.name,
           rows: all,
-          cardio: [...s.cardio.filter((c) => !p.cardioRemoved.includes(c.id)).map((c) => ({ ...c, ...(p.cardioEdits[c.id] ?? {}) })), ...addedCardio],
+          cardio: [...cardioInOrder(s, p).filter((c) => !p.cardioRemoved.includes(c.id)).map((c) => ({ ...c, ...(p.cardioEdits[c.id] ?? {}) })), ...addedCardio],
           setsPlanned: all.reduce((t, r) => t + Math.max(1, r.sets - (r.removed ?? 0)), 0),
         };
       })
@@ -553,6 +556,7 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
     edits: Object.fromEntries([...new Set([...Object.keys(old.edits), ...Object.keys(now.edits)])].map((k) => [k, { ...(old.edits[Number(k)] ?? {}), ...(now.edits[Number(k)] ?? {}) }])),
     cardioEdits: Object.fromEntries([...new Set([...Object.keys(old.cardioEdits), ...Object.keys(now.cardioEdits)])].map((k) => [k, { ...(old.cardioEdits[Number(k)] ?? {}), ...(now.cardioEdits[Number(k)] ?? {}) }])),
     order: now.order ?? old.order,
+    cardioOrder: now.cardioOrder ?? old.cardioOrder,
     renamed: now.renamed ?? old.renamed,
     alsoRemaining: false,
   });
@@ -1747,6 +1751,9 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                         )}
                       </span>
                     );
+                    const savedCardio = cardioInOrder(s, p)
+                      .filter((c0) => !p.cardioRemoved.includes(c0.id))
+                      .map((c0) => ({ ...c0, ...(p.cardioEdits[c0.id] ?? {}) }));
                     return (
                     <div className="rd-cardio">
                       <div className="rd-cols" aria-hidden="true" style={cardioStyle.grid}>
@@ -1764,13 +1771,31 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                         <span />
                         <span />
                       </div>
-                      {s.cardio
-                        .filter((c0) => !p.cardioRemoved.includes(c0.id))
-                        .map((c0) => ({ ...c0, ...(p.cardioEdits[c0.id] ?? {}) }))
+                      {/* Dragged into another order by the grip as the exercises are (5 Dec, Alex: "change the order of the cardio
+                          exercises"), queued with the session's other changes; a done week keeps its order. */}
+                      <SortableList
+                        ids={savedCardio.map((c) => c.id)}
+                        label="cardio"
+                        onMove={(ids) => {
+                          // Cardio taken off the session stay at the end of the order, unseen.
+                          const next = [...(ids as number[]), ...cardioInOrder(s, p).map((c) => c.id).filter((id) => !ids.includes(id))];
+                          const same = next.every((id, i) => id === s.cardio[i]?.id);
+                          patch(s.id, (q) => ({ ...q, cardioOrder: same ? null : next }));
+                        }}
+                      >
+                      {savedCardio
                         .map((c) => (
-                          <div key={c.id} className={`rd-row cardio${p.cardioEdits[c.id] ? " edited" : ""}`}>
+                          <SortableItem key={c.id} id={c.id} anchor={`cardio-${c.id}`} className={`rd-row cardio${p.cardioEdits[c.id] ? " edited" : ""}`}>
+                            {(cardioGrip) => (
+                            <>
                             <div className="rd-row-main static" style={cardioStyle.grid} onKeyDown={keys()}>
-                              <span />
+                              {weekLocked ? (
+                                <span />
+                              ) : (
+                                <span className="rd-grip" {...cardioGrip}>
+                                  ⋮⋮
+                                </span>
+                              )}
                               <span className="rd-ex">
                                 <span className="rd-ex-name">
                                   {weekLocked ? (
@@ -1857,8 +1882,11 @@ function TrainingScreen({ clientId, firstName, lbsFirst = false, program, librar
                                 </div>
                               </div>
                             )}
-                          </div>
+                            </>
+                            )}
+                          </SortableItem>
                         ))}
+                      </SortableList>
                       {p.added
                         .filter((r): r is Added & AddedCardio => r.kind === "cardio")
                         .map((r) => (
