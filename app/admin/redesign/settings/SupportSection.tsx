@@ -132,7 +132,7 @@ export const supportUnreadOf = (d: CoachSupportData | null) => (d ? d.tickets.re
  * convenient"; "A, revised" of docs/boards/support-in-chats-mockup.html): their tickets under the panel's Clients |
  * Support capsule (`tabs`, drawn by ChatList), Support as the title with + New ticket on its right; a ticket a row, open
  * ones first, its title, then its category and the day it opened grey, Norcoach's unread count or its state on the
- * right. New ticket asks the Title, the Category and the Message (Feedback one of them; no kinds to pick), a screenshot
+ * right. New ticket asks the Category, the Title and the Message (Feedback one of them; no kinds to pick), a screenshot
  * if they like, Cancel and the brand Send; sent, it opens as its chat. `data` is ChatList's, so the capsule's count
  * follows it. Read again every 20 s while on screen; Norcoach's lines are read once their ticket is open on screen.
  */
@@ -327,15 +327,16 @@ function NewTicket({ busy, setBusy, onCancel, onSent }: { busy: boolean; setBusy
       <h1 className="rd-title sdk-title">New ticket</h1>
       <div className={`sdk-form${busy ? " busy" : ""}`} onPaste={paste} onKeyDown={keys}>
         <div className="sdk-form-body">
-          <label className="sdk-field">
-            <span className="sdk-label">Title</span>
-            <input ref={titleRef} className="sdk-line" value={title} maxLength={TICKET_TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
-          </label>
-          {/* The category before the message (5 Dec, Alex: "category before the message please"). */}
+          {/* The category first, then the title and the message (5 Dec, Alex: "category all the way up then title then
+              message"). */}
           <div className="sdk-field">
             <span className="sdk-label">Category</span>
             <CategoryPick value={category} onChange={setCategory} />
           </div>
+          <label className="sdk-field">
+            <span className="sdk-label">Title</span>
+            <input ref={titleRef} className="sdk-line" value={title} maxLength={TICKET_TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
+          </label>
           <label className="sdk-field">
             <span className="sdk-label">Message</span>
             <textarea className="sdk-line sdk-msg" rows={3} value={text} maxLength={4000} onChange={(e) => setText(e.target.value)} />

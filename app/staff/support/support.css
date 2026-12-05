@@ -43,6 +43,7 @@
 /* Complete's pop-up: the title on its clean line, the kind tiles and the where chips. */
 .stf-tix-form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .stf-tix-form > .dlh-label { margin-top: 8px; }
+.stf-tix-form > .dlh-label:first-child { margin-top: 0; }
 
 /* The floating list a StaffPick opens: the word, the check on the picked one. */
 .pb-menu.stf-pick { min-width: 180px; }

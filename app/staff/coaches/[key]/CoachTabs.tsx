@@ -151,13 +151,13 @@ function NewTicketDialog({ open, coachId, first, onClose, onOpened }: { open: bo
   return (
     <StaffDialog open={open} onClose={onClose} title={`New ticket for ${first}`}>
       <div className="stf-tix-form">
+        {/* The category first, then the title and the message, as the coach's own form (5 Dec, Alex). */}
+        <span className="dlh-label">Category</span>
+        <CategoryPick value={category} onChange={setCategory} />
         <label className="dlh-field">
           <span className="dlh-label">Title</span>
           <input className="dlh-line" value={title} maxLength={TICKET_TITLE_MAX} onChange={(e) => setTitle(e.target.value)} />
         </label>
-        {/* The category before the message, as the coach's own form (5 Dec, Alex). */}
-        <span className="dlh-label">Category</span>
-        <CategoryPick value={category} onChange={setCategory} />
         <label className="dlh-field">
           <span className="dlh-label">Message</span>
           <textarea className="dlh-line stf-tix-msg" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
